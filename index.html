@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es" class="sin-dia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#09090B">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://qxvitfnomtvugawzryna.supabase.co wss://qxvitfnomtvugawzryna.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>LiOS · Hoy</title>
+<!-- LiOS · PWA estática de HOY con Supabase (IDEA_19, sin PC). Cara heredada de web/hoy.html; Origen: diseno/lios-hoy.html (8,0 del Crítico). Sin datos inventados. -->
+<link rel="stylesheet" href="hoy.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+</head>
+<body>
+<svg class="svg-oculto" width="0" height="0" aria-hidden="true"><defs id="iconos">
+  <symbol id="i-hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="20" r="2.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-habitos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-4-6.9"/><path d="M8.5 11.5l3.2 3.2L20 6"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="15.5" cy="15" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-reino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5h3v3h3.5V5h3v3H17V5h3v15z"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/></symbol>
+  <symbol id="i-pronto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="14" y="4" width="6" height="5" rx="2"/><rect x="4" y="16" width="7" height="4" rx="2"/><rect x="14" y="12" width="6" height="8" rx="2"/></symbol>
+  <symbol id="i-notas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-finanzas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15 8.6a4 4 0 1 0 0 6.8M7.5 11h5M7.5 13.5h5"/></symbol>
+  <symbol id="i-deseos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-kai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8"/><rect x="4.5" y="7" width="3.5" height="10" rx="1.5"/><rect x="16" y="7" width="3.5" height="10" rx="1.5"/><path d="M2 10v4M22 10v4"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-corona" viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-sube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11.5L12 5.5l6 6"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-llama" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2c.6 3.6 5.5 6 5.500 11.200A6 6 0 0 1 6 13.500c0-2.300 1.100-3.900 2.400-5 .2 1.700.9 2.700 1.900 3C9.800 8 10.600 4.500 12.500 2z"/></symbol>
+  <symbol id="i-pincel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4M4 20c0-3 1.500-4.500 4-4.500L18.500 4.500a2 2 0 0 1 3 3L10.500 18c0 2-2 3-6.500 2z"/></symbol>
+</defs></svg>
+
+<div class="app" id="app">
+  <section class="acceso" id="acceso" hidden>
+    <h2>Entrar a LiOS</h2>
+    <p id="accesoTexto">Tu correo y te mando un enlace. Una vez; la sesión se queda guardada.</p>
+    <form id="formAcceso" autocomplete="on">
+      <label class="sr" for="correo">Correo</label>
+      <input id="correo" type="email" autocomplete="email" required placeholder="tu correo">
+      <button class="boton" type="submit">Mandar enlace</button>
+    </form>
+    <form id="formCodigo" autocomplete="off" hidden>
+      <label class="sr" for="codigo">Código del correo</label>
+      <input id="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="o pega el código">
+      <button class="boton" type="submit">Entrar</button>
+    </form>
+    <p class="error" id="accesoErr" role="alert"></p>
+  </section>
+  <section class="acceso" id="fraseCaja" hidden>
+    <h2>Tu frase</h2>
+    <p>Cifra lo «Solo yo» en este móvil. No se guarda ni sale de aquí; se pide una vez por sesión.</p>
+    <form id="formFrase" autocomplete="off">
+      <label class="sr" for="frase">Frase</label>
+      <input id="frase" type="password" autocomplete="off" required placeholder="tu frase">
+      <button class="boton" type="submit">Usar</button>
+    </form>
+    <button type="button" class="pildora" id="fraseNo">Cancelar</button>
+  </section>
+  <p class="estado" id="estado" role="status"></p>
+
+  <main class="pantalla">
+    <header class="cab">
+      <div>
+        <p class="fecha" id="fecha"></p>
+        <h1 class="rotulo" id="titulo">Hoy</h1>
+      </div>
+      <span class="lios">LiOS</span>
+    </header>
+
+    <div class="campo">
+      <form class="apunta" id="apunta" autocomplete="off">
+        <div class="vinilo">
+          <div class="escribe vacia" id="escribe">
+            <label class="sr" for="t">Apuntar</label>
+            <textarea id="t" rows="1" maxlength="2000" placeholder="Suéltalo aquí"></textarea>
+          </div>
+          <p class="error" id="err" role="alert"></p>
+          <p class="va">va a <span class="chapa" id="chapa"></span></p>
+          <div class="apunta-pie">
+            <button type="button" class="solo" id="solo" aria-pressed="false"><svg><use href="#i-candado"/></svg>Solo yo</button>
+            <button class="boton">Apuntar<svg><use href="#i-sube"/></svg></button>
+          </div>
+        </div>
+      </form>
+      <i class="pliegue" aria-hidden="true"></i><i class="cinta" aria-hidden="true"></i>
+      <span class="apuntado" role="status"><svg><use href="#i-ok"/></svg><span id="apuntadoHora">Apuntado</span></span>
+    </div>
+
+    <section aria-labelledby="h-res">
+      <div class="sec"><h2 id="h-res">Resumen</h2><span class="meta lleno">quedan <b id="quedan">0</b> hoy</span></div>
+      <div class="resumen">
+        <div class="aro" id="aro" role="slider" tabindex="0" aria-label="Anillo del día: gíralo para recorrer las horas" aria-valuemin="0" aria-valuemax="24" aria-valuenow="12.42">
+          <canvas></canvas>
+          <div class="aro-centro"><b class="num" id="aHora">12:25</b><span id="aQue">libre 1 h 05</span></div>
+          <i class="aro-marca"></i>
+        </div>
+        <div class="loi">
+          <p class="firma"><span class="sello"><svg><use href="#i-corona"/></svg></span>Loi · 08:00</p>
+          <div class="vacio">
+            <p class="t-vacio">Aún sin resumen.</p>
+            <p>Loi lo escribe a las 08:00 con lo que apuntes.</p>
+            <button type="button" class="pildora" data-foco><svg><use href="#i-mas"/></svg>Apuntar lo primero</button>
+          </div>
+        </div>
+      </div>
+      <div class="lleno" id="bloque">
+        <h3 class="sub">Apuntado hoy · <span id="cuenta">0</span></h3>
+        <ul id="apuntes">
+        </ul>
+      </div>
+    </section>
+
+    <section class="solo-hoy" aria-labelledby="h-hab">
+      <div class="sec"><h2 id="h-hab">Hábitos</h2><span class="meta"><b id="hechos">0</b> de 4 hoy</span></div>
+      <div class="lleno">
+        <div class="tramos" id="tramos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="vacio">
+        <span class="pieza holo"><svg><use href="#i-habitos"/></svg></span>
+        <div><b>Sin hábitos todavía</b><p>Elige una cosa pequeña para repetir cada día.</p>
+          <a class="pildora" href="#pronto"><svg><use href="#i-mas"/></svg>Crear un hábito</a></div>
+      </div>
+    </section>
+
+    <section class="solo-hoy" aria-labelledby="h-pro">
+      <div class="sec"><h2 id="h-pro">Próximo</h2><a class="meta lleno" href="#pronto">Calendario<svg><use href="#i-ir"/></svg></a></div>
+      <div class="lleno">
+      </div>
+      <div class="vacio">
+        <span class="pieza papel"><svg><use href="#i-calendario"/></svg></span>
+        <div><b>Día libre</b><p>Nada en el calendario hoy ni mañana.</p>
+          <button type="button" class="pildora" data-foco><svg><use href="#i-mas"/></svg>Apuntar un evento</button></div>
+      </div>
+    </section>
+    <section class="kin" aria-labelledby="h-kin">
+      <div class="sec"><h2 id="h-kin">Kingdom</h2><span class="meta" id="kinMeta"></span></div>
+      <p class="t-vacio" id="kinEstado">Cargando…</p>
+      <ul id="kinLista"></ul>
+    </section>
+  </main>
+
+  <nav class="barra" aria-label="Pestañas">
+    <a href="#hoy" id="bHoy" aria-current="page"><svg><use href="#i-hoy"/></svg>Hoy</a>
+    <a href="#pronto"><svg><use href="#i-habitos"/></svg>Hábitos</a>
+    <a href="#pronto"><svg><use href="#i-calendario"/></svg>Calendario</a>
+    <a href="#kingdom" id="bKing"><svg><use href="#i-reino"/></svg>Kingdom</a>
+    <button type="button" id="bPronto" aria-expanded="false" aria-controls="hoja"><svg><use href="#i-pronto"/></svg>Pronto</button>
+  </nav>
+
+  <div class="velo" id="velo"></div>
+  <section class="hoja" id="hoja" aria-labelledby="h-pronto" inert>
+    <div class="tirador"></div>
+    <h2 id="h-pronto">Pronto</h2>
+    <p>Tres piezas que llegan cuando Hoy esté rodado. No hay que hacer nada.</p>
+    <div class="prox"><span class="pieza moneda"><svg><use href="#i-finanzas"/></svg></span><div><b>Finanzas</b><small>Un número: cuánto puedes gastar hoy.</small></div></div>
+    <div class="prox"><span class="pieza etiq"><svg><use href="#i-deseos"/></svg></span><div><b>Deseos</b><small>Avisa solo cuando la oferta es buena de verdad.</small></div></div>
+    <div class="prox"><span class="pieza vinilo"><svg><use href="#i-kai"/></svg></span><div><b>Kai</b><small><svg><use href="#i-candado"/></svg>Tu entrenador, en su zona aparte.</small></div></div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="aro.js"></script>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
