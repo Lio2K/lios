@@ -111,7 +111,7 @@ $('#formRec').onsubmit=async e=>{e.preventDefault();const er=$('#recErr');er.tex
   catch(x){er.textContent='No se pudo guardar el recordatorio.'}};
 $('#recAvisos').onclick=async()=>{const er=$('#recErr');er.textContent='';
   try{await LiosNube.activarAvisos();recordatorios()}
-  catch(x){er.textContent=x&&x.message==='permiso'?'Sin permiso de notificaciones: no podré avisarte.':'No se pudieron activar los avisos en este móvil.'}};
+  catch(x){er.textContent=x&&x.message==='permiso'?'Sin permiso de notificaciones: no podré avisarte.':'No se pudieron activar los avisos en este móvil ('+String((x&&(x.name||x.code))||'error')+': '+String((x&&x.message)||'').slice(0,80)+').'}};
 
 /* acceso: enlace mágico o código por correo; la sesión queda guardada en la PWA */
 let correo='';
