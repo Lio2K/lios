@@ -9,6 +9,7 @@
 <title>LiOS · Hoy</title>
 <!-- LiOS · PWA estática de HOY con Supabase (IDEA_19, sin PC). Cara heredada de web/hoy.html; Origen: diseno/lios-hoy.html (8,0 del Crítico). Sin datos inventados. -->
 <link rel="stylesheet" href="hoy.css">
+<link rel="stylesheet" href="secciones/base.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -152,6 +153,7 @@
       <ul id="recLista"></ul>
       <button type="button" class="pildora" id="recAvisos" hidden><svg><use href="#i-ok"/></svg>Avisarme en este móvil</button>
     </section>
+    <section class="seccion" id="seccion" aria-label="Sección"></section>
     <section class="kin" aria-labelledby="h-kin">
       <div class="sec"><h2 id="h-kin">Kingdom</h2><span class="meta" id="kinMeta"></span></div>
       <p class="t-vacio" id="kinEstado">Cargando…</p>
@@ -161,8 +163,8 @@
 
   <nav class="barra" aria-label="Pestañas">
     <a href="#hoy" id="bHoy" aria-current="page"><svg><use href="#i-hoy"/></svg>Hoy</a>
-    <a href="#pronto"><svg><use href="#i-habitos"/></svg>Hábitos</a>
-    <a href="#pronto"><svg><use href="#i-calendario"/></svg>Calendario</a>
+    <a href="#habitos" id="bHab"><svg><use href="#i-habitos"/></svg>Hábitos</a>
+    <a href="#entrenador" id="bEnt"><svg><use href="#i-kai"/></svg>Entreno</a>
     <a href="#kingdom" id="bKing"><svg><use href="#i-reino"/></svg>Kingdom</a>
     <button type="button" id="bPronto" aria-expanded="false" aria-controls="hoja"><svg><use href="#i-pronto"/></svg>Pronto</button>
   </nav>
@@ -174,7 +176,7 @@
     <p>Tres piezas que llegan cuando Hoy esté rodado. No hay que hacer nada.</p>
     <div class="prox"><span class="pieza moneda"><svg><use href="#i-finanzas"/></svg></span><div><b>Finanzas</b><small>Un número: cuánto puedes gastar hoy.</small></div></div>
     <div class="prox"><span class="pieza etiq"><svg><use href="#i-deseos"/></svg></span><div><b>Deseos</b><small>Avisa solo cuando la oferta es buena de verdad.</small></div></div>
-    <div class="prox"><span class="pieza vinilo"><svg><use href="#i-kai"/></svg></span><div><b>Kai</b><small><svg><use href="#i-candado"/></svg>Tu entrenador, en su zona aparte.</small></div></div>
+    <a class="prox" href="#calendario" id="proxCal"><span class="pieza vinilo"><svg><use href="#i-calendario"/></svg></span><div><b>Calendario</b><small>En construcción: se abre vacío.</small></div></a>
   </section>
 </div>
 
@@ -182,6 +184,8 @@
 <script src="vendor/supabase.js"></script>
 <script src="aro.js"></script>
 <script src="datos.js"></script>
+<script src="secciones/lista.js"></script>
+<script src="secciones/registro.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

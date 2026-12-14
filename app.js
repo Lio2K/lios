@@ -77,12 +77,22 @@ async function estado(){const n=(await LiosCola.todos().catch(()=>[])).length;
   $('#estado').textContent=n?(navigator.onLine?'Subiendo ':'Sin cobertura · ')+n+' apunte'+(n>1?'s':'')+(navigator.onLine?'…':' en espera'):''}
 addEventListener('online',()=>LiosNube.subir().then(estado));addEventListener('offline',estado);
 
-/* pestañas: Hoy y Kingdom (Kingdom es solo lectura: tabla kingdom_vista) */
-const bHoy=$('#bHoy'),bKing=$('#bKing');
+/* pestañas: cada una es una sección (secciones/lista.js). Hoy y Kingdom (solo lectura: tabla kingdom_vista) tienen su pantalla aquí; las demás se cargan bajo demanda en #seccion */
+const bHoy=$('#bHoy'),bKing=$('#bKing'),NAV={hoy:bHoy,kingdom:bKing,habitos:$('#bHab'),entrenador:$('#bEnt')};
 function cara(k){app.classList.toggle('en-kingdom',k);bKing.toggleAttribute('aria-current',k);if(k)bKing.setAttribute('aria-current','page');
   if(k){bHoy.removeAttribute('aria-current')}else{bHoy.setAttribute('aria-current','page')}
   $('#titulo').textContent=k?'Kingdom':'Hoy';document.title=k?'LiOS · Kingdom':'LiOS · Hoy';if(k)kingdom()}
-bHoy.onclick=e=>{e.preventDefault();cara(false)};bKing.onclick=e=>{e.preventDefault();cara(true)};
+let actual='hoy';
+function ve(id,anima){if(!LiosSecciones.hay(id))id='hoy';const ext=id!=='hoy'&&id!=='kingdom',p=document.querySelector('.pantalla');
+  cara(id==='kingdom');app.classList.toggle('en-seccion',ext);
+  Object.values(NAV).forEach(b=>b.removeAttribute('aria-current'));if(NAV[id])NAV[id].setAttribute('aria-current','page');
+  if(anima&&id!==actual&&!quieto){p.classList.remove('cambia');void p.offsetWidth;p.classList.add('cambia');p.onanimationend=()=>p.classList.remove('cambia')}
+  actual=id;if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+  LiosSecciones.abre(id,$('#seccion')).then(s=>{if(ext&&actual===id){$('#titulo').textContent=s.titulo;document.title='LiOS · '+s.titulo;p.scrollTop=0}})
+    .catch(()=>{if(ext&&actual===id){$('#seccion').textContent='No se pudo cargar esta sección. Prueba otra vez.'}})}
+Object.entries(NAV).forEach(([id,b])=>b.onclick=e=>{e.preventDefault();ve(id,true)});
+$('#proxCal').onclick=e=>{e.preventDefault();hoja(false);ve('calendario',true)}; // Calendario salió de la barra (5 pestañas máx. a 390 px): se abre desde Pronto o por #calendario
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id!=='pronto'&&LiosSecciones.hay(id)&&id!==actual)ve(id,true)});
 async function kingdom(){const est=$('#kinEstado'),lista=$('#kinLista');
   try{const d=await LiosNube.vista();if(!d)throw 0;const v=d.vista;lista.textContent='';
     const desde=new Date(d.actualizado).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -91,7 +101,7 @@ async function kingdom(){const est=$('#kinEstado'),lista=$('#kinLista');
       li.innerHTML='<span class="ico">'+ico('reino')+'</span><span class="t"><b></b><small></small></span>';
       li.querySelector('b').textContent='#'+x.n+' · '+x.rol;li.querySelector('small').textContent=x.edificio+' · '+x.estado;lista.append(li)}}
   catch(e){lista.textContent='';est.textContent='Sin noticias del Kingdom (el PC no ha subido nada o no hay cobertura).'}}
-if(location.hash==='#kingdom')cara(true);
+if(LiosSecciones.hay(location.hash.slice(1)))ve(location.hash.slice(1));
 
 /* recordatorios: texto, cuándo y repetir; el aviso llega por Web Push aunque el PC esté apagado (Edge Function `avisar`) */
 const REP={ninguna:'una vez',diaria:'cada día',semanal:'cada semana',mensual:'cada mes'};
