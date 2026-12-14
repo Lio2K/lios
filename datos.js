@@ -32,6 +32,22 @@ const LiosCripto = (() => {
   return { cifrar, descifrar };
 })();
 
+/* Texto pegado: una línea no vacía = un apunte; se quita el prefijo de WhatsApp «[10/12, 17:23] Nombre:» (con año o segundos) y el de exportación «10/12/2025, 17:23 - Nombre:». Puro: lo prueba prueba_texto.js. */
+const LiosTexto = (() => {
+  const WA = /^\s*(?:\[\d{1,2}\/\d{1,2}(?:\/\d{2,4})?,?\s+\d{1,2}:\d{2}(?::\d{2})?\]|\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s+-)\s*[^:\n]{1,60}?:\s*/;
+  const lineas = t => String(t).split(/[\n\r\u2028\u2029]+/).map(l => l.replace(WA, '').trim()).filter(Boolean);
+  const DIAS = { lunes: 'lun', martes: 'mar', 'miércoles': 'mié', jueves: 'jue', viernes: 'vie', 'sábado': 'sáb', domingo: 'dom', 'mañana': 'mañana' };
+  const hhmm = h => { const m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
+  /* a dónde va (sobre texto ya limpio): «a las 17» = 17:00; si no, la primera hh:mm → Calendario; si no, Notas */
+  function destino(v) {
+    const a = v.match(/\ba las? (\d{1,2})(?:[:.](\d{2}))?\b/i), b = v.match(/\b(\d{1,2})[:.](\d{2})\b/), m = a || b;
+    if (!m) return { k: 'not', mod: 'Notas', ic: 'notas', titulo: v, donde: 'Notas · sin ordenar' };
+    const h = +m[1] + (+m[2] || 0) / 60, d = (v.toLowerCase().match(/lunes|martes|miércoles|jueves|viernes|sábado|domingo|mañana/) || [])[0], cuando = (d ? DIAS[d] : 'hoy') + ' ' + hhmm(h);
+    return { k: 'cal', mod: 'Calendario', ic: 'calendario', h: d ? null : h, cuando, donde: 'Calendario · ' + cuando, titulo: v.replace(/\s*(hoy|mañana|el \S+)?\s*a las? \d{1,2}(?:[:.]\d{2})?\b/i, '').trim() || v };
+  }
+  return { lineas, destino, hhmm };
+})();
+
 /* Cola local: lo apuntado sin cobertura espera aquí (ya cifrado si es «Solo yo») hasta poder subirlo. */
 const LiosCola = (() => {
   let bd = null;
@@ -70,16 +86,44 @@ const LiosNube = (() => {
     }
     return (await LiosCola.todos()).length;
   }
+  /* Un apunte por línea no vacía, en orden (creado +1 ms por línea: la cola se sube por ese orden). Devuelve las filas. */
   async function apuntar(texto, soloYo, frase) {
-    const fila = { id: uuid(), creado: new Date().toISOString(), solo_yo: !!soloYo, texto: soloYo ? await LiosCripto.cifrar(frase, texto) : texto };
-    await LiosCola.pon(fila);
+    const t0 = Date.now(), filas = [];
+    for (const [i, l] of LiosTexto.lineas(texto).entries())
+      filas.push({ id: uuid(), creado: new Date(t0 + i).toISOString(), solo_yo: !!soloYo, texto: soloYo ? await LiosCripto.cifrar(frase, l) : l });
+    for (const f of filas) await LiosCola.pon(f);
     subir().catch(() => {});
-    return fila;
+    return filas;
   }
   async function vista() {
     if (!sb) return null;
     const { data, error } = await sb.from('kingdom_vista').select('vista,actualizado').eq('id', 1).maybeSingle();
     return error ? null : data;
   }
-  return { listo, sesion, enlace, codigo, subir, apuntar, vista, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  /* Recordatorios (tabla lios.recordatorios) y suscripción Web Push (lios.suscripciones). Solo clave pública + RLS. */
+  const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)) };
+  const aB64u = buf => { const u = new Uint8Array(buf); let s = ''; u.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+  async function recordatorios() {
+    const { data, error } = await sb.from('recordatorios').select('id,texto,proxima_at,repeticion,activo').eq('activo', true).order('proxima_at');
+    if (error) throw error; return data;
+  }
+  async function recordar(texto, cuando, repeticion) {
+    const { error } = await sb.from('recordatorios').insert({ id: uuid(), texto, proxima_at: new Date(cuando).toISOString(), repeticion, zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid' });
+    if (error) throw error;
+  }
+  async function quitarRecordatorio(id) { const { error } = await sb.from('recordatorios').update({ activo: false }).eq('id', id); if (error) throw error }
+  const pushPosible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!cfg.vapid;
+  async function activarAvisos() {
+    if (!pushPosible()) throw new Error('push');
+    if ((await Notification.requestPermission()) !== 'granted') throw new Error('permiso');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cfg.vapid) });
+    const { error } = await sb.from('suscripciones').upsert({ endpoint: sub.endpoint, p256dh: aB64u(sub.getKey('p256dh')), auth: aB64u(sub.getKey('auth')) }, { onConflict: 'endpoint' });
+    if (error) throw error;
+  }
+  async function avisosActivos() {
+    if (!pushPosible() || Notification.permission !== 'granted') return false;
+    const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
+  }
+  return { listo, recordatorios, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

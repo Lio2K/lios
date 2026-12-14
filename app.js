@@ -11,11 +11,8 @@ const aro=LiosAro($('#aro'),{quieto,entrada:!Q.has('pausa'),div:24,gordas:4,ahor
     $('#aro').setAttribute('aria-valuenow',h.toFixed(2));$('#aro').setAttribute('aria-valuetext',hhmm(h)+', '+(c?c.n:libre(h)))}});
 
 /* a dónde va lo escrito: reglas locales de juguete (hora = Calendario; el resto, Notas) */
-const DIAS={lunes:'lun',martes:'mar',miércoles:'mié',jueves:'jue',viernes:'vie',sábado:'sáb',domingo:'dom',mañana:'mañana'};
-function destino(v){const m=v.match(/(\d{1,2})[:.](\d{2})/);if(!m)return{k:'not',mod:'Notas',ic:'notas',titulo:v,donde:'Notas · sin ordenar'};
-  const h=+m[1]+m[2]/60,d=(v.toLowerCase().match(/lunes|martes|miércoles|jueves|viernes|sábado|domingo|mañana/)||[])[0],cuando=(d?DIAS[d]:'hoy')+' '+hhmm(h);
-  return{k:'cal',mod:'Calendario',ic:'calendario',h:d?null:h,cuando,donde:'Calendario · '+cuando,titulo:v.replace(/\s*(hoy|mañana|el \S+)?\s*a las? \d{1,2}[:.]\d{2}/i,'').trim()||v}}
-function pinta(){const v=t.value.trim();$('#escribe').classList.toggle('vacia',!v);t.style.height='auto';t.style.height=Math.max(36,t.scrollHeight)+'px';
+const destino=LiosTexto.destino;
+function pinta(){const v=LiosTexto.lineas(t.value)[0]||'';$('#escribe').classList.toggle('vacia',!v);t.style.height='auto';t.style.height=Math.max(36,t.scrollHeight)+'px';
   if(v){const d=destino(v),c=$('#chapa');c.className='chapa'+(d.k==='not'?' k-not':'');c.innerHTML=ico(d.ic)+(d.k==='cal'?d.donde:d.mod);raiz.dataset.estado='escrito'}
   else if(raiz.dataset.estado==='escrito')raiz.dataset.estado=''}
 t.oninput=pinta;t.onfocus=()=>{if(raiz.dataset.estado==='apuntado'){raiz.dataset.estado='';t.placeholder='Suéltalo aquí'}};
@@ -29,7 +26,7 @@ document.querySelectorAll('[data-foco]').forEach(b=>b.onclick=()=>t.focus());
 
 /* momento estrella: el anillo gira hasta la hora, la chapa vuela a ese punto del borde y se queda como cuenta; solo entonces llegan sello, fila y contadores */
 let mudo=false;
-function anima(v,privado){
+function anima(v,privado,seco){
   const d=privado?{k:'yo',ic:'candado',titulo:'Apunte solo tuyo',donde:'Loi no lo lee'}:destino(v);
   const c=$('#chapa'),r0=c.getBoundingClientRect(),pausa=parseFloat(Q.get('pausa')),hoy=d.h!=null;
   const ahora=hhmm(new Date().getHours()+new Date().getMinutes()/60);
@@ -44,7 +41,7 @@ function anima(v,privado){
     li.querySelector('b').textContent=d.titulo;li.querySelector('small').textContent=d.donde;li.querySelector('.d').textContent=ahora;
     $('#apuntes').prepend(li);$('#cuenta').textContent=+$('#cuenta').textContent+1;$('#bloque').classList.add('hay')};
   const guarda=()=>{fase1();fase2();fase3()};
-  if(!hoy||quieto||!r0.width||!c.animate){if(hoy)aro.ve(d.h/24,true);guarda();return}
+  if(!hoy||quieto||seco||!r0.width||!c.animate){if(hoy)aro.ve(d.h/24,true);guarda();return}
   mudo=true;raiz.classList.add('volando');
   const parado=pausa>0&&pausa<1;if(!parado||pausa>=.3)aro.ve(d.h/24,parado);
   const v2=c.cloneNode(true),r1=$('#aro').getBoundingClientRect();v2.removeAttribute('id');v2.classList.add('vuela');
@@ -69,11 +66,11 @@ $('#fraseNo').onclick=()=>{$('#fraseCaja').hidden=true;esperaFrase&&esperaFrase(
 $('#apunta').onsubmit=async ev=>{ev.preventDefault();const v=t.value.trim(),err=$('#err');err.textContent='';
   if(!v){t.focus();return}if(mudo||enviando)return;
   const privado=$('#solo').getAttribute('aria-pressed')==='true'||v.includes('#solo-yo');
-  if(v.length>2000){err.textContent='Demasiado largo. Máximo 2000 letras.';return}
-  if(/[\n\r\u2028\u2029]/.test(v)){err.textContent='Solo una línea por apunte.';return}
+  const ls=LiosTexto.lineas(v);if(!ls.length){t.focus();return}
+  if(ls.some(l=>l.length>2000)){err.textContent='Demasiado largo. Máximo 2000 letras por apunte.';return}
   enviando=true;
   try{let f=null;if(privado){f=await pideFrase();if(!f){return}}
-    await LiosNube.apuntar(v,privado,f);anima(v,privado);estado()}
+    await LiosNube.apuntar(v,privado,f);ls.forEach((l,i)=>anima(l,privado,ls.length>1));estado()}
   catch(e){err.textContent='No se ha podido guardar aquí. Prueba otra vez.'}
   finally{enviando=false}};
 async function estado(){const n=(await LiosCola.todos().catch(()=>[])).length;
@@ -96,11 +93,31 @@ async function kingdom(){const est=$('#kinEstado'),lista=$('#kinLista');
   catch(e){lista.textContent='';est.textContent='Sin noticias del Kingdom (el PC no ha subido nada o no hay cobertura).'}}
 if(location.hash==='#kingdom')cara(true);
 
+/* recordatorios: texto, cuándo y repetir; el aviso llega por Web Push aunque el PC esté apagado (Edge Function `avisar`) */
+const REP={ninguna:'una vez',diaria:'cada día',semanal:'cada semana',mensual:'cada mes'};
+async function recordatorios(){const ul=$('#recLista');
+  try{const rs=await LiosNube.recordatorios();ul.textContent='';$('#recN').textContent=rs.length;
+    for(const r of rs){const li=document.createElement('li');li.className='fila';
+      li.innerHTML='<span class="ico">'+ico('calendario')+'</span><span class="t"><b></b><small></small></span><button type="button">Quitar</button>';
+      li.querySelector('b').textContent=r.texto;
+      li.querySelector('small').textContent=new Date(r.proxima_at).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+REP[r.repeticion];
+      li.querySelector('button').onclick=async()=>{try{await LiosNube.quitarRecordatorio(r.id);recordatorios()}catch(e){$('#recErr').textContent='No se pudo quitar.'}};
+      ul.append(li)}}
+  catch(e){ul.textContent=''}
+  const b=$('#recAvisos');b.hidden=!LiosNube.pushPosible()||await LiosNube.avisosActivos().catch(()=>false)}
+$('#formRec').onsubmit=async e=>{e.preventDefault();const er=$('#recErr');er.textContent='';
+  const c=$('#recCuando').value;if(!c||new Date(c)<=new Date()){er.textContent='Elige una hora futura.';return}
+  try{await LiosNube.recordar($('#recTexto').value.trim(),c,$('#recRep').value);$('#recTexto').value='';recordatorios()}
+  catch(x){er.textContent='No se pudo guardar el recordatorio.'}};
+$('#recAvisos').onclick=async()=>{const er=$('#recErr');er.textContent='';
+  try{await LiosNube.activarAvisos();recordatorios()}
+  catch(x){er.textContent=x&&x.message==='permiso'?'Sin permiso de notificaciones: no podré avisarte.':'No se pudieron activar los avisos en este móvil.'}};
+
 /* acceso: enlace mágico o código por correo; la sesión queda guardada en la PWA */
 let correo='';
 async function arranca(){
   if(!LiosNube.listo){$('#acceso').hidden=false;$('#formAcceso').hidden=true;$('#accesoTexto').textContent='Falta configurar la app (config.js).';return}
-  const entra=async()=>{const s=await LiosNube.sesion();$('#acceso').hidden=!!s;if(s){await LiosNube.subir();estado();if(app.classList.contains('en-kingdom'))kingdom()}};
+  const entra=async()=>{const s=await LiosNube.sesion();$('#acceso').hidden=!!s;if(s){await LiosNube.subir();estado();recordatorios();if(app.classList.contains('en-kingdom'))kingdom()}};
   LiosNube.alCambiar(()=>{entra()});await entra();
   $('#formAcceso').onsubmit=async e=>{e.preventDefault();correo=$('#correo').value.trim();$('#accesoErr').textContent='';
     try{await LiosNube.enlace(correo);$('#accesoTexto').textContent='Enlace enviado. Ábrelo en este móvil o pega el código.';$('#formCodigo').hidden=false}

@@ -137,6 +137,21 @@
           <button type="button" class="pildora" data-foco><svg><use href="#i-mas"/></svg>Apuntar un evento</button></div>
       </div>
     </section>
+    <section class="solo-hoy" aria-labelledby="h-rec">
+      <div class="sec"><h2 id="h-rec">Recordatorios</h2><span class="meta"><b id="recN">0</b> activos</span></div>
+      <form class="rec-form" id="formRec" autocomplete="off">
+        <label class="sr" for="recTexto">Qué recordar</label>
+        <input id="recTexto" maxlength="500" required placeholder="Qué recordar">
+        <label class="sr" for="recCuando">Cuándo</label>
+        <input id="recCuando" type="datetime-local" required>
+        <label class="sr" for="recRep">Repetir</label>
+        <select id="recRep"><option value="ninguna">No repetir</option><option value="diaria">Cada día</option><option value="semanal">Cada semana</option><option value="mensual">Cada mes</option></select>
+        <button class="boton" type="submit">Recordar<svg><use href="#i-mas"/></svg></button>
+      </form>
+      <p class="error" id="recErr" role="alert"></p>
+      <ul id="recLista"></ul>
+      <button type="button" class="pildora" id="recAvisos" hidden><svg><use href="#i-ok"/></svg>Avisarme en este móvil</button>
+    </section>
     <section class="kin" aria-labelledby="h-kin">
       <div class="sec"><h2 id="h-kin">Kingdom</h2><span class="meta" id="kinMeta"></span></div>
       <p class="t-vacio" id="kinEstado">Cargando…</p>

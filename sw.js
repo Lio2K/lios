@@ -1,6 +1,6 @@
 /* LiOS · service worker: guarda la cara en caché para abrir sin cobertura. Solo mismo origen y GET:
    las llamadas a Supabase (otro origen) no pasan por aquí, así que ni sesión ni datos se cachean. */
-const V = 'lios-v1';
+const V = 'lios-v2';
 const CARA = ['./', 'index.html', 'hoy.css', 'aro.js', 'datos.js', 'app.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CARA)).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())) });
@@ -9,4 +9,14 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
   e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)) } return r })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+});
+/* Web Push (recordatorios): la Edge Function manda {titulo, texto, id}. Solo se muestra lo recibido; sin red ni caché. */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {} } catch (_) {}
+  const texto = typeof d.texto === 'string' ? d.texto.slice(0, 500) : 'Tienes un recordatorio';
+  e.waitUntil(self.registration.showNotification('LiOS', { body: texto, icon: 'icono-192.png', badge: 'icono-192.png', tag: typeof d.id === 'string' ? d.id : undefined, data: { url: './' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./')));
 });
