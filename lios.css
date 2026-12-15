@@ -209,7 +209,15 @@ select.campo{appearance:none;-webkit-appearance:none}
 [aria-checked=true]>.t{color:var(--tenue);text-decoration:line-through;text-decoration-thickness:2px}
 .rfila[aria-busy=true]{opacity:.5}
 .consejo{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px 12px 12px;border-radius:20px;background:linear-gradient(100deg,color-mix(in srgb,var(--m-ent) 22%,var(--capa)),var(--capa) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);flex:none;color:inherit;text-decoration:none}
-.kai-av{width:44px;height:44px;border-radius:50%;background:var(--m-ent);color:var(--tinta);display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.25)}
+/* cara de Kai (#1924): avatar de diseno/kai/kai-rizos.png; aparece con escala y brillo lima, quieto si se pide menos movimiento */
+.kai-av{width:44px;height:44px;border-radius:50%;background:#0B0B0C;display:block;flex:none;overflow:hidden;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--acento) 55%,transparent);animation:kai-entra 600ms var(--c-entra) both}
+.kai-av img{display:block;width:100%;height:100%;border-radius:50%}
+@keyframes kai-entra{from{scale:.7;opacity:0;box-shadow:0 0 0 1.5px var(--acento),0 0 18px 4px color-mix(in srgb,var(--acento) 70%,transparent)}60%{scale:1.06;opacity:1;box-shadow:0 0 0 1.5px var(--acento),0 0 14px 3px color-mix(in srgb,var(--acento) 45%,transparent)}}
+/* cambio de cara (#1925): fundido corto y rebote; con menos movimiento, cambio directo */
+.kai-av.kai-cambia{animation:none}.kai-av.kai-cambia img{animation:kai-cambia 360ms var(--c-entra) both}
+@keyframes kai-cambia{from{opacity:.15;scale:.88}55%{opacity:1;scale:1.07}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){.kai-av,.kai-av.kai-cambia img{animation:none}}
+.barra .kai-tab{width:22px;height:22px;border-radius:50%;background:#0B0B0C;opacity:.7;transition:opacity var(--t-base)}.barra [aria-selected=true] .kai-tab{opacity:1;box-shadow:0 0 0 1.5px var(--acento)}
 .c-t{flex:1;min-width:0;font-size:14px;line-height:20px;color:var(--tenue)}.c-t b{color:var(--texto);font:italic 900 14px/20px var(--rotulo);text-transform:uppercase;margin-right:6px}
 /* hoja «apuntar»: campo, a dónde va y tres destinos */
 .campo2{display:flex;align-items:flex-end;gap:8px;background:var(--capa2);border-radius:20px;padding:8px 8px 8px 16px}
@@ -248,3 +256,12 @@ select.campo{appearance:none;-webkit-appearance:none}
 .k-visto{font-size:12px;font-weight:700;color:var(--tenue);text-align:center}
 .hecho-l .rfila .tic{background:var(--papel);box-shadow:none;color:var(--tinta)}.hecho-l .rfila .tic svg{stroke-dashoffset:0}.hecho-l .t{white-space:normal}
 .quieto .plana *,.quieto .hojaf *{animation:none!important;transition:none!important}
+/* ajustes: tu horario (#1914). Botón junto a la marca de HOY y hoja con una fila por hora (icono, qué y la hora) */
+.encab-d{display:flex;align-items:center;gap:8px;flex:none}.encab-d .marca{margin-bottom:0}
+.redondo.ajustes{width:44px;height:44px;border-radius:14px}.redondo.ajustes svg{width:22px;height:22px}
+#h-horario{max-height:calc(100% - 24px);overflow-y:auto}
+.hor-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hor-tipo .dest{height:60px;flex-direction:row}
+.hor-filas{display:flex;flex-direction:column;gap:4px;margin:12px 0 0;padding:0}
+.hor-fila{display:grid;grid-template-columns:40px 1fr 118px;gap:12px;align-items:center;min-height:52px;list-style:none}
+.hor-fila .t{font-weight:700}.campo.hora{height:44px;padding:0 10px;font-variant-numeric:tabular-nums;text-align:center}
+.hor-gym{margin-top:8px}.hor-gym:empty{display:none}

@@ -130,12 +130,32 @@ const LiosNube = (() => {
   const aB64u = buf => { const u = new Uint8Array(buf); let s = ''; u.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
   async function recordatorios() {
     if (!sb || !(await sesion())) return null;
-    const { data, error } = await sb.from('recordatorios').select('id,texto,proxima_at,repeticion,activo').eq('activo', true).order('proxima_at');
+    const pide = c => sb.from('recordatorios').select(c).eq('activo', true).order('proxima_at');
+    let { data, error } = await pide('id,texto,proxima_at,repeticion,activo,dias');
+    if (error) ({ data, error } = await pide('id,texto,proxima_at,repeticion,activo'));   // sin la migración del horario (#1914) aún no hay `dias`
     if (error) throw error; return data;
   }
-  async function recordar(texto, cuando, repeticion) {
-    const { error } = await sb.from('recordatorios').insert({ id: uuid(), texto, proxima_at: new Date(cuando).toISOString(), repeticion, zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid' });
+  /* aMano (#1914): la hora la puso él (o venía en el texto). Si no, `avisar` no lo manda entre dormir y despertar: espera a que se levante */
+  async function recordar(texto, cuando, repeticion, aMano) {
+    const fila = { id: uuid(), texto, proxima_at: new Date(cuando).toISOString(), repeticion, zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid', hora_a_mano: aMano !== false };
+    let { error } = await sb.from('recordatorios').insert(fila);
+    if (error && /hora_a_mano/.test(String(error.message))) { delete fila.hora_a_mano; ({ error } = await sb.from('recordatorios').insert(fila)) }
     if (error) throw error;
+  }
+  /* Horario del dueño (lios.horario, #1914): una fila por tipo de día. Sin red, sin sesión o sin la tabla: lo guardado o null (LiosDia pone el de serie) */
+  const HOR = 'lios-horario';
+  async function horario() {
+    let guardado = null; try { guardado = JSON.parse(localStorage.getItem(HOR)) } catch (e) {}
+    if (!sb || !navigator.onLine || !(await sesion())) return guardado;
+    try { const { data, error } = await sb.from('horario').select('tipo,' + LiosDia.CAMPOS.join(',')); if (error || !data || !data.length) return guardado; try { localStorage.setItem(HOR, JSON.stringify(data)) } catch (e) {} return data } catch (e) { return guardado }
+  }
+  /* guarda un tipo de día ('laborable' | 'finde') con sus horas en decimal (null = sin hora); necesita red */
+  async function guardaHorario(tipo, horas) {
+    if (!sb) throw new Error('sin conexión');
+    const fila = { tipo, cambiado: new Date().toISOString() }; LiosDia.CAMPOS.forEach(c => { fila[c] = horas[c] == null ? null : LiosDia.aTexto(horas[c]) });
+    const { error } = await sb.from('horario').upsert(fila, { onConflict: 'tipo' }); if (error) throw error;
+    let l = []; try { l = JSON.parse(localStorage.getItem(HOR)) || [] } catch (e) {}
+    try { localStorage.setItem(HOR, JSON.stringify(l.filter(x => x.tipo !== tipo).concat([fila]))) } catch (e) {}
   }
   async function quitarRecordatorio(id) { const { error } = await sb.from('recordatorios').update({ activo: false }).eq('id', id); if (error) throw error }
   /* Marcar uno de HOY (#1912): el de una vez se desactiva; el que se repite pasa a su siguiente vez (LiosDia.siguienteVez).
@@ -145,7 +165,7 @@ const LiosNube = (() => {
   const ponHechos = (d, l) => { try { localStorage.setItem(HECHOS, JSON.stringify({ dia: LiosDia.iso(d), l })) } catch (e) {} };
   async function marcar(r, ahora) {
     if (!sb) throw new Error('sin conexión');
-    const sig = LiosDia.siguienteVez(r.proxima_at, r.rep, ahora), cambio = sig ? { proxima_at: sig.toISOString() } : { activo: false };
+    const sig = LiosDia.siguienteVez(r.proxima_at, r.rep, ahora, r.dias), cambio = sig ? { proxima_at: sig.toISOString() } : { activo: false };
     const { error } = await sb.from('recordatorios').update(cambio).eq('id', r.id); if (error) throw error;
     ponHechos(ahora, hechos(ahora).filter(x => x.id !== r.id).concat([{ id: r.id, t: r.t, h: r.h, antes: r.proxima_at, rep: !!sig }]));
   }
@@ -179,5 +199,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, apuntesHoy, recordatorios, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

@@ -57,13 +57,15 @@
   <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.500 6 6 6-6 6"/></symbol>
   <symbol id="i-atras" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.500 6-6 6 6 6"/></symbol>
   <symbol id="i-escudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500 19 6v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-trabajo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="7.500" width="17" height="12" rx="2.500"/><path d="M9 7.500V5.500a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 5.500v2M3.500 12.500h17"/></symbol>
   <symbol id="i-envia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
 </defs></svg>
 
 <div class="app sin3d" id="app">
 
 <section class="pagina plana" id="p-hoy" role="tabpanel" aria-label="Hoy">
- <header class="encab"><div><p class="ante" id="fecha"></p><h1>hoy</h1></div><span class="marca">lios</span></header>
+ <header class="encab"><div><p class="ante" id="fecha"></p><h1>hoy</h1></div><span class="encab-d"><span class="marca">lios</span><button type="button" class="redondo ajustes" id="b-ajustes" aria-label="Ajustes: tu horario"><svg class="i"><use href="#i-ajustes"/></svg></button></span></header>
  <div class="losa dia">
   <svg class="arco" viewBox="0 0 326 108" aria-hidden="true"><defs><linearGradient id="g-dia" x1="0" x2="1"><stop offset="0" stop-color="#FCD34D"/><stop offset="1" stop-color="#FB923C"/></linearGradient></defs>
    <path id="arco-base" d="M14 100A149 86 0 0 1 312 100" class="a-base"/><path id="arco-hecho" d="M14 100A149 86 0 0 1 312 100" class="a-hecho" pathLength="100"/></svg>
@@ -83,14 +85,14 @@
  <div class="tit"><h2>hoy toca</h2><span id="c-rec">0</span></div>
  <ul class="recs" id="recs"></ul>
  <p class="vacia" id="v-recs" hidden>Nada pendiente hoy. Un recordatorio nuevo, con «apuntar».</p>
- <a class="consejo" href="#kai" id="kai-hoy" hidden><span class="kai-av"><svg class="i"><use href="#i-pesa"/></svg></span><span class="c-t"><b>kai</b><span class="c"></span></span></a>
+ <a class="consejo" href="#kai" id="kai-hoy" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><span class="c-t"><b>kai</b><span class="c"></span></span></a>
 </section>
 
 <section class="pagina" id="p-kai" role="tabpanel" aria-label="Kai">
  <header class="cab"><p class="fecha" id="k-fecha">entrenador</p><h1>kai</h1></header>
  <button type="button" class="redondo cierra" id="k-cierra" aria-label="Salir de la sesión"><svg class="i"><use href="#i-x"/></svg></button>
  <div class="heroe" id="k-heroe"><div class="pie" id="k-pie"></div></div>
- <div class="hoja-pag" id="k-hoja"><i class="tirador"></i><div class="fila kai" id="kai-ent" hidden><span class="ch c-ent"><svg class="i"><use href="#i-kai"/></svg></span><div><p class="k">kai · hoy</p><p class="c"></p></div></div><div class="panel" id="panel-kai"></div></div>
+ <div class="hoja-pag" id="k-hoja"><i class="tirador"></i><div class="fila kai" id="kai-ent" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><div><p class="k">kai · hoy</p><p class="c"></p></div></div><div class="panel" id="panel-kai"></div></div>
 </section>
 <section class="pagina lista" id="p-habitos" role="tabpanel" aria-label="Hábitos">
  <header class="cab"><p class="fecha">rutinas del día</p><h1>hábitos</h1></header>
@@ -112,7 +114,7 @@
 <i class="suelo"></i>
 <nav class="barra" role="tablist" aria-label="Apartados"><i class="luz"></i>
  <button type="button" role="tab" aria-selected="true" data-r="hoy"><svg class="i"><use href="#i-hoy"/></svg>hoy</button>
- <button type="button" role="tab" aria-selected="false" data-r="kai"><svg class="i"><use href="#i-pesa"/></svg>kai</button>
+ <button type="button" role="tab" aria-selected="false" data-r="kai"><img class="kai-tab" src="kai/avatar-96.webp" width="22" height="22" alt="">kai</button>
  <button type="button" role="tab" aria-selected="false" data-r="habitos"><svg class="i"><use href="#i-hab"/></svg>hábitos</button>
  <button type="button" role="tab" aria-selected="false" data-r="agenda"><svg class="i"><use href="#i-cal"/></svg>agenda</button>
  <button type="button" role="tab" aria-selected="false" data-r="kingdom"><svg class="i"><use href="#i-king"/></svg>kingdom</button>
@@ -137,6 +139,12 @@
  <div class="acc"><button type="button" class="solo" id="solo" aria-pressed="false"><svg class="i"><use href="#i-candado"/></svg>solo yo</button></div>
 </form>
 <section class="hojaf" id="h-info" role="dialog" aria-labelledby="h-info-t" inert><i class="tirador"></i><div class="h-info" id="h-info-c"></div></section>
+<section class="hojaf" id="h-horario" role="dialog" aria-labelledby="h-horario-t" inert><i class="tirador"></i><h3 id="h-horario-t">tu horario</h3>
+ <p class="s">El arco de hoy, la comida y los avisos salen de aquí. Entre que te acuestas y te levantas no te aviso, salvo lo que pongas tú a esa hora.</p>
+ <div class="hor-tipo" role="group" aria-label="Tipo de día"><button type="button" class="dest c-fin" id="hor-lab" aria-pressed="true"><svg class="i"><use href="#i-trabajo"/></svg>entre semana</button><button type="button" class="dest c-hab" id="hor-fin" aria-pressed="false"><svg class="i"><use href="#i-sol"/></svg>fin de semana</button></div>
+ <ul class="hor-filas" id="hor-filas"></ul>
+ <div class="hor-gym" id="hor-gym"></div>
+</section>
 <div class="aviso" id="aviso" role="status"></div>
 
 <section class="acceso" id="acceso" hidden>

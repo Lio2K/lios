@@ -1,6 +1,6 @@
 /* LiOS · HOY y KINGDOM con datos reales, sin DOM (maqueta lios2 aprobada en #1897, pasada a la app en #1912). Lo prueba prueba_dia.js.
-   Arco del día: de la hora de levantarse a la de acostarse (HORARIO_DUENO.md); marcas = recordatorios de hoy, apuntes con hora de hoy,
-   comidas (apuntadas a su hora; entre semana, las que faltan a la hora del dueño) y el entreno. Lo «Solo yo» está cifrado: ni marca ni texto. */
+   Arco del día: de despertar a dormir de lios.horario (#1914; de serie, HORARIO_DUENO.md); marcas = recordatorios de hoy, apuntes con hora de hoy,
+   comidas (apuntadas a su hora; entre semana, las que faltan a la hora del dueño), el entreno y los hitos (trabajo, gimnasio). Lo «Solo yo» está cifrado: ni marca ni texto. */
 var LiosDia = (function () {
   var REP = { ninguna: 'una vez', diaria: 'cada día', semanal: 'cada semana', mensual: 'cada mes' };
   var hhmm = function (h) { var m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
@@ -30,25 +30,70 @@ var LiosDia = (function () {
     return l.filter(function (c) { return c.h >= 0 && c.h < 24 }).sort(function (a, b) { return a.h - b.h });
   }
 
-  /* tramo del arco. Entre semana 05:00-20:30 (HORARIO_DUENO.md). Sábado y domingo: desde que se despertó (sueño de esta noche) o las 08:00, hasta las 23:00 */
-  function rango(d, sueno) {
-    var dow = d.getDay();
-    if (dow > 0 && dow < 6) return { de: 5, a: 20.5, finde: false };
-    var de = 8;
+  /* horario del dueño (lios.horario, #1914): una fila por tipo de día; precargado con HORARIO_DUENO.md. Horas en decimal; null = sin hora fija.
+     Este de serie es el mismo que precarga la migración 20261215400000_lios_horario.sql (se usa sin red o sin la tabla). */
+  var CAMPOS = ['despertar', 'salir', 'trabajo_ini', 'trabajo_fin', 'comida', 'gimnasio', 'dormir'];
+  var HORARIO = { laborable: { despertar: 5, salir: 6 + 20 / 60, trabajo_ini: 7, trabajo_fin: 15, comida: 15.5, gimnasio: 17.5, dormir: 20.5 },
+    finde: { despertar: 8, salir: null, trabajo_ini: null, trabajo_fin: null, comida: null, gimnasio: null, dormir: 23 } };
+  var aHoras = function (t) { if (typeof t === 'number') return t; var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] + +m[2] / 60 : null };
+  var aTexto = function (h) { return h == null ? '' : hhmm(h) };
+  var tipo = function (d) { var w = d.getDay(); return w > 0 && w < 6 ? 'laborable' : 'finde' };
+  /* filas de lios.horario ({tipo, despertar: '05:00:00', ...}) → {laborable, finde}; lo que falte, del de serie (despertar y dormir siempre tienen hora) */
+  function horario(filas) {
+    var r = {};
+    ['laborable', 'finde'].forEach(function (k) {
+      var f = (filas || []).filter(function (x) { return x && x.tipo === k })[0], o = {};
+      CAMPOS.forEach(function (c) { o[c] = f && c in f ? aHoras(f[c]) : HORARIO[k][c] });
+      if (o.despertar == null) o.despertar = HORARIO[k].despertar; if (o.dormir == null) o.dormir = HORARIO[k].dormir;
+      r[k] = o;
+    });
+    return r;
+  }
+  /* tramo del arco: de despertar a dormir del horario. Sábado y domingo: desde que se despertó (sueño de esta noche) si lo hay */
+  function rango(d, sueno, hor) {
+    var x = (hor || HORARIO)[tipo(d)];
+    if (tipo(d) === 'laborable') return { de: x.despertar, a: x.dormir, finde: false };
+    var de = x.despertar;
     if (sueno && sueno.noche === iso(d) && sueno.despertar) { var w = new Date(sueno.despertar); if (!isNaN(w) && mismoDia(w, d)) de = horas(w) }
-    return { de: Math.min(de, 13), a: 23, finde: true };
+    return { de: Math.min(de, 13), a: x.dormir, finde: true };
+  }
+  /* hitos fijos del día en el arco: trabajo y gimnasio (el gimnasio solo si no hay entreno con hora, que ya lo marca) */
+  function hitos(d, hor) {
+    var x = (hor || HORARIO)[tipo(d)], l = [];
+    if (x.trabajo_ini != null) l.push({ h: x.trabajo_ini, ic: 'trabajo', k: 'hito', t: 'trabajo' + (x.trabajo_fin != null ? ' hasta las ' + hm(x.trabajo_fin) : ''), pend: true });
+    if (x.gimnasio != null) l.push({ h: x.gimnasio, ic: 'pesa', k: 'gym', t: 'gimnasio', pend: true });
+    return l;
+  }
+  /* hora de cada comida para las marcas que faltan (solo con horario: el finde sin comida fija no se inventa) */
+  function horasComida(d, hor) {
+    var x = (hor || HORARIO)[tipo(d)]; if (x.comida == null) return null;
+    return { desayuno: x.salir != null ? x.salir - .5 : x.despertar + .5, comida: x.comida + .5, cena: x.gimnasio != null ? x.gimnasio + 2 : x.dormir - 1 };
+  }
+  /* la acción de comida de HOY según la hora: desayuno, comida o cena (cortes a medio camino entre las horas del horario) */
+  function franja(d, hor) {
+    var x = (hor || HORARIO)[tipo(d)], h = horas(d), co = x.comida != null ? x.comida : 14;
+    var c1 = (x.despertar + co) / 2, c2 = x.gimnasio != null ? x.gimnasio + 1 : (co + x.dormir) / 2;
+    return h < c1 ? 'desayuno' : h < c2 ? 'comida' : 'cena';
+  }
+  /* ¿horas de silencio? De dormir (del día de hoy) a despertar (del día de hoy). La Edge Function `avisar` hace lo mismo en el servidor */
+  function silencio(hor, d) {
+    var x = (hor || HORARIO)[tipo(d)], h = horas(d), de = x.despertar, a = x.dormir;
+    return a > de ? (h >= a || h < de) : (h >= a && h < de);
   }
   /* comidas: la franja y su hora típica entre semana (HORARIO_DUENO.md: desayuno antes de las 06:20, comida 15:30-16:30, cena 19:15-20:00) */
   var FRANJAS = ['desayuno', 'comida', 'merienda', 'cena'], ICONO = { desayuno: 'taza', comida: 'cubiertos', merienda: 'manzana', cena: 'cuenco' }, HORA_COMIDA = { desayuno: 5.75, comida: 16, cena: 19.5 };
-  /* marcas del arco: {h, ic, k, t, pend}. o = {ahora, rango, cuentas, hechos (recordatorios marcados hoy), comidas [{franja, momento}], entreno} */
+  /* marcas del arco: {h, ic, k, t, pend}. o = {ahora, rango, cuentas, hechos (recordatorios marcados hoy), comidas [{franja, momento}], entreno,
+     horas (horasComida; sin ella, las de serie entre semana), hitos (trabajo y gimnasio)} */
   function marcas(o) {
     var l = [], hoy = o.ahora, r = o.rango, laborable = !r.finde;
     (o.cuentas || []).forEach(function (c) { l.push({ h: c.h, ic: c.k === 'rec' ? 'campana' : 'cal', k: c.k, t: c.t, pend: true }) });
     (o.hechos || []).forEach(function (x) { l.push({ h: x.h, ic: 'campana', k: 'rec', t: min(x.t), pend: false }) });
     var hechas = {};
     (o.comidas || []).forEach(function (c) { var m = new Date(c.momento); if (isNaN(m) || !mismoDia(m, hoy) || hechas[c.franja]) return; hechas[c.franja] = 1; l.push({ h: horas(m), ic: ICONO[c.franja] || 'cubiertos', k: 'comida', t: c.franja, pend: false }) });
-    if (laborable) Object.keys(HORA_COMIDA).forEach(function (f) { if (!hechas[f]) l.push({ h: HORA_COMIDA[f], ic: ICONO[f], k: 'comida', t: f, pend: true }) });
+    var hc = o.horas === undefined ? (laborable ? HORA_COMIDA : null) : o.horas;
+    if (hc) Object.keys(hc).forEach(function (f) { if (!hechas[f] && hc[f] != null) l.push({ h: hc[f], ic: ICONO[f], k: 'comida', t: f, pend: true }) });
     var e = o.entreno; if (e && e.hora != null) l.push({ h: e.hora, ic: 'pesa', k: 'entreno', t: e.nombre, pend: !e.hecho });
+    (o.hitos || []).forEach(function (x) { if (x.k === 'gym' && e && e.hora != null) return; l.push(x) });
     return l.filter(function (m) { return m.h >= r.de && m.h <= r.a }).sort(function (a, b) { return a.h - b.h });
   }
   /* lo siguiente que queda y cuánto falta (lo de la marca: recordatorio, comida o entreno) */
@@ -60,27 +105,27 @@ var LiosDia = (function () {
   function recsHoy(recs, hechos, ahora) {
     var ya = {}, l = [];
     (hechos || []).forEach(function (x) { ya[x.id] = 1; l.push({ id: x.id, t: x.t, h: x.h, hecho: true }) });
-    (recs || []).forEach(function (r) { var d = new Date(r.proxima_at); if (ya[r.id] || isNaN(d) || !mismoDia(d, ahora)) return; l.push({ id: r.id, t: String(r.texto), h: horas(d), hecho: false, rep: r.repeticion, proxima_at: r.proxima_at }) });
+    (recs || []).forEach(function (r) { var d = new Date(r.proxima_at); if (ya[r.id] || isNaN(d) || !mismoDia(d, ahora)) return; l.push({ id: r.id, t: String(r.texto), h: horas(d), hecho: false, rep: r.repeticion, proxima_at: r.proxima_at, dias: r.dias || null }) });
     return l.sort(function (a, b) { return a.h - b.h });
   }
   /* los que caben en HOY sin scroll: primero los pendientes, luego los hechos; en orden de hora */
   function recsVisibles(l, n) { var p = l.filter(function (x) { return !x.hecho }), h = l.filter(function (x) { return x.hecho }); return p.concat(h).slice(0, n).sort(function (a, b) { return a.h - b.h }) }
   /* siguiente vez de un recordatorio que se repite, estrictamente después de `ahora` y al menos un paso tras la actual (como lios.proxima_vez:
-     el día 31 sigue siendo 31 donde cabe). 'ninguna' → null (marcar = desactivar). */
-  function siguienteVez(p, rep, ahora) {
+     el día 31 sigue siendo 31 donde cabe). 'ninguna' → null (marcar = desactivar). `dias` (lios.recordatorios.dias, 0 = domingo): solo esos días. */
+  function siguienteVez(p, rep, ahora, dias) {
     var d = new Date(p); if (isNaN(d) || !REP[rep] || rep === 'ninguna') return null;
-    var x, n = 0;
+    var x, n = 0, vale = function (y) { return !Array.isArray(dias) || !dias.length || dias.indexOf(y.getDay()) >= 0 };
     do {
       n++;
       if (rep === 'diaria') { x = new Date(d); x.setDate(d.getDate() + n) }
       else if (rep === 'semanal') { x = new Date(d); x.setDate(d.getDate() + 7 * n) }
       else { x = new Date(d.getFullYear(), d.getMonth() + n, 1, d.getHours(), d.getMinutes()); x.setDate(Math.min(d.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())) }
-    } while (x <= ahora && n < 2000);
+    } while ((x <= ahora || !vale(x)) && n < 2000);
     return x;
   }
 
   /* entreno de hoy (lios.rutinas, rutina_ejercicios y sesiones; la rutina de lios.kai_hoy si Kai la eligió). Misma rotación que el Entrenador.
-     Hora: entre semana a las 17:30 (HORARIO_DUENO.md); el fin de semana sin hora. Sin rutinas: null (no se inventa). */
+     Hora: la del gimnasio de lios.horario (entre semana 17:30); el fin de semana sin hora. Sin rutinas: null (no se inventa). */
   function entreno(o) {
     var act = (o.rutinas || []).filter(function (r) { return r.activa !== false }).sort(function (a, b) { return String(a.creado || a.nombre).localeCompare(String(b.creado || b.nombre)) });
     if (!act.length) return null;
@@ -89,8 +134,8 @@ var LiosDia = (function () {
     var r = deHoy ? porId(deHoy.rutina_id) : porId(o.kaiRutina);
     if (!r) { var ult = ses.filter(function (s) { return s.rutina_id })[0], i = ult ? act.map(function (x) { return x.id }).indexOf(ult.rutina_id) : -1; r = act[(i + 1) % act.length] }
     var its = (o.items || []).filter(function (x) { return x.rutina_id === r.id }), series = its.reduce(function (a, x) { return a + (+x.series_obj || 0) }, 0);
-    var dow = o.ahora.getDay();
-    return { id: r.id, nombre: min(r.nombre), ejercicios: its.length, min: series ? Math.max(10, Math.round(series * 2.5 / 5) * 5) : 0, hora: dow > 0 && dow < 6 ? 17.5 : null, hecho: !!deHoy };
+    var gym = (o.horario || HORARIO)[tipo(o.ahora)].gimnasio;
+    return { id: r.id, nombre: min(r.nombre), ejercicios: its.length, min: series ? Math.max(10, Math.round(series * 2.5 / 5) * 5) : 0, hora: gym == null ? null : gym, hecho: !!deHoy };
   }
   /* textos de la tarjeta del entreno */
   function entrenoTxt(e, h) {
@@ -104,6 +149,20 @@ var LiosDia = (function () {
   function kai(f, d) {
     if (!f || f.dia !== iso(d) || typeof f.consejo !== 'string') return null;
     var c = f.consejo.replace(/\s+/g, ' ').trim().slice(0, 200); return c || null;
+  }
+
+  /* cara de Kai según su estado (#1925; reglas de diseno/kai/LEEME.md). Pura: sin estado o sin datos, sonrisa.
+     Orden: sorpresa (récord grande o racha ≥ 7) > guiño (récord o serie mejor que la previa) > serio (descanso, recuperación < 40 o entreno saltado)
+     > escéptico (dormiste < 6 h o series por debajo de la previa) > sonrisa. Devuelve el nombre de kai/cara-<nombre>-96.webp. */
+  var CARAS = ['sonrisa', 'serio', 'guino', 'sorpresa', 'esceptico'];
+  function caraDeKai(e) {
+    if (!e || typeof e !== 'object') return 'sonrisa';
+    var n = function (x) { return typeof x === 'number' && isFinite(x) ? x : null };
+    if (e.recordGrande === true || n(e.racha) >= 7) return 'sorpresa';
+    if (e.record === true || e.mejorQuePrevia === true) return 'guino';
+    if (e.descanso === true || e.saltado === true || (n(e.recuperacion) != null && e.recuperacion < 40)) return 'serio';
+    if ((n(e.suenoH) != null && e.suenoH < 6) || e.peorQuePrevia === true) return 'esceptico';
+    return 'sonrisa';
   }
 
   /* KINGDOM en frases, de lios.kingdom_vista (lo sube sync/sincronizar.py). Con una vista vieja (sin `ahora`) se usa la lista de tareas. */
@@ -131,6 +190,11 @@ var LiosDia = (function () {
     return r;
   }
 
-  return { kai: kai, iso: iso, cuentas: cuentas, rango: rango, marcas: marcas, siguiente: siguiente, hecho: hecho, falta: falta, fecha: fecha, recsHoy: recsHoy, recsVisibles: recsVisibles,
+  /* «lun, mar, jue y vie» para los recordatorios con días */
+  var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  function diasTxt(d) { if (!Array.isArray(d) || !d.length || d.length === 7) return ''; var l = d.slice().sort(function (a, b) { return (a || 7) - (b || 7) }).map(function (x) { return DIAS[x] }); return l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] }
+
+  return { horario: horario, HORARIO: HORARIO, CAMPOS: CAMPOS, aHoras: aHoras, aTexto: aTexto, tipo: tipo, hitos: hitos, horasComida: horasComida, franja: franja, silencio: silencio, diasTxt: diasTxt,
+    kai: kai, caraDeKai: caraDeKai, CARAS: CARAS, iso: iso, cuentas: cuentas, rango: rango, marcas: marcas, siguiente: siguiente, hecho: hecho, falta: falta, fecha: fecha, recsHoy: recsHoy, recsVisibles: recsVisibles,
     siguienteVez: siguienteVez, entreno: entreno, entrenoTxt: entrenoTxt, kingdom: kingdom, FRANJAS: FRANJAS, ICONO: ICONO, hhmm: hhmm, hm: hm, horas: horas, REP: REP };
 })();
