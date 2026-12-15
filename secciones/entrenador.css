@@ -84,8 +84,9 @@
 [data-seccion=entrenador] .hc-datos div{display:flex;flex-direction:column-reverse}
 [data-seccion=entrenador] .hc-datos dd{font:italic 900 22px/1.1 var(--rotulo);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:0}
 [data-seccion=entrenador] .hc-datos dt{font-size:12px;font-weight:700;color:var(--tenue);line-height:16px}
-[data-seccion=entrenador] .mosaico{display:flex;margin-bottom:16px}
-[data-seccion=entrenador] .mosaico .foto{width:44px;height:44px;margin-right:-8px;box-shadow:0 0 0 3px var(--capa)}
+[data-seccion=entrenador] .mosaico{display:flex;gap:8px;margin:12px 0}   /* #2052 ronda 1: hasta 4 círculos de 48 sin solaparse, el último «+N» */
+[data-seccion=entrenador] .mosaico .foto{width:48px;height:48px}
+[data-seccion=entrenador] .mosaico .mas-n{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--capa2);color:var(--tenue);font:600 14px/1 var(--cuerpo)}
 [data-seccion=entrenador] .mosaico .foto img{inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
 [data-seccion=entrenador] .mosaico .foto.t-foto img{inset:0;width:100%;height:100%}
 [data-seccion=entrenador] .k-consejo{display:contents}
@@ -357,3 +358,15 @@
 [data-seccion=entrenador] .ma-barra{position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:2px;background:var(--acento);transform-origin:left;animation:k-cuenta 5s linear forwards;animation-delay:var(--ma-pasado,0ms)}
 @keyframes k-cuenta{to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .md.recien .md-i,[data-seccion=entrenador].msem-aviso{animation:none}[data-seccion=entrenador] .ma-barra{animation-duration:5s}}
+/* #2052: dentro del entreno, el panel, el velo, el descanso y el propio entreno solo animan la entrada con .entra (recién abiertos); un repintado no los vuelve a subir */
+[data-seccion=entrenador] .entreno:not(.entra),[data-seccion=entrenador] .entreno .hoja:not(.entra),[data-seccion=entrenador] .entreno .velo:not(.entra),[data-seccion=entrenador] .entreno .resto:not(.entra){animation:none}
+[data-seccion=entrenador] .lado .disco.ya{animation:none}
+[data-seccion=entrenador] .h-cab .foto{width:52px;height:52px}
+[data-seccion=entrenador] .h-cab .h-nom{font:600 15px/1.2 var(--cuerpo);color:var(--texto);margin:0 0 2px;overflow-wrap:anywhere}
+[data-seccion=entrenador] .foto.dos img{transition:opacity 420ms var(--c-entra,ease)}
+/* #2052: catálogo de dibujos de línea (Everkinetic, líneas claras sobre transparente): sin caja blanca ni bandas; el dibujo se apoya en el fondo de la escena y alterna inicio/fin con fundido */
+[data-seccion=entrenador] .foto.t-linea,[data-seccion=entrenador] .foto.grande.t-linea{background:radial-gradient(120% 90% at 50% 100%,#2c2c31,#151517 70%)}
+[data-seccion=entrenador] .foto.grande.t-linea{background:radial-gradient(38% 8% at 44% 95%,rgba(255,255,255,.10),transparent)}   /* ronda 1: sin caja: solo la luz del suelo, que se funde */
+[data-seccion=entrenador] .foto.t-linea img,[data-seccion=entrenador] .foto.red.t-linea img,[data-seccion=entrenador] .mosaico .foto.t-linea img{inset:3%;width:94%;height:94%;object-fit:contain}
+[data-seccion=entrenador] .foto.grande.t-linea img{inset:6px 76px 10px 12px;width:calc(100% - 88px);height:calc(100% - 16px)}   /* ronda 1: el mapa de músculos tiene su columna a la derecha; el dibujo no la pisa */
+[data-seccion=entrenador] .foto.red.t-linea img,[data-seccion=entrenador] .mosaico .foto.t-linea img,[data-seccion=entrenador] .carrusel .foto.t-linea img{filter:drop-shadow(.5px 0 0 #F4F4F5) drop-shadow(-.5px 0 0 #F4F4F5) drop-shadow(0 .5px 0 #F4F4F5)}

@@ -352,7 +352,7 @@ LiosSecciones.registra({
     var desc = E.descansoValido(LS && leeLS('lios-ent-desc'));
     var K = W.LiosKai || null, kc = d.getElementById ? d.getElementById('kai-ent') : null;   // consejo de Kai de index.html (lo pinta app.js)
     var fotos = (LS && leeLS('lios-ent-fotos')) || {}, indice = null, pidiendo = {}, firmar = [], fase = 0;
-    var vista = 'hoy', sesion = false, finV = false, hoja = null, fin = 0, finIni = 0, reloj = 0, pendientes = 0, aviso = '', pk = null, ed = null, verDibujo = false, recien = null, kcPuesto = false, semH = null, semUndo = null, semRecien = null, semFuera = [];
+    var vista = 'hoy', sesion = false, finV = false, hoja = null, fin = 0, finIni = 0, reloj = 0, pendientes = 0, aviso = '', pk = null, ed = null, verDibujo = false, recien = null, kcPuesto = false, semH = null, semUndo = null, semRecien = null, semFuera = [], abiertos = {}, previos = {}, celdas = {}, pilDisco = null;
     var P = { v: 'f', m: '' }, cat = { texto: '', filtro: '', n: 40 }, tReloj = null, tResto = null;
     var buscaQuieto = /[?&]quieto/.test((W.location && W.location.search) || '');
     var quieto = function () { return buscaQuieto || !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) };
@@ -362,7 +362,9 @@ LiosSecciones.registra({
     var boton = function (cls, txt, f, etiqueta) { var b = h('button', cls, txt); b.type = 'button'; if (etiqueta) b.setAttribute('aria-label', etiqueta); if (b.addEventListener) b.addEventListener('click', f); return b };
     var campo = function (cls, valor, ph, f, tipo) { var i = h('input', cls); i.type = tipo || 'text'; i.value = valor || ''; i.setAttribute('placeholder', ph); i.setAttribute('aria-label', ph); i.setAttribute('autocomplete', 'off'); if (i.addEventListener) i.addEventListener('input', function () { f(i.value) }); return i };
     var ico = function (n, cls) { var s = h('span', 'ico' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg class="i"><use href="#i-' + n + '"/></svg>'; return s };
-    var conIco = function (cls, n, txt, f, et) { var b = boton(cls, null, f, et); b.appendChild(ico(n)); if (txt) b.appendChild(h('span', null, txt)); return b };
+    var conIco = function (cls, n, txt, f, et) { var b = boton(cls, null, f, et); b.appendChild(ico(n)); if (txt) b.appendChild(b.txt = h('span', null, txt)); return b };
+    /* #2052: la animación de entrada solo la lleva un panel recién abierto (menos de 600 ms); un repintado (hecha, cambiar, sincronizar) no lo vuelve a abrir */
+    var entra = function (n, k) { var t = Date.now(), t0 = abiertos[k] = previos[k] || t; if (t - t0 < 600) { n.className += ' entra'; if (t > t0) estilo(n, 'animation-delay', (t0 - t) + 'ms') } return n };   // si un repintado llega a media entrada, sigue donde iba
     var estilo = function (n, k, v) { if (n.style && n.style.setProperty) n.style.setProperty(k, v) };   // CSSOM: la CSP no deja atributos style
     var ej = function (id) { return datos.ejercicios.filter(function (e) { return e.id === id })[0] || { id: id, nombre: 'Ejercicio' } };
     var itemsDe = function (rid) { return datos.items.filter(function (i) { return i.rutina_id === rid }).sort(function (a, b) { return a.orden - b.orden }) };
@@ -413,7 +415,7 @@ LiosSecciones.registra({
     function foto(e, cls, grande) {
       var im = E.imagenDe(e, indice, fotos, Date.now()); if (!im || im.tipo !== 'foto') firmar.push(e);
       if (grande && verDibujo && im && im.tipo === 'foto') im = E.imagenDe({ nombre: e.nombre, grupo_muscular: e.grupo_muscular }, indice, {}, 0);
-      var f = h('span', 'foto ' + (cls || '') + ' t-' + (im ? im.tipo : 'nada') + (im && im.src.length === 2 ? ' dos' : ''));
+      var f = h('span', 'foto ' + (cls || '') + ' t-' + (im ? im.tipo : 'nada') + (im && im.src.length === 2 ? ' dos' : '') + (im && im.tipo === 'foto' && indice && indice._estilo === 'linea' ? ' t-linea' : ''));   // #2052: con el catálogo de dibujos de línea (indice.json «_estilo»), fondo integrado y sin bandas
       if (im) im.src.forEach(function (u, k) { var i = h('img', 'ent-foto ent-foto-' + im.tipo); i.setAttribute('src', u); i.setAttribute('alt', k ? '' : (e.nombre || 'Ejercicio')); i.setAttribute('decoding', 'async'); if (!grande) i.setAttribute('loading', 'lazy'); f.appendChild(i) });
       return f;
     }
@@ -433,7 +435,7 @@ LiosSecciones.registra({
     /* ---------- pintar ---------- */
     function dibuja() {
       var ec = R.querySelector ? R.querySelector('.e-cuerpo') : null, sy = ec ? ec.scrollTop : 0;
-      R.innerHTML = ''; firmar = []; tReloj = tResto = null; kcPuesto = false;
+      R.innerHTML = ''; firmar = []; tReloj = tResto = null; kcPuesto = false; previos = abiertos; abiertos = {}; celdas = {}; pilDisco = null;
       semFuera.forEach(function (n) { if (n.parentNode && n.parentNode !== R) n.parentNode.removeChild(n) }); semFuera = [];   // hoja y aviso de «mi semana» viven en <body>
       var defs = h('span', 'k-defs'); defs.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><pattern id="k-poco" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#3B3B43"/><rect width="2.4" height="10" fill="#FB923C"/></pattern></defs></svg>'; R.appendChild(defs);
       var guarda = h('div', 'k-guarda'); guarda.hidden = true;
@@ -583,7 +585,7 @@ LiosSecciones.registra({
       c.appendChild(conIco('plana ancha', 'play', 'entreno libre', libre));
       return c;
     }
-    function mosaico(ids) { var m = h('div', 'mosaico'); ids.slice(0, 6).forEach(function (id) { m.appendChild(foto(ej(id), 'red')) }); return m }
+    function mosaico(ids) { var m = h('div', 'mosaico'); ids.slice(0, ids.length > 4 ? 3 : 4).forEach(function (id) { m.appendChild(foto(ej(id), 'red')) }); if (ids.length > 4) m.appendChild(h('span', 'mas-n', '+' + (ids.length - 3))); return m }   // #2052: hasta 4 círculos de 48 px sin solaparse (el último, «+N»), que no llegan a la figura del cuerpo
 
     /* progreso: cuerpo de los últimos 7 días, récords y constancia */
     function vProgreso() {
@@ -672,7 +674,7 @@ LiosSecciones.registra({
     function entrenoV() {
       var s = ent.estado(), its = plan.items, i = Math.max(0, Math.min(plan.ej || 0, its.length - 1)), it = its[i], pv = prevs();
       var total = 0, hechas = s ? s.orden : 0; its.forEach(function (q) { total += Math.max(q.series_obj || 3, hechasDe(q.ejercicio_id).length) });
-      var ov = h('section', 'entreno'); ov.setAttribute('aria-label', 'Entreno en curso');
+      var ov = entra(h('section', 'entreno'), 'entreno'); ov.setAttribute('aria-label', 'Entreno en curso');
       tReloj = h('p', 'e-t', E.mm((Date.now() - (plan.t0 || Date.now())) / 1000)); tReloj.setAttribute('aria-label', 'Tiempo de entreno');
       ov.appendChild(h('header', 'e-cab', null, [conIco('e-ico', 'abajo', null, function () { sesion = false; hoja = null; dibuja() }, 'Minimizar el entreno'), tReloj,
         conIco('e-ico', 'crono', null, function () { if (fin) { fin = 0 } else descansa(); dibuja() }, fin ? 'Quitar el descanso' : 'Descansar ' + E.mm(desc)), boton('e-fin', 'terminar', function () { hoja = null; finV = true; dibuja() })]));
@@ -690,7 +692,7 @@ LiosSecciones.registra({
       cu.appendChild(car);
       var e = ej(it.ejercicio_id), F = filas(it, pv[it.ejercicio_id] || []), z = E.zonas([e.id], datos.ejercicios), conFoto = !!E.firmadas(fotos, e, Date.now());
       var esc = h('div', 'escena', null, [foto(e, 'grande', true)]);
-      if (conFoto) { var bf = conIco('e-ico suelta', 'foto', null, function () { verDibujo = !verDibujo; dibuja() }, verDibujo ? 'Ver la foto' : 'Ver el dibujo'); bf.setAttribute('aria-pressed', verDibujo ? 'false' : 'true'); esc.appendChild(bf) }
+      if (conFoto && !(indice && indice._estilo === 'linea')) { var bf = conIco('e-ico suelta', 'foto', null, function () { verDibujo = !verDibujo; dibuja() }, verDibujo ? 'Ver la foto' : 'Ver el dibujo'); bf.setAttribute('aria-pressed', verDibujo ? 'false' : 'true'); esc.appendChild(bf) }
       if (Object.keys(z).length) esc.appendChild(cuerpo('chip-cuerpo', lado(z), z));
       cu.appendChild(esc);
       var conCopa = F.filas.some(function (f) { return f.pr });
@@ -698,7 +700,7 @@ LiosSecciones.registra({
         h('p', 's', null, [h('span', null, [minus(e.grupo_muscular), minus(e.equipo)].filter(Boolean).join(' · ') + ' · '), h('span', F.prop.sube ? 'sube-kg' : '', F.hechas ? (F.hechas >= F.filas.length ? 'series hechas' : 'sigue igual') : F.prop.sube ? 'sube ' + E.kg(E.PASO_PESO) + ' kg' : F.prop.peso_kg ? 'repite ' + E.kg(F.prop.peso_kg) + ' kg' : 'primera vez: elige el peso')])]));
       var toca = F.filas.filter(function (f) { return !f.hecha })[0], alts = E.alternativasDe(datos.alternativas, it.orig || it.ejercicio_id, datos.ejercicios.length ? datos.ejercicios : null).filter(function (a) { return a !== it.ejercicio_id });
       var pil = h('div', 'pildoras');
-      if (E.esBarra(e) && toca) { var ds = E.discos(toca.peso_kg); pil.appendChild(conIco('pil', 'disco', (ds.length ? ds.map(E.kg).join(' + ') : 'barra sola') + (ds.length ? ' por lado' : ''), function () { hoja = { tipo: 'ajuste', j: toca.j }; dibuja() }, 'Discos por lado: ver y ajustar')) }
+      if (E.esBarra(e) && toca) { var ds = E.discos(toca.peso_kg); pilDisco = conIco('pil', 'disco', txtDiscos(toca.peso_kg), function () { hoja = { tipo: 'ajuste', j: toca.j }; dibuja() }, 'Discos por lado: ver y ajustar'); pilDisco.j = toca.j; pil.appendChild(pilDisco) }
       if (!F.hechas && (alts.length || it.orig)) pil.appendChild(conIco('pil', 'cambia', alts.length + (alts.length === 1 ? ' alternativa' : ' alternativas'), function () { hoja = { tipo: 'cambia' }; dibuja() }, 'Cambiar ' + e.nombre + ' por otro (máquina ocupada)'));
       if (pil.hijos ? pil.hijos.length : pil.childNodes.length) cu.appendChild(pil);
       var tb = h('div', 'tabla'); tb.setAttribute('role', 'table'); tb.setAttribute('aria-label', 'Series de ' + e.nombre);
@@ -710,7 +712,7 @@ LiosSecciones.registra({
         var pc = h('span', 'prev', prevTxt(f.previa)); pc.setAttribute('role', 'cell');
         var aj = function () { if (!f.hecha) { hoja = { tipo: 'ajuste', j: f.j }; dibuja() } };
         var ck = boton('cel', f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '–', aj, 'Kilos de la serie ' + (k + 1)), cr = boton('cel', String(f.reps), aj, 'Repeticiones de la serie ' + (k + 1));
-        ck.setAttribute('role', 'cell'); cr.setAttribute('role', 'cell'); if (f.hecha) { ck.setAttribute('aria-disabled', 'true'); cr.setAttribute('aria-disabled', 'true') }
+        ck.setAttribute('role', 'cell'); cr.setAttribute('role', 'cell'); if (!f.hecha) celdas[f.j] = { ck: ck, cr: cr }; if (f.hecha) { ck.setAttribute('aria-disabled', 'true'); cr.setAttribute('aria-disabled', 'true') }
         var ch = conIco('chk', 'ok', null, function () { if (f.hecha) { if (f.id === ultima) deshace() } else registra(it, f) }, f.hecha ? (f.id === ultima ? 'Deshacer la serie ' + (k + 1) : 'Serie ' + (k + 1) + ' hecha') : 'Registrar serie ' + (k + 1));
         ch.setAttribute('aria-pressed', f.hecha ? 'true' : 'false'); if (f.hecha && f.id !== ultima) ch.setAttribute('aria-disabled', 'true');
         [num, pc, ck, cr, ch].forEach(function (x) { fila.appendChild(x) }); tb.appendChild(fila);
@@ -724,36 +726,56 @@ LiosSecciones.registra({
     }
     function barraResto(it, F) {
       var q = E.restante(fin, Date.now()), tot = Math.max(1, (fin - finIni) / 1000), sig = F.filas.filter(function (f) { return !f.hecha })[0], k = plan.items.indexOf(it), nx = plan.items[k + 1];
-      var aro = boton('r-aro', null, function () { var l = E.DESCANSOS, v = l[(l.indexOf(desc) + 1) % l.length]; desc = v; ponLS('lios-ent-desc', v); finIni = Date.now(); fin = finIni + v * 1000; dibuja() }, 'Descanso de ' + desc + ' s: cambiar');
+      var aro = boton('r-aro', null, function () { var l = E.DESCANSOS, v = l[(l.indexOf(desc) + 1) % l.length]; desc = v; ponLS('lios-ent-desc', v); finIni = Date.now(); fin = finIni + v * 1000; aro.setAttribute('aria-label', 'Descanso de ' + desc + ' s: cambiar'); pintaResto() }, 'Descanso de ' + desc + ' s: cambiar');
       estilo(aro, '--p', (q / tot * 100).toFixed(1) + '%');
       tResto = { n: h('b', null, E.mm(q)), aro: aro, tot: tot };
-      return h('div', 'resto', null, [aro, h('div', 'r-t', null, [tResto.n, h('span', null, sig ? 'descansa · luego, serie ' + (F.filas.indexOf(sig) + 1) : nx ? 'luego, ' + minus(ej(nx.ejercicio_id).nombre) : 'último descanso')]),
-        boton('plana', '+15 s', function () { fin += 15000; dibuja() }, 'Sumar 15 segundos'), boton('plana', 'saltar', function () { finResto() }, 'Saltar el descanso')]);
+      return entra(h('div', 'resto', null, [aro, h('div', 'r-t', null, [tResto.n, h('span', null, sig ? 'descansa · luego, serie ' + (F.filas.indexOf(sig) + 1) : nx ? 'luego, ' + minus(ej(nx.ejercicio_id).nombre) : 'último descanso')]),
+        boton('plana', '+15 s', function () { fin += 15000; pintaResto() }, 'Sumar 15 segundos'), boton('plana', 'saltar', function () { finResto() }, 'Saltar el descanso')]), 'resto');
     }
-    function velo(ov) { ov.appendChild(boton('velo', null, function () { hoja = null; dibuja() }, 'Cerrar')) }
+    function velo(ov) { ov.appendChild(entra(boton('velo', null, function () { hoja = null; dibuja() }, 'Cerrar'), 'velo')) }
+    var txtDiscos = function (p) { var ds = E.discos(p); return (ds.length ? ds.map(E.kg).join(' + ') : 'barra sola') + (ds.length ? ' por lado' : '') };
+    /* #2052: el descanso (+15 s, cambiar la duración) solo cambia sus números: total, cuenta y aro */
+    function pintaResto() { if (!tResto) return; var q = E.restante(fin, Date.now()); tResto.tot = Math.max(1, (fin - finIni) / 1000); tResto.n.textContent = E.mm(q); estilo(tResto.aro, '--p', (q / tResto.tot * 100).toFixed(1) + '%') }
     function hojaAjuste(ov, it, e, F, pv) {
       var f = F.filas.filter(function (x) { return !x.hecha && x.j === hoja.j })[0]; if (!f) { hoja = null; return }
-      var k = F.filas.indexOf(f), id = it.ejercicio_id, pon = function (c) { plan.borr = plan.borr || {}; var b = plan.borr[id] = plan.borr[id] || []; b[f.j] = Object.assign({ peso_kg: f.peso_kg, reps: f.reps }, b[f.j] || {}, c); guardaPlan(); dibuja() };
+      var k = F.filas.indexOf(f), id = it.ejercicio_id, pon = function (c) { plan.borr = plan.borr || {}; var b = plan.borr[id] = plan.borr[id] || []; b[f.j] = Object.assign({ peso_kg: f.peso_kg, reps: f.reps }, b[f.j] || {}, c); guardaPlan(); Object.assign(f, c); refresca() };   // #2052: solo cambian los números, el panel no se vuelve a montar
       velo(ov);
-      var hj = h('div', 'hoja', null, [h('span', 'tirador'), h('div', 'h-cab', null, [foto(e, 'red'), h('div', null, null, [h('p', 'ante', 'serie ' + (k + 1) + ' de ' + F.filas.length + ' · previa ' + prevTxt(f.previa)), h('h3', null, e.nombre)])])]);
+      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('div', 'h-cab', null, [foto(e, 'red'), h('div', null, null, [h('p', 'h-nom', e.nombre), h('p', 'ante', 'serie ' + (k + 1) + ' de ' + F.filas.length + ' · previa ' + prevTxt(f.previa))])])]), 'ajuste-' + f.j);   // #2052: el nombre grande ya está arriba; aquí, miniatura y nombre pequeño
       hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Ajustar la serie ' + (k + 1));
+      var ld = null, dn = null, antes = [];
+      /* discos: los que ya estaban no se mueven; solo entra (o sale) el que cambia */
+      var pintaDiscos = function () {
+        var ds = E.discos(f.peso_kg), igual = 0; while (igual < ds.length && igual < antes.length && ds[igual] === antes[igual]) igual++;
+        ld.innerHTML = ''; ld.appendChild(h('i', 'eje')); ld.appendChild(h('i', 'tope'));
+        ds.forEach(function (p, n) { var x = h('i', 'disco dk' + String(p).replace('.', '-') + (n < igual && ld.puesto ? ' ya' : '')); estilo(x, '--n', String(n - (ld.puesto ? igual : 0))); ld.appendChild(x) }); ld.appendChild(h('i', 'punta'));
+        dn.innerHTML = ''; if (ds.length) ds.forEach(function (p) { dn.appendChild(h('span', 'dk' + String(p).replace('.', '-'), E.kg(p))) }); else dn.textContent = f.peso_kg >= 20 ? 'sin discos' : 'menos que la barra';
+        antes = ds; ld.puesto = true;
+      };
       if (E.esBarra(e)) {
-        var ds = E.discos(f.peso_kg), ld = h('div', 'lado', null, [h('i', 'eje'), h('i', 'tope')]); ld.setAttribute('aria-hidden', 'true');
-        ds.forEach(function (p, n) { var x = h('i', 'disco dk' + String(p).replace('.', '-')); estilo(x, '--n', String(n)); ld.appendChild(x) }); ld.appendChild(h('i', 'punta'));
-        var dn = h('p', 'd-n'); if (ds.length) ds.forEach(function (p) { dn.appendChild(h('span', 'dk' + String(p).replace('.', '-'), E.kg(p))) }); else dn.textContent = f.peso_kg >= 20 ? 'sin discos' : 'menos que la barra';
+        ld = h('div', 'lado'); ld.setAttribute('aria-hidden', 'true'); dn = h('p', 'd-n'); pintaDiscos();
         hj.appendChild(h('div', 'discos', null, [ld, h('div', 'd-t', null, [h('p', 'ante', 'por lado'), dn, h('p', 's', 'barra de 20 kg')])]));
       }
-      var cuenta = function (val, uni, menos, mas, fm, fM) { return h('div', 'cuenta', null, [conIco('paso', 'menos', null, fm, menos), h('div', null, null, [h('b', null, val), h('small', null, uni)]), conIco('paso', 'mas', null, fM, mas)]) };
-      var pasos = h('div', 'pasos');
-      if (!corporal(e) || f.peso_kg) pasos.appendChild(cuenta(E.kg(f.peso_kg), 'kg', 'Quitar 2,5 kilos', 'Añadir 2,5 kilos', function () { pon({ peso_kg: E.ajusta(f.peso_kg, -E.PASO_PESO, 0, 1000) }) }, function () { pon({ peso_kg: E.ajusta(f.peso_kg, E.PASO_PESO, 0, 1000) }) }));
-      pasos.appendChild(cuenta(String(f.reps), 'repes', 'Una repetición menos', 'Una repetición más', function () { pon({ reps: E.ajusta(f.reps, -1, 0, 500) }) }, function () { pon({ reps: E.ajusta(f.reps, 1, 0, 500) }) }));
+      var cuenta = function (val, uni, menos, mas, fm, fM) { var v = h('b', null, val); return { v: v, n: h('div', 'cuenta', null, [conIco('paso', 'menos', null, fm, menos), h('div', null, null, [v, h('small', null, uni)]), conIco('paso', 'mas', null, fM, mas)]) } };
+      var pasos = h('div', 'pasos'), cKg = null, cRe;
+      if (!corporal(e) || f.peso_kg) { cKg = cuenta(E.kg(f.peso_kg), 'kg', 'Quitar 2,5 kilos', 'Añadir 2,5 kilos', function () { pon({ peso_kg: E.ajusta(f.peso_kg, -E.PASO_PESO, 0, 1000) }) }, function () { pon({ peso_kg: E.ajusta(f.peso_kg, E.PASO_PESO, 0, 1000) }) }); pasos.appendChild(cKg.n) }
+      cRe = cuenta(String(f.reps), 'repes', 'Una repetición menos', 'Una repetición más', function () { pon({ reps: E.ajusta(f.reps, -1, 0, 500) }) }, function () { pon({ reps: E.ajusta(f.reps, 1, 0, 500) }) }); pasos.appendChild(cRe.n);
       hj.appendChild(pasos);
-      hj.appendChild(conIco('lima ancha', 'ok', 'hecha · ' + (f.peso_kg ? E.kg(f.peso_kg) + ' × ' : '') + f.reps, function () { hoja = null; registra(it, f) }, 'Registrar la serie ' + (k + 1)));
+      var txtHecha = function () { return 'hecha · ' + (f.peso_kg ? E.kg(f.peso_kg) + ' × ' : '') + f.reps };
+      var bH = conIco('lima ancha', 'ok', txtHecha(), function () { hoja = null; registra(it, f) }, 'Registrar la serie ' + (k + 1));
+      hj.appendChild(bH);
+      /* #2052: + y − cambian el texto de los números (panel, tabla de detrás, píldora de discos) sin repintar */
+      function refresca() {
+        var tk = f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '–';
+        if (cKg) cKg.v.textContent = E.kg(f.peso_kg); cRe.v.textContent = String(f.reps); bH.txt.textContent = txtHecha();
+        if (ld) pintaDiscos();
+        var c = celdas[f.j]; if (c) { c.ck.textContent = tk; c.cr.textContent = String(f.reps) }
+        if (pilDisco && pilDisco.j === f.j && pilDisco.txt) pilDisco.txt.textContent = txtDiscos(f.peso_kg);
+      }
       ov.appendChild(hj);
     }
     function hojaCambia(ov, i, it, e, alts) {
       velo(ov);
-      var hj = h('div', 'hoja', null, [h('span', 'tirador'), h('h3', 'h-tit', 'cambiar ' + minus(e.nombre)), h('p', 's', 'Solo para este entreno, si la máquina está ocupada. Tu rutina no cambia.')]);
+      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('h3', 'h-tit', 'cambiar ' + minus(e.nombre)), h('p', 's', 'Solo para este entreno, si la máquina está ocupada. Tu rutina no cambia.')]), 'cambia');
       hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Cambiar de ejercicio');
       var l = h('ul', 'lista ejes'), elige = function (a) { E.cambia(plan, i, a); guardaPlan(); hoja = null; verDibujo = false; dibuja() };
       var fila = function (x, s) { var b = boton('fila', null, function () { elige(x.id) }, 'Cambiar por ' + x.nombre); b.appendChild(foto(x, 'red')); b.appendChild(h('span', 'eje-t', null, [h('span', 't', x.nombre), h('span', 's', s)])); b.appendChild(ico('cambia', 'tenue')); l.appendChild(h('li', null, null, [b])) };
