@@ -1,5 +1,5 @@
 /* LiOS · piel de la app. Desde #1912, HOY, SALUD y KINGDOM como la maqueta lios2 aprobada (diseno/lios2.css, #1897), en plano y sin WebGL (bloque «plana» al final);
-   Kai, hábitos y agenda siguen con la piel de #1882. Sin estilos en línea (CSP style-src 'self'): los colores de cada fila van por clase (.c-*), nunca por atributo style. */
+   Kai también desde #1935 (su piel está en secciones/entrenador.css); hábitos y agenda siguen con la piel de #1882. Sin estilos en línea (CSP style-src 'self'): los colores de cada fila van por clase (.c-*), nunca por atributo style. */
 @font-face{font-family:Anybody;font-style:italic;font-weight:900;font-display:swap;src:url(vendor/anybody.woff2) format("woff2")}
 /* variables de antes (hoy.css): las usan las secciones que siguen igual (entrenador, salud…) */
 :root{--fuera:#050506;--fondo-alto:#1C1C21;--tinta-suave:#3F3F46;--aro:#71717A;--texto-rgb:250,250,250;--tenue-rgb:161,161,170;--tinta-rgb:9,9,11;--acento-rgb:163,230,53;--vidrio-rgb:39,39,42;
@@ -116,35 +116,9 @@ select.campo{appearance:none;-webkit-appearance:none}
 .quieto .sello,.quieto .rueda.sube{animation:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important}}
 
-/* ── kai (#1889, diseno/lios.html): héroe con la barra 3D y la serie; la sección entrenador lo pinta en #k-pie ── */
-#k-heroe{height:calc(100% - 120px)}
-#k-pie .linea{font-size:14px;font-weight:700;color:var(--tenue);text-shadow:0 1px 8px #000,0 0 2px #000;overflow-wrap:anywhere}#k-pie .linea b{color:var(--texto)}
-#k-pie .discos{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#k-pie .discos span{font-size:14px;font-weight:700}
-.punto{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,var(--acento));box-shadow:0 0 10px var(--c,var(--acento));margin-right:6px;vertical-align:1px}
-.d20{--c:var(--m-fin)}.d10{--c:var(--d10)}.d5{--c:var(--papel)}.d2-5{--c:var(--m-des)}.d1-25{--c:var(--tenue)}
-#k-pie .series{display:flex;gap:8px}#k-pie .series span{flex:1;min-width:0;height:36px;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--tenue);background:rgba(39,39,42,.6);white-space:nowrap;overflow:hidden}
-#k-pie .series .ok{background:var(--papel);color:var(--tinta);font-weight:800}#k-pie .series .va{box-shadow:inset 0 0 0 2px var(--texto);color:var(--texto)}
-#k-pie .ajuste{display:flex;gap:8px}
-.paso{flex:1;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:56px;border-radius:20px;background:var(--vidrio);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--filo);text-align:center}
-.paso button{height:56px;font:900 24px/1 var(--cuerpo)}.paso b{font:italic 900 16px/1 var(--rotulo);white-space:nowrap}.paso b small{font:700 12px/1 var(--cuerpo);color:var(--tenue)}
-#k-pie .reposo{display:flex;align-items:center;gap:16px}
-#k-pie .reposo>b{font:italic 900 56px/1 var(--rotulo);letter-spacing:-.04em;color:var(--texto);text-shadow:0 0 28px rgba(255,255,255,.45),0 2px 12px #000;font-variant-numeric:tabular-nums}#k-pie .reposo .linea{line-height:1.35}
-#k-pie .rpe{display:flex;gap:8px}#k-pie .rpe button{flex:1;height:48px;border-radius:16px;background:rgba(39,39,42,.7);font-size:14px;font-weight:700}#k-pie .rpe [aria-pressed=true]{background:var(--papel);color:var(--tinta)}
-#k-pie .rpe-t{font-size:12px;font-weight:700;color:var(--tenue);margin-bottom:-6px}
-#k-pie .redondo b{font:italic 900 14px/1 var(--rotulo)}
-/* entreno a pantalla entera: sin pestañas ni suelo, el título se encoge y sale la ✕; la hoja sigue debajo (deshacer, terminar, descanso) */
-.cierra{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));z-index:7;display:none}#p-kai.sesion .cierra{display:grid}
-#p-kai.sesion #k-heroe{height:100%}#p-kai.sesion h1{scale:.46}#p-kai.sesion .toca-hoy{display:none}
+/* ── kai (#1935): la pantalla es de la sección entrenador (secciones/entrenador.css). Entreno o resumen a pantalla entera: sin pestañas y la página quieta ── */
+#p-kai.sesion{overflow:hidden}
 .en-sesion .barra{translate:0 140%}.en-sesion .suelo{opacity:0}
-/* plan B sin WebGL: la barra en plano, con los mismos discos y el peso grande */
-.k-plano{display:none}
-.sin3d .k-plano{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:auto}
-.k-plano .k-kg{font:italic 900 72px/1 var(--rotulo);letter-spacing:-.04em;color:var(--tenue)}.k-plano .k-kg small{font-size:24px;margin-left:4px}
-.k-barra2d{display:flex;align-items:center;justify-content:center;gap:3px;width:100%}
-.k-barra2d .k-eje{flex:1;max-width:160px;height:8px;border-radius:4px;background:linear-gradient(180deg,#f4f4f5,#71717a)}
-.k-barra2d .k-d{width:14px;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 3px #0b0b0d}
-.k-d.d20{height:112px}.k-d.d10{height:92px}.k-d.d5{height:74px;width:12px}.k-d.d2-5{height:56px;width:10px}.k-d.d1-25{height:42px;width:8px}
-#k-hoja .kai{padding:8px 0 0}
 
 /* ── plana (#1912, diseno/lios2.css): HOY, KINGDOM y la página extra (salud). Sin atributos style: colores por clase .c-*, posiciones por CSSOM ── */
 :root{--capa3:#3F3F46;--ok:#34D399}

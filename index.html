@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#09090B">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://qxvitfnomtvugawzryna.supabase.co wss://qxvitfnomtvugawzryna.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://qxvitfnomtvugawzryna.supabase.co; connect-src 'self' https://qxvitfnomtvugawzryna.supabase.co wss://qxvitfnomtvugawzryna.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>lios · hoy</title>
 <!-- LiOS · PWA con Supabase (IDEA_19, sin PC). Maqueta lios2 aprobada (#1897) pasada a la app en #1912: HOY, SALUD y KINGDOM en plano, sin WebGL.
-     Kai sigue como estaba (lo rediseña #1908); hábitos y agenda, las pantallas de antes. Sin datos inventados. -->
+     Kai de la maqueta lios2 (#1908) en plano desde #1935; hábitos y agenda, las pantallas de antes. Sin datos inventados. -->
 <link rel="stylesheet" href="lios.css">
 <link rel="stylesheet" href="secciones/base.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -60,6 +60,15 @@
   <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
   <symbol id="i-trabajo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="7.500" width="17" height="12" rx="2.500"/><path d="M9 7.500V5.500a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 5.500v2M3.500 12.500h17"/></symbol>
   <symbol id="i-envia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-crono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5 15 10M10 3.5h4M12 3.5v3"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M8.5 6.5 10 4h4l1.5 2.5"/></symbol>
+  <symbol id="i-cambia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h13.5M14 5l3.5 3.5L14 12M20 15.5H6.5M10 12l-3.5 3.5L10 19"/></symbol>
+  <symbol id="i-disco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-copa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5c0 3 1.2 4.5 3.3 4.8M16.5 6h3c0 3-1.2 4.5-3.3 4.8M12 13.5V17M8.5 20h7M9.5 17h5v3h-5z"/></symbol>
+  <symbol id="i-gira" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c0-2.2 3.6-4 8-4s8 1.8 8 4-3.6 4-8 4c-1 0-2-.1-3-.3M11.5 13 9 15.7l2.5 2.8"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
 </defs></svg>
 
 <div class="app sin3d" id="app">
@@ -88,11 +97,9 @@
  <a class="consejo" href="#kai" id="kai-hoy" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><span class="c-t"><b>kai</b><span class="c"></span></span></a>
 </section>
 
-<section class="pagina" id="p-kai" role="tabpanel" aria-label="Kai">
- <header class="cab"><p class="fecha" id="k-fecha">entrenador</p><h1>kai</h1></header>
- <button type="button" class="redondo cierra" id="k-cierra" aria-label="Salir de la sesión"><svg class="i"><use href="#i-x"/></svg></button>
- <div class="heroe" id="k-heroe"><div class="pie" id="k-pie"></div></div>
- <div class="hoja-pag" id="k-hoja"><i class="tirador"></i><div class="fila kai" id="kai-ent" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><div><p class="k">kai · hoy</p><p class="c"></p></div></div><div class="panel" id="panel-kai"></div></div>
+<section class="pagina plana" id="p-kai" role="tabpanel" aria-label="Kai">
+ <p class="consejo" id="kai-ent" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><span class="c-t"><b>kai</b><span class="c"></span></span></p>
+ <div class="panel" id="panel-kai"></div>
 </section>
 <section class="pagina lista" id="p-habitos" role="tabpanel" aria-label="Hábitos">
  <header class="cab"><p class="fecha">rutinas del día</p><h1>hábitos</h1></header>

@@ -93,7 +93,7 @@ var LiosDia = (function () {
     var hc = o.horas === undefined ? (laborable ? HORA_COMIDA : null) : o.horas;
     if (hc) Object.keys(hc).forEach(function (f) { if (!hechas[f] && hc[f] != null) l.push({ h: hc[f], ic: ICONO[f], k: 'comida', t: f, pend: true }) });
     var e = o.entreno; if (e && e.hora != null) l.push({ h: e.hora, ic: 'pesa', k: 'entreno', t: e.nombre, pend: !e.hecho });
-    (o.hitos || []).forEach(function (x) { if (x.k === 'gym' && e && e.hora != null) return; l.push(x) });
+    (o.hitos || []).forEach(function (x) { if (x.k === 'gym' && e && (e.hora != null || e.descanso)) return; l.push(x) });
     return l.filter(function (m) { return m.h >= r.de && m.h <= r.a }).sort(function (a, b) { return a.h - b.h });
   }
   /* lo siguiente que queda y cuánto falta (lo de la marca: recordatorio, comida o entreno) */
@@ -124,7 +124,7 @@ var LiosDia = (function () {
     return x;
   }
 
-  /* entreno de hoy (lios.rutinas, rutina_ejercicios y sesiones; la rutina de lios.kai_hoy si Kai la eligió). Misma rotación que el Entrenador.
+  /* entreno de hoy (lios.rutinas, rutina_ejercicios y sesiones; la rutina de lios.kai_hoy si Kai la eligió). Por días o, sin días, la misma rotación que el Entrenador.
      Hora: la del gimnasio de lios.horario (entre semana 17:30); el fin de semana sin hora. Sin rutinas: null (no se inventa). */
   function entreno(o) {
     var act = (o.rutinas || []).filter(function (r) { return r.activa !== false }).sort(function (a, b) { return String(a.creado || a.nombre).localeCompare(String(b.creado || b.nombre)) });
@@ -132,6 +132,9 @@ var LiosDia = (function () {
     var hoy = iso(o.ahora), porId = function (id) { return act.filter(function (r) { return r.id === id })[0] };
     var ses = (o.sesiones || []).slice().sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)) }), deHoy = ses.filter(function (s) { return s.fecha === hoy && s.rutina_id && porId(s.rutina_id) })[0];
     var r = deHoy ? porId(deHoy.rutina_id) : porId(o.kaiRutina);
+    /* #1935: si alguna rutina tiene días (lios.rutinas.dias, 0 = domingo), manda el día; sin ninguna ese día, descanso (el miércoles del dueño) */
+    var conDias = act.filter(function (x) { return Array.isArray(x.dias) && x.dias.length });
+    if (!r && conDias.length) { r = conDias.filter(function (x) { return x.dias.map(Number).indexOf(o.ahora.getDay()) >= 0 })[0]; if (!r) return { id: null, descanso: true, nombre: 'descanso', ejercicios: 0, min: 0, hora: null, hecho: false } }
     if (!r) { var ult = ses.filter(function (s) { return s.rutina_id })[0], i = ult ? act.map(function (x) { return x.id }).indexOf(ult.rutina_id) : -1; r = act[(i + 1) % act.length] }
     var its = (o.items || []).filter(function (x) { return x.rutina_id === r.id }), series = its.reduce(function (a, x) { return a + (+x.series_obj || 0) }, 0);
     var gym = (o.horario || HORARIO)[tipo(o.ahora)].gimnasio;
@@ -140,6 +143,7 @@ var LiosDia = (function () {
   /* textos de la tarjeta del entreno */
   function entrenoTxt(e, h) {
     if (!e) return { ante: 'kai', dato: 'sin rutina', s: 'crea tu primera rutina en kai' };
+    if (e.descanso) return { ante: 'hoy', dato: 'descanso', s: 'toca recuperar; entreno libre en kai' };
     var ante = e.hecho ? 'hecho hoy' : e.hora == null ? 'hoy toca' : h < e.hora ? 'a las ' + hm(e.hora) + ' · ' + falta((e.hora - h) * 60) : h < e.hora + 1.25 ? 'ahora · a las ' + hm(e.hora) : 'hoy toca';
     var s = e.ejercicios ? e.ejercicios + (e.ejercicios === 1 ? ' ejercicio' : ' ejercicios') + (e.min ? ' · unos ' + e.min + ' min' : '') : 'sin ejercicios aún';
     return { ante: ante, dato: e.nombre, s: s };

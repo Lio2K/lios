@@ -54,15 +54,12 @@
   function arrancaRuta() { const h = location.hash.slice(1) || 'hoy'; if (h === 'apunta') { ve('hoy'); abre('#h-apunta') } else ve(h) }
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'apunta') { if (act !== 0) ve('hoy'); abre('#h-apunta') } else if (h && (ALIAS[h] || h) !== (act === EXTRA ? $('#t-extra').textContent : TABS[act])) ve(h) });
 
-  /* ── Kai (#1889): la sección entrenador pinta su héroe en #k-pie con su barra plana (.k-plano, raíz .sin3d). Sin 3D desde #1912:
-        pesa, descanso y golpe ya no mueven nada en 3D. `sesion` = entreno a pantalla entera: sin pestañas, título pequeño y ✕ para salir ── */
+  /* ── Kai (#1935): la sección entrenador pinta la pantalla de la maqueta lios2 en #panel-kai. `sesion` = entreno o resumen a pantalla entera:
+        sin pestañas y la página quieta (la sección pone su propio scroll). `arriba` sube la página al cambiar de vista. ── */
   let kaiSes = false;
   window.LiosKai = {
-    pie: $('#k-pie'), fecha: $('#k-fecha'), cierra: $('#k-cierra'),
-    pesa() {}, descanso() {}, golpe() {}, mide() {},
-    sesion(si) { si = !!si; if (si === kaiSes) return; kaiSes = si; const p = $('#p-kai'); p.classList.toggle('sesion', si); app.classList.toggle('en-sesion', si && act === 1); p.scrollTop = 0 },
-    arriba() { const p = $('#p-kai'); if (p.scrollTop) p.scrollTo({ top: 0, behavior: QUIETO ? 'auto' : 'smooth' }) },
-    hoja() { const p = $('#p-kai'); p.scrollTo({ top: Math.max(0, $('#k-hoja').offsetTop - 96), behavior: QUIETO ? 'auto' : 'smooth' }) }
+    sesion(si) { si = !!si; if (si === kaiSes) return; kaiSes = si; const p = $('#p-kai'); p.scrollTop = 0; p.classList.toggle('sesion', si); app.classList.toggle('en-sesion', si && act === 1) },
+    arriba() { const p = $('#p-kai'); if (p.scrollTop) p.scrollTo({ top: 0, behavior: QUIETO ? 'auto' : 'smooth' }) }
   };
 
   /* ── HOY con datos reales ── */
@@ -102,7 +99,7 @@
     if (sig) q.append(el('b', null, sig.t), el('span', null, sig.falta)); else q.textContent = h >= r.a ? 'hora de descansar' : 'nada más con hora hoy';
     $('#arco-de').textContent = hm(r.de); $('#arco-a').textContent = hm(r.a);
     const et = LiosDia.entrenoTxt(e, h); $('#e-ante').textContent = et.ante; $('#e-dato').textContent = et.dato; $('#e-s').textContent = et.s;
-    $('#b-empezar').setAttribute('aria-label', e ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
+    $('#b-empezar').setAttribute('aria-label', e && !e.descanso ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
     /* acciones de un toque */
     const fr = franja(ah), hecha = (sh.comidas || []).some(c => c.franja === fr && sh.dia === LiosDia.iso(ah));
     $('#t-comida').textContent = fr; $('#r-comida-i').setAttribute('href', '#i-' + LiosDia.ICONO[fr]); $('#r-plato').classList.toggle('si', hecha);
@@ -143,7 +140,7 @@
   }
   /* acciones de un toque */
   $('#r-apuntar').onclick = () => abre('#h-apunta');
-  $('#b-empezar').onclick = () => ve('kai');
+  $('#b-empezar').onclick = () => { if (window.LiosKaiVista) window.LiosKaiVista('entreno'); else window.LiosKaiPide = 'entreno'; ve('kai') };   // el play abre el entreno de hoy (#1935)
   $('#r-comida').onclick = async () => {
     const ah = new Date(), fr = franja(ah), sh = saludHoy();
     if (!srv || sh.comidas.some(c => c.franja === fr)) return ve('salud');
