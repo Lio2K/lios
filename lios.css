@@ -15,7 +15,7 @@
 --r1:12px;--r2:20px;--r3:28px;--sombra:0 8px 20px rgba(var(--negro),.45);--relieve:inset 0 1px 0 rgba(var(--luz),.28),inset 0 -2px 0 rgba(var(--negro),.22);
 --muelle:cubic-bezier(.2,1.25,.35,1);--suave:cubic-bezier(.2,.8,.2,1)}
 /* las de la maqueta */
-:root{--fondo:#09090B;--marco:#131316;--capa:#18181B;--capa2:#27272A;--texto:#FAFAFA;--tenue:#A1A1AA;--tinta:#09090B;--papel:#F4F4F5;--acento:#A3E635;--m-hab:#A78BFA;--m-fin:#38BDF8;--m-not:#FCD34D;--m-des:#F472B6;--m-ent:#FB923C;--sello:#7A4E2B;--sello2:#A9764A;--alerta:#F87171;
+:root{--d10:#34D399;--fondo:#09090B;--marco:#131316;--capa:#18181B;--capa2:#27272A;--texto:#FAFAFA;--tenue:#A1A1AA;--tinta:#09090B;--papel:#F4F4F5;--acento:#A3E635;--m-hab:#A78BFA;--m-fin:#38BDF8;--m-not:#FCD34D;--m-des:#F472B6;--m-ent:#FB923C;--sello:#7A4E2B;--sello2:#A9764A;--alerta:#F87171;
 --rotulo:Anybody,"Arial Black","Segoe UI Black","Roboto Black",system-ui,sans-serif;--cuerpo:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 --t-toque:120ms;--t-rapida:160ms;--t-base:240ms;--t-sello:340ms;--t-vuelve:350ms;--t-pagina:360ms;--t-hoja:420ms;--t-vuelo:520ms;
 --c-muelle:cubic-bezier(.22,1.1,.36,1);--c-rebote:cubic-bezier(.2,1.25,.35,1);--c-entra:cubic-bezier(.2,.8,.2,1);--c-sale:cubic-bezier(.5,0,.7,1);
@@ -70,6 +70,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ch.osc{color:var(--tenue);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}.ch svg{width:20px;height:20px}
 .c-pap{--c:var(--papel)}.c-not{--c:var(--m-not)}.c-fin{--c:var(--m-fin)}.c-des{--c:var(--m-des)}.c-hab{--c:var(--m-hab)}.c-ent{--c:var(--m-ent)}
 ul{list-style:none}
+/* consejo de Kai (HOY y Kai): la frase entera, sin cortar en una línea */
+.kai{align-items:start;padding:8px 0}.kai .k{font-size:14px;font-weight:700;color:var(--m-ent);line-height:1.3}.kai .c{line-height:1.35;overflow-wrap:anywhere}.kai .d{align-self:center}
+.lista .cuerpo>.kai{padding:0 16px 8px}
 .vacia{font-size:14px;color:var(--tenue);padding:8px 0 4px}
 .alerta{color:var(--alerta)!important}[hidden]{display:none!important}
 .sello{display:inline-block;font:italic 900 12px/1 var(--rotulo);text-transform:lowercase;color:#f3dcc4;background:linear-gradient(180deg,var(--sello2),var(--sello));padding:6px 8px;border-radius:6px;rotate:-3deg;animation:sella var(--t-sello) var(--c-rebote)}
@@ -125,3 +128,33 @@ select.campo{appearance:none;-webkit-appearance:none}
 .estado{position:absolute;left:0;right:0;top:calc(4px + env(safe-area-inset-top));z-index:45;text-align:center;font-size:12px;font-weight:700;color:var(--tenue);pointer-events:none}.estado:empty{display:none}
 .quieto .sello,.quieto .rueda.sube{animation:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important}}
+
+/* ── kai (#1889, diseno/lios.html): héroe con la barra 3D y la serie; la sección entrenador lo pinta en #k-pie ── */
+#k-heroe{height:calc(100% - 120px)}
+#k-pie .linea{font-size:14px;font-weight:700;color:var(--tenue);text-shadow:0 1px 8px #000,0 0 2px #000;overflow-wrap:anywhere}#k-pie .linea b{color:var(--texto)}
+#k-pie .discos{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#k-pie .discos span{font-size:14px;font-weight:700}
+.punto{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,var(--acento));box-shadow:0 0 10px var(--c,var(--acento));margin-right:6px;vertical-align:1px}
+.d20{--c:var(--m-fin)}.d10{--c:var(--d10)}.d5{--c:var(--papel)}.d2-5{--c:var(--m-des)}.d1-25{--c:var(--tenue)}
+#k-pie .series{display:flex;gap:8px}#k-pie .series span{flex:1;min-width:0;height:36px;border-radius:12px;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--tenue);background:rgba(39,39,42,.6);white-space:nowrap;overflow:hidden}
+#k-pie .series .ok{background:var(--papel);color:var(--tinta);font-weight:800}#k-pie .series .va{box-shadow:inset 0 0 0 2px var(--texto);color:var(--texto)}
+#k-pie .ajuste{display:flex;gap:8px}
+.paso{flex:1;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;height:56px;border-radius:20px;background:var(--vidrio);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--filo);text-align:center}
+.paso button{height:56px;font:900 24px/1 var(--cuerpo)}.paso b{font:italic 900 16px/1 var(--rotulo);white-space:nowrap}.paso b small{font:700 12px/1 var(--cuerpo);color:var(--tenue)}
+#k-pie .reposo{display:flex;align-items:center;gap:16px}
+#k-pie .reposo>b{font:italic 900 56px/1 var(--rotulo);letter-spacing:-.04em;color:var(--texto);text-shadow:0 0 28px rgba(255,255,255,.45),0 2px 12px #000;font-variant-numeric:tabular-nums}#k-pie .reposo .linea{line-height:1.35}
+#k-pie .rpe{display:flex;gap:8px}#k-pie .rpe button{flex:1;height:48px;border-radius:16px;background:rgba(39,39,42,.7);font-size:14px;font-weight:700}#k-pie .rpe [aria-pressed=true]{background:var(--papel);color:var(--tinta)}
+#k-pie .rpe-t{font-size:12px;font-weight:700;color:var(--tenue);margin-bottom:-6px}
+#k-pie .redondo b{font:italic 900 14px/1 var(--rotulo)}
+/* entreno a pantalla entera: sin pestañas ni suelo, el título se encoge y sale la ✕; la hoja sigue debajo (deshacer, terminar, descanso) */
+.cierra{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top));z-index:7;display:none}#p-kai.sesion .cierra{display:grid}
+#p-kai.sesion #k-heroe{height:100%}#p-kai.sesion h1{scale:.46}#p-kai.sesion .toca-hoy{display:none}
+.en-sesion .barra{translate:0 140%}.en-sesion .suelo{opacity:0}
+/* plan B sin WebGL: la barra en plano, con los mismos discos y el peso grande */
+.k-plano{display:none}
+.sin3d .k-plano{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:auto}
+.k-plano .k-kg{font:italic 900 72px/1 var(--rotulo);letter-spacing:-.04em;color:var(--tenue)}.k-plano .k-kg small{font-size:24px;margin-left:4px}
+.k-barra2d{display:flex;align-items:center;justify-content:center;gap:3px;width:100%}
+.k-barra2d .k-eje{flex:1;max-width:160px;height:8px;border-radius:4px;background:linear-gradient(180deg,#f4f4f5,#71717a)}
+.k-barra2d .k-d{width:14px;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 3px #0b0b0d}
+.k-d.d20{height:112px}.k-d.d10{height:92px}.k-d.d5{height:74px;width:12px}.k-d.d2-5{height:56px;width:10px}.k-d.d1-25{height:42px;width:8px}
+#k-hoja .kai{padding:8px 0 0}

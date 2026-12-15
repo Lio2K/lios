@@ -1,5 +1,5 @@
 /* LiOS · escenario 3D de la app (#1882, sale de diseno/lios-escena.js, aprobado en #1871). Un solo lienzo three.js (vendor/three.min.js, local) detrás de toda la app:
-   Diferencias con la maqueta: sin datos inventados. Cada estación solo construye su objeto si `datos` trae lo suyo (kg, habitos, dias, edificios);
+   Diferencias con la maqueta: sin datos inventados; la barra de Kai se monta con `kai(kg)` cuando la sección entrenador sabe el peso (#1889). Cada estación solo construye su objeto si `datos` trae lo suyo (kg, habitos, dias, edificios);
    si no, queda el suelo con su luz y la cámara vuela igual. El aro se repinta con datos reales (`aro.pinta(cuentas)`) y sigue la hora (`aro.hora(h)`).
    un objeto por pestaña, colocados en fila; cambiar de pestaña es un vuelo de cámara por el mismo suelo.
      0 aro del día · 1 barra con sus discos · 2 fichas de hábitos · 3 taco de calendario · 4 cajas del Kingdom
@@ -148,8 +148,11 @@ function LiosEscena(cv, o) {
   })();
 
   /* ── 1 · barra: los discos son el dato (qué cargar por lado); el halo es el descanso ── */
-  const barra = D.kg == null ? (estacion(1, '#dfe8ff', [-.3, 1.25, 6.7], [-.43, .62, 0]), null) : (() => {
-    const g = estacion(1, '#dfe8ff', [-.3, 1.25, 6.7], [-.43, .62, 0]), eje = new T.Group(); eje.position.y = .62; g.add(eje);
+  /* la barra se monta la primera vez que llega un peso (`kai(kg)`, #1889): sin peso queda el suelo con su luz */
+  estacion(1, '#dfe8ff', [-.3, 1.25, 6.7], [-.43, .62, 0]);
+  let barra = null;
+  const haceBarra = () => {
+    const g = EST[1].g, eje = new T.Group(); eje.position.y = .62; g.add(eje);
     const e = EST[1]; e.gira = eje; e.base = 1.0; e.lim = .4; eje.rotation.y = e.base; e.ses = porAlto(e, 1.24, 1.42, .8, 1.04, [-.52, .62, 1.5], [.05, .1, 1]); contacto(g, -.45, 0, 3.4, 1.5, .55);
     const cil = (r, l, m, x = 0) => { const c = sombra(new T.Mesh(new T.CylinderGeometry(r, r, l, 40), m)); c.rotation.z = Math.PI / 2; c.position.x = x; eje.add(c); return c };
     cil(.04, 2.64, cromo(.42)); for (const s of [-1, 1]) { cil(.075, .92, cromo(.2), s * 1.78); cil(.13, .06, cromo(.18), s * 1.32) }
@@ -167,7 +170,6 @@ function LiosEscena(cv, o) {
     const rc = document.createElement('canvas'); rc.width = 1024; rc.height = 320; const rt = new T.CanvasTexture(rc); rt.colorSpace = T.SRGBColorSpace; rt.anisotropy = 4;
     const rm = new T.Mesh(new T.PlaneGeometry(3.3, 1.03), new T.MeshBasicMaterial({ map: rt, transparent: true, depthWrite: false })); rm.position.set(-.38, 1.52, -1.7); g.add(rm);
     function rotulo(kg) { const x = rc.getContext('2d'), n = String(kg).replace('.', ','); let px = 256, w, wk; do { px -= 8; x.font = letra(px * .3); wk = x.measureText('kg').width; x.font = letra(px); w = x.measureText(n).width } while (w + wk + 24 > 990); const x0 = (1024 - w - wk - 24) / 2; x.clearRect(0, 0, 1024, 320); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fafafa'; x.fillText(n, x0, 270); x.font = letra(px * .3); x.fillStyle = '#8a8a93'; x.fillText('kg', x0 + w + 24, 270); rt.needsUpdate = true; pide() }
-    rotulo(D.kg);
     const lados = [-1, 1].map(s => ({ s, g: eje.add(new T.Group()).children.at(-1), tope: cil(.105, .13, cromo(.22), s * 1.5) })); let puesto = [];
     const reparto = kg => { let q = (kg - 20) / 2; const l = []; for (const p of [20, 10, 5, 2.5, 1.25]) while (q >= p - 1e-6) { l.push(p); q -= p } return l };
     function pesa(kg, ya) {
@@ -181,11 +183,12 @@ function LiosEscena(cv, o) {
     const mh = new T.MeshBasicMaterial({ color: col('--papel') }), halo = new T.Mesh(new T.BufferGeometry(), mh), rastro = new T.Mesh(new T.TorusGeometry(.72, .012, 8, 96), new T.MeshBasicMaterial({ color: 0x3f3f46 })), tope = new T.Mesh(new T.SphereGeometry(.07, 20, 14), new T.MeshBasicMaterial({ color: 0xffffff })), hg = new T.Group(); tope.position.set(0, .72, 0); hg.add(rastro, halo, tope); hg.rotation.y = Math.PI / 2; hg.position.x = -1.72; hg.visible = false; eje.add(hg);
     return {
       pesa, reparto, rotulo,
-      sesion(si, ms = 520) { e.alt = si ? e.ses : null; const b0 = e.base, b1 = si ? 1.2 : 1, y0 = rm.position.y, y1 = si ? 3.4 : 1.52; va(pose(1), ms); anima(ms, k => { e.base = b0 + (b1 - b0) * k; eje.rotation.y = e.base; rm.position.y = y0 + (y1 - y0) * k }) },
+      sesion(si, ms = 520) { e.alt = si ? e.ses : null; const b0 = e.base, b1 = si ? 1.2 : 1, y0 = rm.position.y, y1 = si ? 3.4 : 1.52; if (cam.i === 1) va(pose(1), ms); anima(ms, k => { e.base = b0 + (b1 - b0) * k; eje.rotation.y = e.base; rm.position.y = y0 + (y1 - y0) * k }) },
       descanso(f) { hg.visible = f != null; if (f != null) { halo.geometry.dispose(); halo.geometry = new T.TorusGeometry(.72, .045, 14, 96, Math.max(.001, TAU * f)); halo.rotation.z = Math.PI / 2 } pide() },
       golpe() { anima(420, (k, l) => hg.scale.setScalar(1 + Math.sin(l * Math.PI) * .14), entra) }
     }
-  })();
+  };
+  if (D.kg != null) barra = haceBarra();
 
   /* ── 2 · fichas: un hábito por ficha, en un plato que gira; hecha = cara de color hacia fuera ── */
   const ICO = { gota: 'M12 3.5c4 4.6 6 7.6 6 10.5a6 6 0 0 1-12 0c0-2.900 2-5.900 6-10.500z', libro: 'M12 6.500c-2-1.300-4.500-1.800-8-1.800v13c3.500 0 6 .5 8 1.800 2-1.300 4.500-1.800 8-1.800v-13c-3.500 0-6 .5-8 1.800zM12 6.500v13', pesa: 'M2.500 9.500v5M6 6.500v11M18 6.500v11M21.500 9.500v5M6 12h12', luna: 'M20 14.200A8 8 0 1 1 9.800 4a6.400 6.400 0 0 0 10.200 10.200z', sol: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700' };
@@ -324,7 +327,10 @@ function LiosEscena(cv, o) {
   /* dedo: girar el objeto de la estación; un toque sin arrastre elige pieza */
   const rayo = new T.Raycaster();
   const api = {
-    aro, barra, fichas, taco, cajas, ir, pantalla, mide,
+    aro, fichas, taco, cajas, ir, pantalla, mide,
+    get barra() { return barra },
+    /* Kai (#1889): pone el peso en la barra (la monta si aún no estaba); `discos` = peso que se carga en discos (20 = barra sola) */
+    kai(kg, discos = kg, ya) { if (!barra) { barra = haceBarra(); ya = true } barra.rotulo(kg); barra.pesa(discos, ya); return barra },
     alto(i, y, banda, modo) { const e = EST[i]; e.y = y; e.banda = banda; if (cam.i !== i || modo === 'mudo') return; if (modo === 'ya') { if (!tw.length) { pon(pose(i)); pide() } } else va(pose(i), 320) },
     toca(x, y) { rayo.setFromCamera(new T.Vector2(x / ANCHO * 2 - 1, 1 - y / ALTO * 2), C); const h = rayo.intersectObjects(EST[cam.i].g.children, true).find(q => q.object.userData.toca); return h ? h.object.userData : null },
     arrastra(dx) { const e = EST[cam.i]; if (!e.gira) return; if (!arrastre) { arrastre = true; e.r0 = e.gira.rotation.y } e.gira.rotation.y = e.libre ? e.r0 + dx * .009 : e.base + Math.max(-e.lim, Math.min(e.lim, (e.r0 - e.base) + dx * .008)); pide() },
@@ -336,7 +342,7 @@ function LiosEscena(cv, o) {
     retro(v) { if (v !== retro) { retro = v; pide() } },
     info() { return R.info.render.triangles }
   };
-  barra && barra.pesa(D.kg, true); cam.i = o.inicio || 0; visibles(cam.i, cam.i); mide(); pon(pose(cam.i)); addEventListener('resize', mide);
+  if (barra) { barra.rotulo(D.kg); barra.pesa(D.kg, true) } cam.i = o.inicio || 0; visibles(cam.i, cam.i); mide(); pon(pose(cam.i)); addEventListener('resize', mide);
   document.addEventListener('visibilitychange', pide);
   return api
 }

@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>lios · hoy</title>
 <!-- LiOS · PWA con Supabase (IDEA_19, sin PC). Armazón 3D del rediseño aprobado (#1871, diseno/lios.html) pasado a la app en #1882:
-     escena compartida (escena.js), cinco pestañas y HOY con el aro del día. Kai, hábitos, agenda y kingdom siguen siendo las pantallas de antes. Sin datos inventados. -->
+     escena compartida (escena.js), cinco pestañas y HOY con el aro del día. Hábitos, agenda y kingdom siguen siendo las pantallas de antes; Kai pasó al diseño en #1889 (barra 3D con el peso). Sin datos inventados. -->
 <link rel="stylesheet" href="lios.css">
 <link rel="stylesheet" href="secciones/base.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,6 +38,8 @@
   <symbol id="i-corona" viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/></symbol>
   <symbol id="i-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
   <symbol id="i-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
 </defs></svg>
 
@@ -51,6 +53,7 @@
   <div class="pie"><div class="acc"><button type="button" class="boton" id="b-apunta">suéltalo aquí <svg class="i"><use href="#i-flecha"/></svg></button><button type="button" class="redondo" id="b-rec0" aria-label="Recordatorio nuevo"><svg class="i"><use href="#i-campana"/></svg></button></div></div>
  </div>
  <div class="hoja-pag"><i class="tirador"></i>
+  <a class="fila toca kai" href="#kai" id="kai-hoy" hidden><span class="ch c-ent"><svg class="i"><use href="#i-kai"/></svg></span><div><p class="k">kai · hoy</p><p class="c"></p></div><svg class="i d"><use href="#i-ir"/></svg></a>
   <h2>lo que queda <small id="n-queda">0</small></h2><div id="l-queda"></div><p class="vacia" id="v-queda">Nada más con hora hoy.</p>
   <h2>apuntado hoy <small id="cuenta">0</small></h2><ul id="apuntes"></ul><p class="vacia" id="v-apuntes">Aún nada. Lo que sueltes sale aquí.</p>
   <h2 id="h-rec">recordatorios <small id="recN">0</small></h2>
@@ -74,9 +77,11 @@
  </div>
 </section>
 
-<section class="pagina lista" id="p-kai" role="tabpanel" aria-label="Kai">
- <header class="cab"><p class="fecha">entrenador</p><h1>kai</h1></header>
- <div class="cuerpo"><div class="panel" id="panel-kai"></div></div>
+<section class="pagina" id="p-kai" role="tabpanel" aria-label="Kai">
+ <header class="cab"><p class="fecha" id="k-fecha">entrenador</p><h1>kai</h1></header>
+ <button type="button" class="redondo cierra" id="k-cierra" aria-label="Salir de la sesión"><svg class="i"><use href="#i-x"/></svg></button>
+ <div class="heroe" id="k-heroe"><div class="pie" id="k-pie"></div></div>
+ <div class="hoja-pag" id="k-hoja"><i class="tirador"></i><div class="fila kai" id="kai-ent" hidden><span class="ch c-ent"><svg class="i"><use href="#i-kai"/></svg></span><div><p class="k">kai · hoy</p><p class="c"></p></div></div><div class="panel" id="panel-kai"></div></div>
 </section>
 <section class="pagina lista" id="p-habitos" role="tabpanel" aria-label="Hábitos">
  <header class="cab"><p class="fecha">rutinas del día</p><h1>hábitos</h1></header>

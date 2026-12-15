@@ -58,5 +58,12 @@ var LiosDia = (function () {
     var cl = function (x, m) { var lo = m + 14, hi = W - m - 14; return lo > hi ? W / 2 : Math.max(lo, Math.min(hi, x)) };
     return [{ x: cl(z.x + Math.cos(q1) * R1, o.w * .56), y: z.y + Math.sin(q1) * R1 }, { x: cl(z.x + Math.cos(q2) * R2, o.w7 / 2), y: z.y + Math.sin(q2) * R2 }];
   }
-  return { vuelo: vuelo, cuentas: cuentas, centro: centro, quedan: quedan, cabecera: cabecera, apuntado: apuntado, hhmm: hhmm, horas: horas, REP: REP };
+  /* consejo de Kai (lios.kai_hoy, KAI_PROTOCOLO.md: dia AAAA-MM-DD y consejo de 200 letras como mucho) que sale en HOY y en Kai.
+     Solo el del día de hoy: el de ayer guardado en el móvil no se enseña. Sin consejo, null (no se inventa). */
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+  function kai(f, d) {
+    if (!f || f.dia !== iso(d) || typeof f.consejo !== 'string') return null;
+    var c = f.consejo.replace(/\s+/g, ' ').trim().slice(0, 200); return c || null;
+  }
+  return { kai: kai, iso: iso, vuelo: vuelo, cuentas: cuentas, centro: centro, quedan: quedan, cabecera: cabecera, apuntado: apuntado, hhmm: hhmm, horas: horas, REP: REP };
 })();

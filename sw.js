@@ -1,7 +1,7 @@
 /* LiOS · service worker: guarda la cara en caché para abrir sin cobertura. Solo mismo origen y GET:
    las llamadas a Supabase (otro origen) no pasan por aquí, así que ni sesión ni datos se cachean. */
 importScripts('secciones/lista.js'); // define LIOS_SECCIONES_ARCHIVOS: añadir una sección no obliga a editar este fichero
-const V = 'lios-v8'; // v8 (#1882): armazón 3D (lios.css, escena.js, plano.js, dia.js, three.js y la letra Anybody en vendor/)
+const V = 'lios-v10'; // v10 (#1889): Kai con la barra 3D (index.html, app.js, escena.js, lios.css y la sección del entrenador). v9 (#1883): consejo de Kai en HOY y Kai (index.html, app.js, datos.js, dia.js, lios.css). v8 (#1882): armazón 3D (lios.css, escena.js, plano.js, dia.js, three.js y la letra Anybody en vendor/)
 const CARA = ['./', 'index.html', 'lios.css', 'datos.js', 'dia.js', 'plano.js', 'escena.js', 'app.js', 'vendor/three.min.js', 'vendor/anybody.woff2', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'].concat(LIOS_SECCIONES_ARCHIVOS);
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CARA.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())) });

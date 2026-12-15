@@ -107,6 +107,18 @@ const LiosNube = (() => {
     const { data, error } = await sb.from('kingdom_vista').select('vista,actualizado').eq('id', 1).maybeSingle();
     return error ? null : data;
   }
+  /* Consejo de hoy de Kai (lios.kai_hoy, lo sube el PC). Se guarda en el móvil: con el PC apagado o sin red sale el último que llegó
+     (LiosDia.kai solo lo enseña si es de hoy). */
+  const KAI = 'lios-kai-hoy', kaiGuardado = () => { try { return JSON.parse(localStorage.getItem(KAI)) } catch (e) { return null } };
+  async function kaiHoy() {
+    if (!sb || !(await sesion())) return kaiGuardado();
+    const d = new Date(), dia = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    try {
+      const { data, error } = await sb.from('kai_hoy').select('dia,consejo').eq('dia', dia).limit(1); if (error) throw error;
+      if (data && data[0]) { try { localStorage.setItem(KAI, JSON.stringify(data[0])) } catch (e) {} return data[0] }
+    } catch (e) {}
+    return kaiGuardado();
+  }
   /* Recordatorios (tabla lios.recordatorios) y suscripción Web Push (lios.suscripciones). Solo clave pública + RLS. */
   const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)) };
   const aB64u = buf => { const u = new Uint8Array(buf); let s = ''; u.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
@@ -132,5 +144,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, apuntesHoy, recordatorios, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, apuntesHoy, recordatorios, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

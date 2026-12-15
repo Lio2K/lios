@@ -43,6 +43,21 @@ var LiosEntrenador = (function () {
     if (ya) return { existente: ya };
     return { fila: { id: uuid(), nombre: nombre, grupo_muscular: grupo.slice(0, 60), equipo: (equipo || 'ninguno').slice(0, 60), propio: true, activo: true } };
   }
+  /* Barra olímpica (#1889): 20 kg de barra y el resto en discos, la mitad por lado, de mayor a menor (lo mismo que carga la barra 3D). */
+  var DISCOS = [20, 10, 5, 2.5, 1.25];
+  function discos(total) { var q = (Number(total) - 20) / 2, l = []; DISCOS.forEach(function (p) { while (q >= p - 1e-6) { l.push(p); q -= p } }); return l }
+  var esBarra = function (e) { var q = norm(e && e.equipo); return q.indexOf('barra') >= 0 || q.indexOf('barbell') >= 0 };
+  /* Propuesta de Kai (doble progresión): si la última vez llegó a las reps objetivo, sube un paso de peso; si no, repite el peso buscando las reps.
+     `ya` = ese ejercicio ya tiene series hoy: sigue con lo de la serie anterior. */
+  function propuestaKai(ultima, it, ya) {
+    var obj = (it && it.reps_obj) || 8;
+    if (!ultima) return { peso_kg: 0, reps: obj, txt: 'primera vez: elige el peso', sube: false };
+    if (ya) return { peso_kg: ultima.peso_kg, reps: ultima.reps, txt: 'sigue con ' + kg(ultima.peso_kg) + ' × ' + ultima.reps, sube: false };
+    if (ultima.peso_kg > 0 && ultima.reps >= obj) return { peso_kg: ajusta(ultima.peso_kg, PASO_PESO, 0, 1000), reps: obj, txt: 'Kai propone subir ' + kg(PASO_PESO) + ' kg', sube: true };
+    return { peso_kg: ultima.peso_kg, reps: obj, txt: 'Kai propone repetir ' + kg(ultima.peso_kg) + ' kg', sube: false };
+  }
+  /* Series de hoy de un ejercicio, para las casillas: «82,5 × 8» (las de antes de #1889 no guardaban peso: «✓»). */
+  function seriesDe(est, id) { return ((est && est.ultimas) || []).filter(function (u) { return u.ejercicio_id === id }).map(function (u) { return u.peso_kg != null ? kg(u.peso_kg) + ' × ' + u.reps : '✓' }) }
   var DESCANSOS = [60, 90, 120, 180];
   var descansoValido = function (v) { return DESCANSOS.indexOf(Number(v)) >= 0 ? Number(v) : DESCANSO };
 
@@ -88,7 +103,7 @@ var LiosEntrenador = (function () {
       serie: function (ejercicioId, peso, reps, rpe) {
         return this.empieza(null).then(function () {
           var f = { id: uuid(), sesion_id: est.id, ejercicio_id: ejercicioId, orden: est.orden + 1, peso_kg: peso, reps: reps, rpe: rpe || null };
-          est.orden++; est.hechas[ejercicioId] = (est.hechas[ejercicioId] || 0) + 1; (est.ultimas = est.ultimas || []).push({ id: f.id, ejercicio_id: ejercicioId }); guarda();
+          est.orden++; est.hechas[ejercicioId] = (est.hechas[ejercicioId] || 0) + 1; (est.ultimas = est.ultimas || []).push({ id: f.id, ejercicio_id: ejercicioId, peso_kg: peso, reps: reps }); guarda();
           return enc('series', 'insert', f).then(function () { return f });
         });
       },
@@ -129,11 +144,13 @@ var LiosEntrenador = (function () {
   /* Archivar rutina (activa=false): no se borra, como dice DATOS.md. */
   function archivaRutina(cola, ahora, id) { return encola(cola, ahora || function () { return new Date() }, 'rutinas', 'update', { id: id, cambios: { activa: false } }) }
   return { hoyISO: hoyISO, mm: mm, kg: kg, rutinaDelDia: rutinaDelDia, propuesta: propuesta, ajusta: ajusta, restante: restante, memoria: memoria, indexedDb: indexedDb, subir: subir, entreno: entreno,
-    filtraEjercicios: filtraEjercicios, grupos: grupos, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
+    filtraEjercicios: filtraEjercicios, grupos: grupos, discos: discos, esBarra: esBarra, propuestaKai: propuestaKai, seriesDe: seriesDe, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
 })();
 
 /* Pantalla. Solo se toca el DOM aquí; con el DOM mínimo de prueba_secciones.js monta sin romper.
-   Vistas: inicio (rutina del día, entreno libre, mis rutinas) · picker (catálogo con búsqueda, grupo y «crear ejercicio») · entreno · editor de rutina · fin. */
+   Vistas: inicio (rutina del día, entreno libre, mis rutinas) · picker (catálogo con búsqueda, grupo y «crear ejercicio») · entreno · editor de rutina · fin.
+   Héroe (#1889, diseno/lios.html): la serie que toca, la propuesta de Kai, discos por lado, casillas de serie, ± kg y reps, «hecha» y el descanso con RPE.
+   Va en #k-pie y mueve la barra 3D con window.LiosKai (app.js); sin LiosKai (pruebas en node) se pinta arriba de la propia sección. */
 LiosSecciones.registra({
   id: 'entrenador', titulo: 'Entrenador', icono: 'kai',
   monta: function (el) {
@@ -149,6 +166,9 @@ LiosSecciones.registra({
     var datos = (LS && leeLS('lios-ent-cache')) || { ejercicios: [], rutinas: [], items: [], sesiones: [], ultima: {} };
     var plan = LS && leeLS('lios-ent-plan');   // entreno en curso: {rutina_id, nombre, items:[{ejercicio_id, series_obj, reps_obj}]}
     var desc = E.descansoValido(LS && leeLS('lios-ent-desc'));
+    var K = W.LiosKai || null, foco = false, kaiTxt = '', ultPeso = null, ultForma = '';
+    /* ✕ de la sesión: sale de la pantalla entera sin terminar el entreno (terminar sigue en la hoja) */
+    if (K && K.cierra && K.cierra.addEventListener) K.cierra.addEventListener('click', function () { foco = false; dibuja() });
     var vista = 'inicio', sel = null, pesoV = 0, repsV = 8, fin = 0, finIni = 0, reloj = 0, pendientes = 0, aviso = '', pk = null, ed = null, rpeV = null, resumen = null;
 
     var h = function (tag, cls, txt, hijos) { var n = d.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; (hijos || []).forEach(function (x) { n.appendChild(x) }); return n };
@@ -163,15 +183,15 @@ LiosSecciones.registra({
     var guardaPlan = function () { ponLS('lios-ent-plan', plan) };
 
     /* ---------- entreno ---------- */
-    function empiezaPlan(p) { plan = p; guardaPlan(); resumen = null; sel = null; fin = 0; vista = 'entreno'; if (p.items[0]) elige(p.items[0].ejercicio_id); else dibuja() }
+    function empiezaPlan(p) { plan = p; guardaPlan(); resumen = null; sel = null; fin = 0; vista = 'entreno'; foco = true; if (p.items[0]) elige(p.items[0].ejercicio_id); else dibuja() }
     function elige(id) {
-      sel = id; rpeV = null; var it = plan.items.filter(function (i) { return i.ejercicio_id === id })[0];
-      var p = E.propuesta(datos.ultima[id], it); pesoV = p.peso_kg; repsV = p.reps; dibuja();
+      sel = id; rpeV = null; if (plan) { foco = true; if (K) K.arriba() } var it = plan.items.filter(function (i) { return i.ejercicio_id === id })[0];
+      var p = E.propuestaKai(datos.ultima[id], it, hechas(id) > 0); pesoV = p.peso_kg; repsV = p.reps; kaiTxt = p.txt; dibuja();
     }
     function registra() {
       var id = sel; if (!id) return;
       ent.empieza(plan.rutina_id).then(function () { return ent.serie(id, pesoV, repsV) }).then(function () {
-        datos.ultima[id] = { peso_kg: pesoV, reps: repsV }; guardaCache(); rpeV = null;
+        datos.ultima[id] = { peso_kg: pesoV, reps: repsV }; guardaCache(); rpeV = null; foco = true;
         finIni = Date.now(); fin = finIni + desc * 1000; arrancaReloj(); sube(); dibuja();
       });
     }
@@ -189,14 +209,14 @@ LiosSecciones.registra({
     function termina() {
       var s = ent.estado(), n = s ? s.orden : 0, p = plan;
       ent.termina().then(function () {
-        resumen = { series: n, libre: !p.rutina_id, plan: p }; if (p.rutina_id && n) { datos.sesiones.unshift({ rutina_id: p.rutina_id, fecha: E.hoyISO() }); guardaCache() } plan = null; ponLS('lios-ent-plan', null); fin = 0; clearInterval(reloj); sel = null;
+        foco = false; resumen = { series: n, libre: !p.rutina_id, plan: p }; if (p.rutina_id && n) { datos.sesiones.unshift({ rutina_id: p.rutina_id, fecha: E.hoyISO() }); guardaCache() } plan = null; ponLS('lios-ent-plan', null); fin = 0; clearInterval(reloj); sel = null;
         vista = 'fin'; sube(); dibuja();
       });
     }
     function arrancaReloj() {
       clearInterval(reloj);
       reloj = setInterval(function () {
-        if (E.restante(fin, Date.now()) <= 0) { clearInterval(reloj); reloj = 0; if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([200, 100, 200]) }
+        if (E.restante(fin, Date.now()) <= 0) { clearInterval(reloj); reloj = 0; if (K) K.golpe(); if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([200, 100, 200]) }
         dibuja();
       }, 500);
     }
@@ -230,9 +250,6 @@ LiosSecciones.registra({
       valores.forEach(function (v) { c.appendChild(boton('ent-chip' + (v === actual ? ' on' : ''), etiqueta(v), function () { f(v) })) });
       return c;
     }
-    function stepper(rot, val, unidad, menos, mas) {
-      return h('div', 'ent-paso', null, [boton('ent-mm', '−', menos, 'Menos ' + rot), h('div', 'ent-val', null, [h('small', null, rot), h('b', null, val), h('i', null, unidad)]), boton('ent-mm', '+', mas, 'Más ' + rot)]);
-    }
     function cabecera(titulo, atras) {
       var cab = h('div', 'ent-cab');
       if (atras) cab.appendChild(boton('ent-atras', '‹', atras, 'Volver'));
@@ -244,22 +261,97 @@ LiosSecciones.registra({
 
     function dibuja() {
       el.innerHTML = '';
-      if (vista === 'picker' && pk) return dibujaPicker();
-      if (vista === 'editor' && ed) return dibujaEditor();
-      if (vista === 'fin' && resumen) return dibujaFin();
-      if (plan) { vista = 'entreno'; return dibujaEntreno() }
-      vista = 'inicio'; dibujaInicio();
+      if (!(vista === 'picker' && pk) && !(vista === 'editor' && ed) && !(vista === 'fin' && resumen)) vista = plan ? 'entreno' : 'inicio';
+      var r = K && K.pie; if (r) r.innerHTML = ''; else r = el.appendChild(h('div', 'ent-heroe'));
+      heroe(r);
+      ({ picker: dibujaPicker, editor: dibujaEditor, fin: dibujaFin, entreno: dibujaEntreno, inicio: dibujaInicio })[vista]();
+    }
+
+    /* ---------- héroe: lo de la maqueta sobre la barra 3D ---------- */
+    function heroe(r) {
+      var s = ent.estado(), quedan = vista === 'entreno' && fin ? E.restante(fin, Date.now()) : 0, ses = vista === 'entreno' && foco;
+      var fe = (K && K.fecha) || r.appendChild(h('p', 'ent-sub'));
+      var fecha = function () { fe.textContent = ''; for (var i = 0; i < arguments.length; i++) { var x = arguments[i]; fe.appendChild(typeof x === 'string' ? h('span', null, x) : x) } };
+      var linea = function (b, resto) { r.appendChild(h('p', 'linea', null, b ? [h('b', null, b), h('span', null, ' · ' + resto)] : [h('span', null, resto)])) };
+      var acc = function (hijos) { r.appendChild(h('div', 'acc', null, hijos)) };
+      var redondo = function (cls, txt, f, et) { var b = boton('redondo ' + cls, null, f, et); b.appendChild(h('b', null, txt)); return b };
+      var verHoja = function () { if (K) K.hoja() };
+      var e = null, kgv = null;
+      if (vista === 'inicio') {
+        var r0 = rutina(), its = r0 ? itemsDe(r0.id) : [];
+        if (r0 && its.length) {
+          var it = its[0], u = datos.ultima[it.ejercicio_id], p = E.propuestaKai(u, it); e = ej(it.ejercicio_id); kgv = p.peso_kg;
+          fecha('hoy toca ' + r0.nombre.toLowerCase() + ' · ' + its.length + (its.length === 1 ? ' ejercicio' : ' ejercicios'));
+          plano(r, e, kgv); linea(e.nombre.toLowerCase(), (it.series_obj || 3) + ' × ' + (it.reps_obj || 8) + (u ? ' · la última vez ' + E.kg(u.peso_kg) + ' kg' : ''));
+          pesas(r, e, kgv);
+          acc([boton('boton', 'empezar', function () { empiezaPlan(planDe(r0)) }, 'Empezar ' + r0.nombre), redondo('', '≡', verHoja, 'Ver rutinas')]);
+        } else {
+          fecha('entrenador'); linea(null, 'sin rutina para hoy: entreno libre, o crea una abajo');
+          acc([boton('boton', 'empezar entreno', libre, 'Empezar entreno')]);
+        }
+      } else if (vista === 'entreno' && !sel) {
+        fecha(plan.nombre.toLowerCase() + ' · ' + (s ? s.orden : 0) + ' series');
+        linea(null, plan.items.length ? 'elige abajo el ejercicio que toca' : 'añade ejercicios para empezar');
+        acc([boton('boton calma', plan.items.length ? 'ver ejercicios' : '+ ejercicio', plan.items.length ? verHoja : anade)]);
+      } else if (vista === 'entreno') {
+        e = ej(sel); kgv = pesoV;
+        var it2 = plan.items.filter(function (i) { return i.ejercicio_id === sel })[0] || {}, obj = it2.series_obj || 3, n = hechas(sel), hs = E.seriesDe(s, sel);
+        fecha(e.nombre.toLowerCase() + ' · serie ', h('b', null, String(quedan ? n : n + 1)), ' de ' + Math.max(obj, quedan ? n : n + 1) + (quedan ? ' · hecha' : ''));
+        if (!quedan) { plano(r, e, kgv); linea(e.nombre.toLowerCase(), kaiTxt || 'ajusta el peso'); pesas(r, e, kgv) }
+        var cs = h('div', 'series'); for (var k = 0; k < Math.max(obj, n + 1); k++) cs.appendChild(h('span', k < n ? 'ok' : k === n ? 'va' : '', k < n ? (hs[k] || '✓') : String(k + 1))); r.appendChild(cs);
+        if (quedan) {
+          var c = h('b', null, E.mm(quedan)); c.setAttribute('role', 'timer');
+          r.appendChild(h('div', 'reposo', null, [c, h('p', 'linea', null, [h('b', null, 'descansa'), h('br'), h('span', null, n < obj ? 'luego serie ' + (n + 1) + ' de ' + obj : 'series hechas: sigue o cambia de ejercicio')])]));
+          r.appendChild(h('p', 'rpe-t', '¿cómo de duro? (RPE, opcional)'));
+          var g = h('div', 'rpe'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Esfuerzo, opcional');
+          [6, 7, 8, 9, 10].forEach(function (v) { var b = boton('', String(v), function () { ponRpe(v) }); b.setAttribute('aria-pressed', rpeV === v ? 'true' : 'false'); g.appendChild(b) }); r.appendChild(g);
+          acc([boton('boton calma', 'saltar descanso', function () { fin = 0; clearInterval(reloj); if (K) K.golpe(); dibuja() }, 'Saltar descanso'), redondo('', '+15', function () { fin += 15000; dibuja() }, 'Sumar 15 segundos')]);
+        } else {
+          r.appendChild(h('div', 'ajuste', null, [paso('kg', E.kg(pesoV), 'peso', function (dx) { pesoV = E.ajusta(pesoV, dx * E.PASO_PESO, 0, 1000) }), paso('rep', String(repsV), 'repeticiones', function (dx) { repsV = E.ajusta(repsV, dx, 0, 500) })]));
+          acc([boton('boton', 'hecha · ' + E.kg(pesoV) + ' × ' + repsV, registra, 'Registrar serie ' + (n + 1)), redondo('toca-hoy', '≡', verHoja, 'Ver ejercicios')]);
+        }
+        if (K) K.descanso(quedan ? Math.min(1, quedan / Math.max(1, (fin - finIni) / 1000)) : null);
+      } else fecha(plan ? plan.nombre.toLowerCase() : 'entrenador');
+      if (K) {
+        if (e && kgv != null) { var bar = E.esBarra(e), clave = kgv + '|' + bar; if (clave !== ultPeso) { ultPeso = clave; K.pesa(kgv, bar ? kgv : 20) } }
+        if (!(vista === 'entreno' && sel && quedan)) K.descanso(null);
+        K.sesion(ses);
+        var forma = [vista, !!sel, !!quedan, ses].join('|'); if (forma !== ultForma) { ultForma = forma; K.mide() }
+      }
+    }
+    /* ± de kg o reps (botones de 48 px y la cifra en el rótulo) */
+    function paso(unidad, val, nombre, f) {
+      var m = function (dx) { return function () { f(dx); dibuja() } };
+      return h('div', 'paso', null, [boton('', '−', m(-1), 'Menos ' + nombre), h('b', null, null, [h('span', null, val), h('small', null, ' ' + unidad)]), boton('', '+', m(1), 'Más ' + nombre)]);
+    }
+    /* discos por lado (barra) o el material; nada si es peso corporal */
+    function pesas(r, e, kgv) {
+      if (E.esBarra(e)) {
+        var l = E.discos(kgv); if (!l.length) { r.appendChild(h('div', 'discos', null, [h('span', 'linea', kgv >= 20 ? 'barra sola, sin discos' : 'menos que la barra sola (20 kg)')])); return }
+        var c = h('div', 'discos', null, [h('span', 'linea', 'por lado')]);
+        l.forEach(function (p) { c.appendChild(h('span', null, null, [h('i', 'punto ' + clase(p)), h('span', null, E.kg(p))])) }); r.appendChild(c);
+      } else if (e.equipo && E.norm(e.equipo) !== 'ninguno') r.appendChild(h('div', 'discos', null, [h('span', 'linea', 'con ' + String(e.equipo).toLowerCase())]));
+    }
+    var clase = function (p) { return 'd' + String(p).replace('.', '-') };
+    /* plan B sin WebGL (lios.css lo enseña solo con .sin3d): el peso grande y la barra en plano con sus discos */
+    function plano(r, e, kgv) {
+      var b = h('div', 'k-barra2d'), l = E.esBarra(e) ? E.discos(kgv) : [];
+      l.slice().reverse().forEach(function (p) { b.appendChild(h('i', 'k-d ' + clase(p))) }); b.appendChild(h('i', 'k-eje')); l.forEach(function (p) { b.appendChild(h('i', 'k-d ' + clase(p))) });
+      r.appendChild(h('div', 'k-plano', null, [h('b', 'k-kg', null, [h('span', null, E.kg(kgv)), h('small', null, 'kg')]), b]));
+    }
+    function libre() { abrePicker({ inicial: [], etiqueta: 'Empezar', cancela: function () { vista = 'inicio'; dibuja() }, ok: function (ids) {
+      empiezaPlan({ rutina_id: null, nombre: 'Entreno libre', items: ids.map(function (id) { return { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }) }) } }) }
+    function anade() {
+      var its = plan.items;
+      abrePicker({ inicial: its.map(function (i) { return i.ejercicio_id }), etiqueta: 'Añadir', cancela: function () { vista = 'entreno'; dibuja() }, ok: function (ids) {
+        plan.items = ids.map(function (id) { return its.filter(function (i) { return i.ejercicio_id === id })[0] || { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }); guardaPlan(); vista = 'entreno'; if (!sel) elige(ids[0]); else dibuja() } });
     }
 
     function dibujaInicio() {
       cabecera('Entrenador');
       var r = rutina(), its = r ? itemsDe(r.id) : [];
-      if (r && its.length) {
-        el.appendChild(h('p', 'ent-sub', 'Hoy toca · ' + r.nombre + ' · ' + its.length + ' ejercicios'));
-        el.appendChild(boton('ent-reg', 'Empezar ' + r.nombre, function () { empiezaPlan(planDe(r)) }));
-      }
-      el.appendChild(boton(r && its.length ? 'ent-sec ent-ancho' : 'ent-reg', 'Empezar entreno', function () { abrePicker({ inicial: [], etiqueta: 'Empezar', cancela: function () { vista = 'inicio'; dibuja() }, ok: function (ids) {
-        empiezaPlan({ rutina_id: null, nombre: 'Entreno libre', items: ids.map(function (id) { return { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }) }) } }) }));
+      /* la rutina del día y su «empezar» están en el héroe; aquí, el entreno libre si hay rutina (si no, ya es el botón grande) */
+      if (r && its.length) el.appendChild(boton('ent-sec ent-ancho', 'Empezar entreno libre', libre));
       if (!r) el.appendChild(h('p', 'ent-vacio', 'Aún no tienes rutinas: haz un entreno libre y guárdalo como rutina, o crea una abajo.'));
       el.appendChild(h('h3', 'ent-h3', 'Mis rutinas'));
       var lista = h('ul', 'ent-lista');
@@ -284,45 +376,16 @@ LiosSecciones.registra({
         b.appendChild(h('span', 'ent-nom', e.nombre)); b.appendChild(h('span', 'ent-prog', n + '/' + obj)); li.appendChild(b); lista.appendChild(li);
       });
       el.appendChild(lista);
-      el.appendChild(boton('ent-sec ent-ancho', '+ Ejercicio', function () {
-        abrePicker({ inicial: its.map(function (i) { return i.ejercicio_id }), etiqueta: 'Añadir', cancela: function () { vista = 'entreno'; dibuja() }, ok: function (ids) {
-          plan.items = ids.map(function (id) { return its.filter(function (i) { return i.ejercicio_id === id })[0] || { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }); guardaPlan(); vista = 'entreno'; if (!sel) elige(ids[0]); else dibuja() } }) }));
-      var quedan = fin ? E.restante(fin, Date.now()) : 0;
-      if (quedan > 0) el.appendChild(descanso(quedan));
-      else if (sel) el.appendChild(panelSerie());
-      else el.appendChild(h('p', 'ent-sub', its.length ? 'Toca un ejercicio para empezar.' : 'Añade ejercicios para empezar.'));
+      el.appendChild(boton('ent-sec ent-ancho', '+ Ejercicio', anade));
+      /* la serie, el descanso y el RPE van en el héroe (arriba); aquí, cuánto descansar entre series */
+      el.appendChild(h('p', 'ent-musc ent-rot', 'Descanso entre series'));
+      el.appendChild(chips(E.DESCANSOS, desc, function (v) { return v + ' s' }, ponDescanso));
       if (total > 0 || its.length) {
         var acc = h('div', 'ent-acc ent-pie');
         if (total > 0) acc.appendChild(boton('ent-sec ent-ancho', 'Deshacer última serie', deshace));
         acc.appendChild(boton('ent-sec ent-ancho', 'Terminar entreno', termina));
         el.appendChild(acc);
       }
-    }
-    function panelSerie() {
-      var e = ej(sel), it = plan.items.filter(function (i) { return i.ejercicio_id === sel })[0] || {}, obj = it.series_obj || 3, n = hechas(sel);
-      var p = h('section', 'ent-panel');
-      p.appendChild(h('h3', 'ent-ej', e.nombre));
-      p.appendChild(h('p', 'ent-musc', [e.grupo_muscular, e.equipo !== 'ninguno' ? e.equipo : ''].filter(Boolean).join(' · ') || 'Sin ficha de movimiento aún (los GIFs llegan después)'));
-      var hs = h('div', 'ent-huecos'); for (var k = 0; k < Math.max(obj, n + 1); k++) hs.appendChild(h('span', 'ent-hueco' + (k < n ? ' hecha' : k === n ? ' ahora' : ''), String(k + 1)));
-      p.appendChild(hs);
-      p.appendChild(stepper('Peso', E.kg(pesoV), 'kg', function () { pesoV = E.ajusta(pesoV, -E.PASO_PESO, 0, 1000); dibuja() }, function () { pesoV = E.ajusta(pesoV, E.PASO_PESO, 0, 1000); dibuja() }));
-      p.appendChild(stepper('Reps', String(repsV), '', function () { repsV = E.ajusta(repsV, -1, 0, 500); dibuja() }, function () { repsV = E.ajusta(repsV, 1, 0, 500); dibuja() }));
-      var u = datos.ultima[sel]; p.appendChild(h('p', 'ent-ant', u ? 'Última vez: ' + E.kg(u.peso_kg) + ' kg × ' + u.reps : 'Primera vez: ajusta el peso'));
-      p.appendChild(boton('ent-reg', 'Registrar serie ' + (n + 1), registra));
-      p.appendChild(h('p', 'ent-musc ent-rot', 'Descanso'));
-      p.appendChild(chips(E.DESCANSOS, desc, function (v) { return v + ' s' }, ponDescanso));
-      return p;
-    }
-    function descanso(q) {
-      var p = h('section', 'ent-panel ent-descanso');
-      p.appendChild(h('p', 'ent-musc', 'Descanso'));
-      var c = h('b', 'ent-cuenta', E.mm(q)); c.setAttribute('role', 'timer'); p.appendChild(c);
-      var bi = h('i'); if (bi.style) bi.style.transform = 'scaleX(' + Math.min(1, q / desc).toFixed(3) + ')'; // CSSOM, no atributo style: la CSP style-src 'self' bloquea los style en línea p.appendChild(h('div', 'ent-barra', null, [bi]));
-      p.appendChild(h('p', 'ent-musc ent-rot', '¿Cómo de duro? (RPE, opcional)'));
-      p.appendChild(chips([6, 7, 8, 9, 10], rpeV, String, ponRpe));
-      p.appendChild(chips(E.DESCANSOS, desc, function (v) { return v + ' s' }, ponDescanso));
-      p.appendChild(h('div', 'ent-acc', null, [boton('ent-sec', '+15 s', function () { fin += 15000; dibuja() }), boton('ent-reg', 'Saltar', function () { fin = 0; clearInterval(reloj); dibuja() })]));
-      return p;
     }
     function dibujaFin() {
       cabecera('Entreno terminado');

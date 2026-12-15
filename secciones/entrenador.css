@@ -1,8 +1,9 @@
-/* LiOS · estilos de la sección Entrenador. Solo selectores bajo .sec-vista[data-seccion=entrenador]. QA a 390 px pendiente en navegador. */
-.sec-vista[data-seccion=entrenador]{padding:0 16px 24px}
+/* LiOS · estilos de la sección Entrenador. Solo selectores bajo .sec-vista[data-seccion=entrenador]. QA a 390 px pendiente en navegador.
+   El héroe de Kai (serie, ± kg/reps, descanso, RPE) está fuera de la sección, en #k-pie: sus estilos van en lios.css (#1889). */
+.sec-vista[data-seccion=entrenador]{padding:0 0 24px} /* desde #1889 vive en la hoja de Kai (#k-hoja), que ya da el margen */
 [data-seccion=entrenador] button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [data-seccion=entrenador] .ent-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
-[data-seccion=entrenador] .ent-tit{font:italic 900 24px/32px var(--rotulo);text-transform:uppercase;letter-spacing:-.01em;margin:0}
+[data-seccion=entrenador] .ent-tit{font:italic 900 20px/32px var(--rotulo);text-transform:lowercase;letter-spacing:-.01em;margin:0;height:auto;padding:0}
 [data-seccion=entrenador] .ent-chapa{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:var(--g-papel);color:var(--tinta);font:italic 900 12px/1 var(--rotulo);text-transform:uppercase;white-space:nowrap}
 [data-seccion=entrenador] .ent-chapa.pend{box-shadow:inset 0 0 0 2px var(--texto)}
 [data-seccion=entrenador] .ent-sub,[data-seccion=entrenador] .ent-musc,[data-seccion=entrenador] .ent-ant,[data-seccion=entrenador] .ent-vacio,[data-seccion=entrenador] .ent-aviso{font-size:14px;font-weight:600;color:var(--tenue);margin:4px 0 12px}
@@ -13,29 +14,13 @@
 [data-seccion=entrenador] .ent-fila.hecho{opacity:.55}
 [data-seccion=entrenador] .ent-nom{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-seccion=entrenador] .ent-prog{flex:none;font:italic 900 16px/1 var(--rotulo)}
-[data-seccion=entrenador] .ent-panel{animation:sec-entra var(--mov-pagina) var(--mov-curva)}
-[data-seccion=entrenador] .ent-ej{font:italic 900 24px/28px var(--rotulo);text-transform:uppercase;margin:0}
-[data-seccion=entrenador] .ent-huecos{display:flex;gap:8px;margin:0 0 12px}
-[data-seccion=entrenador] .ent-hueco{flex:1;min-width:0;height:44px;border-radius:var(--r1);background:rgba(var(--luz),.06);display:grid;place-items:center;font:700 14px/1 var(--cuerpo);color:var(--tenue)}
-[data-seccion=entrenador] .ent-hueco.ahora{box-shadow:inset 0 0 0 2px var(--texto);color:var(--texto)}
-[data-seccion=entrenador] .ent-hueco.hecha{background:var(--papel);color:var(--tinta)}
-[data-seccion=entrenador] .ent-paso{display:flex;align-items:center;gap:8px;height:72px;padding:0 12px;margin-bottom:8px;border-radius:var(--r2);background:var(--g-pieza)}
-[data-seccion=entrenador] .ent-mm{flex:none;width:48px;height:48px;border-radius:50%;background:rgba(var(--luz),.08);font:900 24px/1 var(--cuerpo)}
-[data-seccion=entrenador] .ent-val{flex:1;text-align:center;overflow:hidden}
-[data-seccion=entrenador] .ent-val small{display:block;font:700 12px/16px var(--cuerpo);letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
-[data-seccion=entrenador] .ent-val b{font:italic 900 32px/32px var(--rotulo);letter-spacing:-.02em}
-[data-seccion=entrenador] .ent-val i{font:600 14px/1 var(--cuerpo);color:var(--tenue);margin-left:4px}
 [data-seccion=entrenador] .ent-reg{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:999px;background:var(--g-acento);color:var(--tinta);font-weight:800;font-size:16px;transition:transform .15s var(--mov-curva)}
 [data-seccion=entrenador] .ent-reg:active{transform:scale(.96)}
-[data-seccion=entrenador] .ent-descanso{text-align:center}
-[data-seccion=entrenador] .ent-cuenta{display:block;font:italic 900 72px/80px var(--rotulo);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-[data-seccion=entrenador] .ent-barra{height:6px;border-radius:999px;background:rgba(var(--luz),.08);margin:12px 0 16px;overflow:hidden}
-[data-seccion=entrenador] .ent-barra i{display:block;height:100%;background:var(--papel);transform-origin:left;transition:transform .5s linear}
 [data-seccion=entrenador] .ent-acc{display:flex;gap:8px}
 [data-seccion=entrenador] .ent-sec{flex:none;width:96px;height:56px;border-radius:999px;background:rgba(var(--luz),.08);font-weight:700}
 [data-seccion=entrenador] .ent-atras{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(var(--luz),.08);font:900 24px/1 var(--cuerpo)}
 [data-seccion=entrenador] .ent-cab .ent-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-seccion=entrenador] .ent-h3{font:italic 900 16px/24px var(--rotulo);text-transform:uppercase;margin:16px 0 8px}
+[data-seccion=entrenador] .ent-h3{font:italic 900 16px/24px var(--rotulo);text-transform:lowercase;margin:16px 0 8px}
 [data-seccion=entrenador] .ent-ancho{width:100%;height:52px;border-radius:999px;margin:0 0 8px}
 [data-seccion=entrenador] .ent-rut{display:flex;gap:8px;align-items:stretch}
 [data-seccion=entrenador] .ent-rut .ent-fila{flex:1;min-width:0}
@@ -59,4 +44,3 @@
 [data-seccion=entrenador] .ent-acc .ent-reg{flex:1;width:auto}
 [data-seccion=entrenador] .ent-fila[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--texto)}
 [data-seccion=entrenador] button:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .ent-panel,[data-seccion=entrenador] .ent-fila,[data-seccion=entrenador] .ent-reg,[data-seccion=entrenador] .ent-barra i{animation:none;transition:none}}

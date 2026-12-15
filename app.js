@@ -1,6 +1,6 @@
 /* LiOS · app (IDEA_19, sin PC). Armazón del rediseño aprobado (#1871, diseno/lios-app.js) pasado a la app en #1882:
    escena 3D compartida (escena.js) o su plano 2D (plano.js) si no hay WebGL o se pide menos movimiento, cinco pestañas que se empujan,
-   HOY con el aro del día alimentado por datos reales (dia.js) y «suéltalo aquí». Kai, hábitos y agenda son las secciones de antes
+   HOY con el aro del día alimentado por datos reales (dia.js) y «suéltalo aquí». Kai lleva la barra 3D con el peso (#1889, window.LiosKai). Kai, hábitos y agenda son las secciones de antes
    (secciones/), montadas en su pestaña; Kingdom, la vista de solo lectura. Datos, cola sin red y cifrado en datos.js. El texto del usuario va siempre con textContent. */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], raiz = document.documentElement, app = $('#app'), t = $('#t'), Q = new URLSearchParams(location.search);
@@ -36,7 +36,7 @@
   function ir(i, ya) {
     act = i; P.forEach((p, j) => { p.classList.toggle('activa', j === i); p.classList.toggle('antes', j < i); p.inert = j !== i });
     $$('.barra [role=tab]').forEach((b, j) => b.setAttribute('aria-selected', j === i)); if (i < EXTRA) $('.barra').style.setProperty('--i', i);
-    app.classList.toggle('fuera-hoy', i !== 0); app.style.setProperty('--s', 0);
+    app.classList.toggle('fuera-hoy', i !== 0); app.classList.toggle('en-sesion', i === 1 && kaiSes); app.style.setProperty('--s', 0);
     if (esc) { esc.retro(0); if (i < EXTRA) ya ? esc.ir(i, 1) : esc.ir(i) }
     P[i].scrollTop = 0; P[i].classList.remove('baja')
   }
@@ -62,12 +62,33 @@
   function mide(modo) {
     P.slice(0, EXTRA).forEach((p, i) => {
       const h = p.querySelector('.heroe'), A = app.offsetHeight || 664; let y, banda;
-      if (h) { const alto = h.offsetHeight || (A - 144), top = 100; banda = alto - top - p.querySelector('.pie').offsetHeight - 24; y = Math.round(top + banda / 2) + 4; p.style.setProperty('--y', y + 'px'); plano && plano.mide(y, banda) }
+      if (h) { const alto = h.offsetHeight || (A - 144), top = 100; banda = alto - top - p.querySelector('.pie').offsetHeight - 24; y = Math.round(top + banda / 2) + 4; if (i === 0) { p.style.setProperty('--y', y + 'px'); plano && plano.mide(y, banda) } }
       else { y = Math.round(A * .3); banda = Math.round(A * .45) }
       esc && esc.alto(i, y, banda, typeof modo === 'string' ? modo : undefined)
     })
   }
   P.forEach((p, i) => p.addEventListener('scroll', () => { if (i !== act) return; const s = Math.min(1, p.scrollTop / (p.clientHeight * .5)); p.classList.toggle('baja', p.scrollTop > 24); app.style.setProperty('--s', s.toFixed(3)); esc && esc.retro(s) }, { passive: true }));
+
+  /* ── Kai (#1889): la sección entrenador pinta su héroe en #k-pie y mueve la barra 3D por aquí; sin WebGL estas llamadas no hacen nada
+        y la sección enseña su barra plana (.k-plano). `sesion` = entreno a pantalla entera: sin pestañas, título pequeño y ✕ para salir ── */
+  let kaiSes = false;
+  window.LiosKai = {
+    pie: $('#k-pie'), fecha: $('#k-fecha'), cierra: $('#k-cierra'),
+    pesa(kg, discos) { if (esc) esc.kai(kg, discos) },
+    sesion(si) { si = !!si; if (si === kaiSes) return; kaiSes = si; const p = $('#p-kai'); p.classList.toggle('sesion', si); app.classList.toggle('en-sesion', si && act === 1); p.scrollTop = 0; if (esc && esc.barra) esc.barra.sesion(si, QUIETO ? 1 : 520); mide('mudo') },
+    descanso(f) { if (esc && esc.barra) esc.barra.descanso(f) },
+    golpe() { if (esc && esc.barra) esc.barra.golpe() },
+    arriba() { const p = $('#p-kai'); if (p.scrollTop) p.scrollTo({ top: 0, behavior: QUIETO ? 'auto' : 'smooth' }) },
+    hoja() { const p = $('#p-kai'); p.scrollTo({ top: Math.max(0, $('#k-hoja').offsetTop - 96), behavior: QUIETO ? 'auto' : 'smooth' }) },
+    mide() { mide(act === 1 ? undefined : 'mudo') }
+  };
+  /* arrastrar el héroe de Kai gira la barra (3D) */
+  (() => {
+    const he = $('#k-heroe'); let x0 = null, y0, mov;
+    he.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input')) return; x0 = e.clientX; y0 = e.clientY; mov = false });
+    he.addEventListener('pointermove', e => { if (x0 == null || !esc) return; const dx = e.clientX - x0; if (!mov && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) { mov = true; he.setPointerCapture(e.pointerId) } if (mov) esc.arrastra(dx) });
+    const fin = () => { if (x0 == null) return; x0 = null; if (mov && esc) esc.suelta() }; he.addEventListener('pointerup', fin); he.addEventListener('pointercancel', fin);
+  })();
 
   /* gestos sobre el aro: arrastrar lo gira (3D); tocar una cuenta la elige; tocar fuera vuelve a «ahora» */
   (() => {
@@ -82,8 +103,11 @@
   async function carga() {
     const [recs, ap, cola] = await Promise.all([LiosNube.recordatorios().catch(() => null), LiosNube.apuntesHoy().catch(() => null), LiosCola.todos().catch(() => null)]);
     if (recs) H.recs = recs; if (ap) H.apuntes = ap; if (cola) H.cola = cola;
-    pintaRec(); if (H.vuelo) H.pend = true; else pintaHoy()
+    pintaRec(); if (H.vuelo) H.pend = true; else pintaHoy();
+    LiosNube.kaiHoy().catch(() => null).then(pintaKai)
   }
+  /* consejo de Kai: el mismo en HOY (lleva a la pestaña kai) y arriba de Kai; antes solo salía en Salud */
+  function pintaKai(f) { const c = LiosDia.kai(f, new Date()); for (const id of ['#kai-hoy', '#kai-ent']) { const b = $(id); b.hidden = !c; b.querySelector('.c').textContent = c || '' } }
   function pintaHoy() {
     const ah = new Date(); H.L = LiosDia.cuentas({ ahora: ah, recordatorios: H.recs, apuntes: H.apuntes, cola: H.cola, destino });
     H.L.forEach(c => { if (H.selladas[c.id]) c.sellada = 1 });
