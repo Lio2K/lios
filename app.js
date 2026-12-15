@@ -20,7 +20,7 @@
   const leeLS = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, ponLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
 
   /* ── estado de HOY: lo de Supabase, lo que espera en la cola y lo guardado en el móvil para cuando no hay red ── */
-  const H = { hor: LiosDia.horario(leeLS('lios-horario')), recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, kaiF: null, dia: new Date().toDateString() };
+  const H = { hor: LiosDia.horario(leeLS('lios-horario')), recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, kaiF: null, dia: new Date().toDateString(), kin: leeLS('lios-kingdom'), ms: [], r: null };
   let srv = null;   // servicio de la sección Salud (comida, agua y sueño de hoy, con su cola sin red)
 
   function inicia() {
@@ -48,12 +48,17 @@
   function ve(id) {
     id = ALIAS[id] || id;
     if (TABS.includes(id)) { ir(TABS.indexOf(id)); if (SEC[id]) monta(SEC[id], $('#panel-' + id)); if (id === 'kingdom') kingdom(); if (id === 'hoy') pintaHoy(); document.title = 'lios · ' + NOMBRE[id]; return ruta(id) }
-    if (LiosSecciones.hay(id)) { ir(EXTRA); $('#t-extra').textContent = id; $('#x-chip').hidden = id !== 'salud'; document.title = 'lios · ' + id; monta(id, $('#panel-extra')).then(s => { if (s && act === EXTRA) { $('#t-extra').textContent = String(s.titulo).toLowerCase(); document.title = 'lios · ' + $('#t-extra').textContent } }); return ruta(id) }
+    if (LiosSecciones.hay(id)) { ir(EXTRA); titulo(id); $('#x-chip').hidden = id !== 'salud'; document.title = 'lios · ' + id; monta(id, $('#panel-extra')).then(s => { if (s && act === EXTRA) document.title = 'lios · ' + extraId }); return ruta(id) }
     ir(0); document.title = 'lios · hoy'; ruta('hoy')
   }
+  /* títulos y logo en matriz de puntos (led.js, v3): el texto queda en aria-label. La página extra (salud) dice su canal */
+  let extraId = 'salud';
+  const MATRIZ = { salud: 'SALUD', recordatorios: 'AVISOS' };
+  function titulo(id) { extraId = id; const h = $('#t-extra'); LiosLed.matrizEn(h, MATRIZ[id] || id.toUpperCase(), id); $('#p-extra .canal3 .mono').textContent = 'ch5 · ' + id }
+  $$('[data-matriz]').forEach(e => LiosLed.matrizEn(e, e.dataset.matriz, e.getAttribute('aria-label') || e.textContent.trim()));
   $$('.barra [role=tab]').forEach(b => b.onclick = () => ve(b.dataset.r));
   function arrancaRuta() { const h = location.hash.slice(1) || 'hoy'; if (h === 'apunta') { ve('hoy'); abre('#h-apunta') } else ve(h) }
-  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'apunta') { if (act !== 0) ve('hoy'); abre('#h-apunta') } else if (h && (ALIAS[h] || h) !== (act === EXTRA ? $('#t-extra').textContent : TABS[act])) ve(h) });
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'apunta') { if (act !== 0) ve('hoy'); abre('#h-apunta') } else if (h && (ALIAS[h] || h) !== (act === EXTRA ? extraId : TABS[act])) ve(h) });
 
   /* ── Kai (#1935): la sección entrenador pinta la pantalla de la maqueta lios2 en #panel-kai. `sesion` = entreno o resumen a pantalla entera:
         sin pestañas y la página quieta (la sección pone su propio scroll). `arriba` sube la página al cambiar de vista. ── */
@@ -68,6 +73,7 @@
     const [recs, ap, cola, ent] = await Promise.all([LiosNube.recordatorios().catch(() => null), LiosNube.apuntesHoy().catch(() => null), LiosCola.todos().catch(() => null), LiosNube.entrenoDatos().catch(() => null)]);
     if (recs) { H.recs = recs; ponLS('lios-recs', recs) } if (ap) H.apuntes = ap; if (cola) H.cola = cola; if (ent) H.ent = ent;
     pintaHoy(); pintaRecLista(); pintaHorario();
+    LiosNube.vista().catch(() => null).then(v => { if (v) { H.kin = v; pintaHoy() } });
     LiosNube.horario().catch(() => null).then(f => { if (f) { H.hor = LiosDia.horario(f); pintaHoy(); pintaHorario() } });
     LiosNube.kaiHoy().catch(() => null).then(f => { H.kaiRutina = f && f.dia === LiosDia.iso(new Date()) ? f.rutina_id || null : null; H.kaiF = f; pintaKai(f); pintaHoy() })
   }
@@ -93,35 +99,72 @@
     const e = LiosDia.entreno({ rutinas: H.ent.rutinas, items: H.ent.items, sesiones: H.ent.sesiones, kaiRutina: H.kaiRutina, ahora: ah, horario: H.hor });
     const cs = LiosDia.cuentas({ ahora: ah, recordatorios: H.recs.filter(x => !hechos.some(y => y.id === x.id)), apuntes: H.apuntes, cola: H.cola, destino });
     const ms = LiosDia.marcas({ ahora: ah, rango: r, cuentas: cs, hechos: hechos, comidas: sh.dia === LiosDia.iso(ah) ? sh.comidas : [], entreno: e, horas: LiosDia.horasComida(ah, H.hor), hitos: LiosDia.hitos(ah, H.hor) });
-    $('#fecha').textContent = LiosDia.fecha(ah);
-    pintaArco(r, ms, h);
-    $('#ahora').textContent = hhmm(h);
-    const q = $('#queda'), sig = LiosDia.siguiente(ms, h); q.textContent = '';
-    if (sig) q.append(el('b', null, sig.t), el('span', null, sig.falta)); else q.textContent = h >= r.a ? 'hora de descansar' : 'nada más con hora hoy';
-    $('#arco-de').textContent = hm(r.de); $('#arco-a').textContent = hm(r.a);
-    const et = LiosDia.entrenoTxt(e, h); $('#e-ante').textContent = et.ante; $('#e-dato').textContent = et.dato; $('#e-s').textContent = et.s;
-    $('#e-ico').setAttribute('href', e && e.correr ? '#i-correr' : '#i-pesa'); $('#e-ficha').classList.toggle('c-fin', !!(e && e.correr)); $('#e-ficha').classList.toggle('c-ent', !(e && e.correr));   // #2047
+    /* lo que cae fuera del día despierto (un recordatorio a las 21:49 con el horario hasta las 20:30) también cuenta para agenda */
+    const fuera = cs.filter(c => c.h < r.de || c.h > r.a).map(c => ({ h: c.h, ic: c.k === 'rec' ? 'campana' : 'cal', k: c.k, t: c.t, pend: true }));
+    H.ms = ms.concat(fuera).sort((x, y) => x.h - y.h); H.r = r;
+    /* reloj LED y fecha en mono (v3, #2070): el día como panel de instrumentos */
+    const fe = $('#fecha'), sem = LiosDia.semanaISO ? LiosDia.semanaISO(ah) : semanaDe(ah); fe.textContent = '';
+    fe.append(el('b', null, ah.toLocaleDateString('es-ES', { weekday: 'long' })), el('span', null, ah.getDate() + ' ' + ah.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')), el('span', null, 'sem ' + sem));
+    fe.setAttribute('aria-label', LiosDia.fecha(ah));
+    LiosLed.pon($('#ahora'), hhmm(h), null, hhmm(h));
+    pintaPista(r, H.ms, h, sh, ah);
+    /* agenda: lo siguiente con hora y cuánto falta, en cuenta atrás */
+    const q = $('#queda'), sig = LiosDia.siguiente(H.ms, h);
+    $('#queda-l').textContent = sig ? 'agenda · en' : 'agenda'; q.textContent = sig ? sig.t : h >= r.a ? 'hora de descansar' : 'nada más con hora hoy';
+    LiosLed.pon($('#queda-n'), sig ? cuenta((sig.h - h) * 60) : '-:--', null, sig ? sig.falta : 'nada');
+    /* kai: cuenta atrás al entreno, su rutina y la tecla naranja */
+    const et = LiosDia.entrenoTxt(e, h), futuro = e && e.hora != null && !e.hecho && !e.descanso && h < e.hora;
+    $('#e-ante').textContent = futuro ? 'kai · ' + (e.correr ? 'correr en' : 'entreno en') : 'kai · ' + et.ante;
+    LiosLed.pon($('#e-dato'), futuro ? cuenta((e.hora - h) * 60) : e && e.hora != null ? hhmm(e.hora) : '-:--', null, futuro ? et.ante : et.dato);
+    $('#e-s').textContent = futuro ? et.dato + ' · ' + hhmm(e.hora) : e && !e.descanso && !e.correr && e.nombre ? et.dato + (e.ejercicios ? ' · ' + e.ejercicios + ' ejercicios' : '') : et.s;
+    $('#e-ico').setAttribute('href', e && e.correr ? '#i-correr' : '#i-play');   // #2047
+    pintaAro($('#e-aro'), e && e.hecho ? 1 : 0);
     $('#b-empezar').setAttribute('aria-label', e && !e.descanso && !e.correr ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
+    /* hábitos (sección hábitos, guardados en el móvil): cuántos hoy y un LED por hábito */
+    const hb = habitosHoy(ah), hl = $('#h-leds'); LiosLed.pon($('#h-n'), String(hb.n), hb.total ? String(hb.total) : null, hb.total ? hb.n + ' de ' + hb.total + ' hábitos' : 'sin hábitos');
+    hl.textContent = ''; for (let i = 0; i < Math.min(8, hb.total); i++) hl.append(el('b', i < hb.n ? 'on' : null));
+    $('#i-hab-c').setAttribute('aria-label', hb.total ? 'Hábitos: ' + hb.n + ' de ' + hb.total + ' hoy' : 'Hábitos: elige los tuyos');
     /* acciones de un toque */
     const fr = franja(ah), hecha = (sh.comidas || []).some(c => c.franja === fr && sh.dia === LiosDia.iso(ah));
-    $('#t-comida').textContent = fr; $('#r-comida-i').setAttribute('href', '#i-' + LiosDia.ICONO[fr]); $('#r-plato').classList.toggle('si', hecha);
+    $('#t-comida').textContent = fr; $('#r-comida-i').setAttribute('href', '#i-' + LiosDia.ICONO[fr]); $('#r-plato').classList.toggle('on', hecha); $('#r-comida').classList.toggle('on', hecha);
     $('#r-comida').setAttribute('aria-label', hecha ? fr + ' apuntada; abre salud' : 'Apuntar ' + fr + ', ración normal');
-    const ag = sh.dia === LiosDia.iso(ah) ? sh.agua || 0 : 0; $('#t-agua').textContent = ag + ' de 6'; $('#r-vaso i').style.setProperty('--n', Math.min(100, ag / 6 * 100) + '%');
+    const ag = sh.dia === LiosDia.iso(ah) ? sh.agua || 0 : 0; $('#t-agua').textContent = ag + '/6'; $('#r-agua').classList.toggle('on', ag > 0);
     $('#r-agua').setAttribute('aria-label', ag + ' de 6 vasos de agua; un toque suma uno');
-    const su = sh.sueno && sh.sueno.noche === LiosDia.iso(ah) && sh.sueno.horas != null ? (m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'))(Math.round(sh.sueno.horas * 60)) : 'sueño';
-    $('#t-sueno').textContent = su; $('#r-sueno').setAttribute('aria-label', su === 'sueño' ? 'Apuntar el sueño en salud' : 'Dormiste ' + su + '; abre salud');
-    pintaRecs(ah, hechos); ponCara(H.kaiF, sh)
+    /* salud: sueño de esta noche en LED y los vasos */
+    const sm = sh.sueno && sh.sueno.noche === LiosDia.iso(ah) && sh.sueno.horas != null ? Math.round(sh.sueno.horas * 60) : null, su = sm == null ? 'sueño' : Math.floor(sm / 60) + ' h ' + String(sm % 60).padStart(2, '0');
+    LiosLed.pon($('#t-sueno'), sm == null ? '-:--' : cuenta(sm), sm == null ? null : 'h',  sm == null ? 'sin apuntar' : su); $('#t-agua-s').textContent = ag + ' de 6 vasos';
+    $('#r-sueno').setAttribute('aria-label', sm == null ? 'Apuntar el sueño en salud' : 'Dormiste ' + su + '; abre salud');
+    /* kingdom: cuántas cosas en marcha (la última vista que subió el PC) */
+    const k = LiosDia.kingdom(H.kin, ah), n = k ? k.ahora.length : 0;
+    LiosLed.pon($('#k-n'), k ? String(n).padStart(2, '0') : '--', null, k ? n + ' en marcha' : 'sin datos'); $('#k-giro').classList.toggle('para', !n);
+    $('#k-txt').textContent = !k ? 'sin datos del PC' : k.esperan.length ? k.esperan.length + (k.esperan.length === 1 ? ' te espera' : ' te esperan') : n ? 'trabajando' : 'todo terminado';
+    pintaRecs(ah, hechos); ponCara(H.kaiF, sh); guardaSueno(sh);
+    dispatchEvent(new Event('lios-hoy'))   // agenda y «mi semana» se repintan con los mismos datos
   }
-  /* marcas sobre el arco (posición por CSSOM: la CSP no deja atributos style) y el sol en la hora de ahora */
-  function pintaArco(r, ms, h) {
-    const base = $('#arco-base'), L = base.getTotalLength ? base.getTotalLength() : 0, caja = $('#arco-marcas'), f = x => Math.max(0, Math.min(1, (x - r.de) / (r.a - r.de)));
-    const COL = { rec: 'c-pap', cal: 'c-pap', comida: 'c-not', entreno: 'c-ent', gym: 'c-ent', hito: 'c-fin' };
-    const pon = (x, cls, ic, txt) => { const s = el('span', 'mk ' + cls); s.append(icono(ic)); if (txt) s.title = txt; if (L) { const p = base.getPointAtLength(f(x) * L); s.style.left = (p.x / 326 * 100).toFixed(2) + '%'; s.style.top = (p.y / 108 * 100).toFixed(2) + '%' } caja.append(s) };
-    caja.textContent = '';
-    ms.forEach(m => pon(m.h, (m.pend ? 'pend ' : '') + COL[m.k], m.ic, m.t));
-    if (h >= r.de && h <= r.a) pon(h, 'sol', 'sol');
-    const hc = $('#arco-hecho'), v = (LiosDia.hecho(r, h) * 100).toFixed(1) + ' 100';
-    if (hc.style.strokeDasharray !== v) hc.style.strokeDasharray = v
+  const cuenta = m => { m = Math.max(0, Math.round(m)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') };
+  function semanaDe(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7) }
+  /* hábitos de hoy, de lo que guarda la sección hábitos en el móvil (lios-habitos) */
+  function habitosHoy(d) { const hb = leeLS('lios-habitos') || {}, l = Array.isArray(hb.lista) ? hb.lista : [], hoy = (hb.hechos || {})[LiosDia.iso(d)] || []; return { total: l.length, n: l.filter(x => hoy.includes(x.id)).length } }
+  /* sueño de cada noche, solo en este móvil (lios-sueno-7, 8 días como mucho), para la fila de sueño de «mi semana» */
+  function guardaSueno(sh) {
+    if (!sh.sueno || sh.sueno.horas == null || !sh.sueno.noche) return; const s = leeLS('lios-sueno-7') || {};
+    if (s[sh.sueno.noche] === +sh.sueno.horas) return; s[sh.sueno.noche] = +sh.sueno.horas; ponLS('lios-sueno-7', Object.fromEntries(Object.entries(s).sort().slice(-8)))
+  }
+  /* aro de 24 trazos alrededor de la cara de Kai: encendidos = lo hecho */
+  function pintaAro(svg, p) {
+    if (svg.childNodes.length !== 24) { svg.textContent = ''; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2 - Math.PI / 2, l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('x1', (37 + Math.cos(a) * 31).toFixed(2)); l.setAttribute('y1', (37 + Math.sin(a) * 31).toFixed(2)); l.setAttribute('x2', (37 + Math.cos(a) * 36).toFixed(2)); l.setAttribute('y2', (37 + Math.sin(a) * 36).toFixed(2)); svg.append(l) } }
+    [...svg.childNodes].forEach((l, i) => l.classList.toggle('on', i < Math.round(p * 24)))
+  }
+  /* pista de 24 h en 48 medias horas (v3): cada canal en su color; relleno = hecho, contorno = programado; el cabezal blanco = ahora.
+     Sueño (cian) antes de despertar y después de acostarse; las marcas del día (dia.js) en su media hora. Posición por CSSOM (CSP). */
+  const COL = { rec: 'c-age', cal: 'c-age', comida: 'c-sal', entreno: 'c-kai', gym: 'c-kai', hito: 'c-hoy' };
+  function pintaPista(r, ms, h, sh, ah) {
+    const caja = $('#arco-base'), cel = [], durmio = sh.sueno && sh.sueno.noche === LiosDia.iso(ah) && sh.sueno.horas != null;
+    for (let i = 0; i < 48; i++) { const t = i / 2 + .25; cel.push(t < r.de ? 'c-sal ' + (durmio || h > r.de ? 'c' : 'f') : t > r.a ? 'c-sal f' : '') }
+    ms.forEach(m => { const i = Math.min(47, Math.max(0, Math.floor(m.h * 2))); cel[i] = COL[m.k] + (m.pend ? ' f' : ' c') });
+    if (caja.children.length !== 48) { caja.textContent = ''; for (let i = 0; i < 48; i++) caja.append(el('span')) }
+    [...caja.children].forEach((s, i) => { if (s.className !== cel[i]) s.className = cel[i] });
+    $('#arco-hecho').style.setProperty('left', (h / 24 * 100).toFixed(2) + '%')
   }
   /* recordatorios de hoy: tocar = hecho (el de una vez se desactiva; el que se repite pasa al siguiente); otro toque lo deshace */
   function pintaRecs(ah, hechos) {
@@ -143,6 +186,27 @@
   /* acciones de un toque */
   $('#r-apuntar').onclick = () => abre('#h-apunta');
   $('#b-empezar').onclick = () => { if (window.LiosKaiVista) window.LiosKaiVista('entreno'); else window.LiosKaiPide = 'entreno'; ve('kai') };   // el play abre el entreno de hoy (#1935)
+  $('#r-semana').onclick = () => { ve('kai'); setTimeout(() => { const s = $('#p-kai .secu'); if (s) $('#p-kai').scrollTo({ top: s.offsetTop - 64, behavior: QUIETO ? 'auto' : 'smooth' }) }, QUIETO ? 60 : 420) };   // «mi semana»: el secuenciador de Kai
+  /* giratorio del Kingdom: 12 trazos que se apagan en ola (CSS); quieto si no hay nada en marcha */
+  (g => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('x1', (14 + Math.cos(a) * 6).toFixed(2)); l.setAttribute('y1', (14 + Math.sin(a) * 6).toFixed(2)); l.setAttribute('x2', (14 + Math.cos(a) * 12).toFixed(2)); l.setAttribute('y2', (14 + Math.sin(a) * 12).toFixed(2)); l.style.setProperty('--i', i); g.append(l) } })($('#k-giro'));
+  /* lo que leen las secciones hábitos y agenda (cargadas bajo demanda) y la fila de «mi semana»: los mismos datos de HOY, sin pedir otra vez */
+  window.LiosApp = {
+    apunta: () => abre('#h-apunta'),
+    ve: id => ve(id),
+    alCambiar: f => addEventListener('lios-hoy', f),
+    aviso: txt => aviso(txt),
+    hoy: () => ({ ms: H.ms, r: H.r, ahora: new Date(), sig: H.ms.length ? LiosDia.siguiente(H.ms, LiosDia.horas(new Date())) : null }),
+    /* lo de un día: hoy, las marcas de HOY; otro día, los recordatorios que caen ese día (con su repetición) y el entreno de su rutina */
+    dia(d) {
+      const hoy = new Date(); if (LiosDia.iso(d) === LiosDia.iso(hoy)) return H.ms.map(m => ({ h: m.h, t: m.t, k: m.k, ic: m.ic, pend: m.pend }));
+      const l = [], ini = new Date(d.getFullYear(), d.getMonth(), d.getDate()), fin = new Date(ini.getTime() + 864e5);
+      H.recs.forEach(r => { let p = new Date(r.proxima_at); if (isNaN(p)) return; for (let n = 0; n < 400 && p < ini && r.repeticion !== 'ninguna'; n++) { const s = LiosDia.siguienteVez(p, r.repeticion, p, r.dias); if (!s) break; p = new Date(s) } if (p >= ini && p < fin) l.push({ h: LiosDia.horas(p), t: String(r.texto), k: 'rec', ic: 'campana', pend: true }) });
+      const e = LiosDia.entreno({ rutinas: H.ent.rutinas, items: H.ent.items, sesiones: [], kaiRutina: null, ahora: new Date(ini.getTime() + 6 * 36e5), horario: H.hor });
+      if (e && !e.descanso && e.nombre) l.push({ h: e.hora == null ? 12 : e.hora, t: e.correr ? 'correr' : 'entreno · ' + String(e.nombre).toLowerCase(), k: 'entreno', ic: e.correr ? 'correr' : 'pesa', pend: true, sinHora: e.hora == null });
+      return l.sort((a, b) => a.h - b.h)
+    },
+    sueno: () => leeLS('lios-sueno-7') || {}
+  };
   $('#r-comida').onclick = async () => {
     const ah = new Date(), fr = franja(ah), sh = saludHoy();
     if (!srv || sh.comidas.some(c => c.franja === fr)) return ve('salud');
@@ -236,7 +300,7 @@
     for (const r of H.recs.slice(0, 5)) {
       const q = el('button', 'quita', 'quitar'); q.type = 'button'; q.setAttribute('aria-label', 'Quitar ' + r.texto);
       q.onclick = async () => { try { await LiosNube.quitarRecordatorio(r.id); carga() } catch (e) { $('#err').textContent = 'No se pudo quitar.' } };
-      ul.append(fila('li', 'osc', r.repeticion === 'ninguna' ? 'campana' : 'vuelta', String(r.texto).toLowerCase(), new Date(r.proxima_at).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[.,]/g, '').replace(/\s+/g, ' ').toLowerCase() + ' · ' + (LiosDia.diasTxt(r.dias) || LiosDia.REP[r.repeticion] || 'una vez'), q))
+      ul.append(fila('li', 'c-age', r.repeticion === 'ninguna' ? 'campana' : 'vuelta', String(r.texto).toLowerCase(), new Date(r.proxima_at).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[.,]/g, '').replace(/\s+/g, ' ').toLowerCase() + ' · ' + (LiosDia.diasTxt(r.dias) || LiosDia.REP[r.repeticion] || 'una vez'), q))
     }
     const b = $('#recAvisos'); b.hidden = !LiosNube.pushPosible() || await LiosNube.avisosActivos().catch(() => false)
   }
@@ -255,7 +319,7 @@
     const ul = $('#hor-filas'), x = H.hor[horTipo]; ul.textContent = '';
     $('#hor-lab').setAttribute('aria-pressed', String(horTipo === 'laborable')); $('#hor-fin').setAttribute('aria-pressed', String(horTipo === 'finde'));
     HOR_FILAS.forEach(([c, ic, txt]) => {
-      const li = el('li', 'hor-fila'), ch = el('span', 'ch c-fin'), lb = el('label', 't', txt), inp = el('input', 'campo hora'), id = 'hor-' + c;
+      const li = el('li', 'hor-fila'), ch = el('span', 'ch c-hoy'), lb = el('label', 't', txt), inp = el('input', 'campo hora'), id = 'hor-' + c;
       ch.append(icono(ic)); lb.htmlFor = id; inp.id = id; inp.type = 'time'; inp.step = 300; inp.value = LiosDia.aTexto(x[c]);
       inp.required = c === 'despertar' || c === 'dormir';
       inp.onchange = async () => {
@@ -269,39 +333,49 @@
     if (gym) {
       const q = el('button', 'quita', 'quitar'); q.type = 'button'; q.setAttribute('aria-label', 'Quitar el aviso sal al gimnasio');
       q.onclick = async () => { try { await LiosNube.quitarRecordatorio(gym.id); aviso('aviso quitado'); carga() } catch (e) { aviso('sin red: no se ha quitado') } };
-      g.append(fila('div', 'c-ent', 'campana', 'aviso «sal al gimnasio»', hhmm(LiosDia.horas(new Date(gym.proxima_at))) + ' · ' + (LiosDia.diasTxt(gym.dias) || LiosDia.REP[gym.repeticion]), q))
+      g.append(fila('div', 'c-kai', 'campana', 'aviso «sal al gimnasio»', hhmm(LiosDia.horas(new Date(gym.proxima_at))) + ' · ' + (LiosDia.diasTxt(gym.dias) || LiosDia.REP[gym.repeticion]), q))
     }
   }
   $('#b-ajustes').onclick = () => { pintaHorario(); abre('#h-horario') };
   $('#hor-lab').onclick = () => { horTipo = 'laborable'; pintaHorario() }; $('#hor-fin').onclick = () => { horTipo = 'finde'; pintaHorario() };
 
   /* ── kingdom: la vista que sube el PC (lios.kingdom_vista), dicha en frases; solo lectura ── */
+  /* v3 (#2070): Loi en LED (biblioteca/marca/loi, copiado como loi.svg) preside el canal rojo con tres contadores en LED;
+     lo que te espera en una placa con borde rojo, lo que está en marcha con su piloto latiendo y el gasto en una regleta de 20 segmentos */
+  const tit3 = (txt, dato) => { const t = el('div', 'tit3'); t.append(el('i', 'pip'), el('span', 'mono', txt)); if (dato != null) t.append(typeof dato === 'string' ? el('span', 'mono d', dato) : dato); return t };
+  const ledEl = (cls, v, et) => LiosLed.pon(el('span', 'led ' + cls), v, null, et);
   async function kingdom() {
-    const c = $('#k-cuerpo'), k = LiosDia.kingdom(await LiosNube.vista().catch(() => null), new Date());
+    const c = $('#k-cuerpo'), v = await LiosNube.vista().catch(() => null), k = LiosDia.kingdom(v, new Date());
+    if (v) { H.kin = v; pintaHoy() }
     c.textContent = '';
-    if (!k) { $('#kinMeta').textContent = 'tu equipo'; const d = el('div', 'calma-d'), l = el('span', 'lunaza'); l.append(icono('luna')); d.append(l, el('p', 'dato', 'sin noticias'), el('p', null, 'El PC aún no ha subido nada o no hay cobertura.')); c.append(d); return }
-    $('#kinMeta').textContent = k.ante;
-    const es = el('p', 'k-estado'); es.append(el('span', 'pulso' + (k.calma ? ' calma' : '')), k.estado); c.append(es);
+    const loi = el('img', 'loi'); loi.src = 'loi.svg'; loi.alt = 'Loi'; loi.width = 120; loi.height = 140;
+    const cont = (n, txt, rojo) => { const d = el('div', 'cont' + (rojo ? ' rojo' : '')); d.append(el('span', 'mono', txt), ledEl('brilla', String(n).padStart(2, '0'), n + ' ' + txt)); return d };
+    const heroe = el('div', 'kin-hero'), cs = el('div', 'conts');
+    if (!k) { $('#kinMeta').textContent = 'tu equipo'; cs.append(el('p', 'dice', 'El PC está apagado o sin cobertura.'), el('p', 's', 'Cuando se encienda, verás aquí qué hace tu equipo. Mientras, pídeselo a Loi.')); heroe.append(loi, cs); c.append(heroe); return }
+    const km = $('#kinMeta'); km.textContent = ''; km.append(el('b', null, 'tu equipo'), k.ante.replace(/^tu equipo( · )?/, '').replace(' más esperando turno', ' en cola') || 'al día');
+    cs.append(cont(k.ahora.length, k.ahora.length === 1 ? 'en marcha' : 'en marcha', true), cont(k.esperan.length, k.esperan.length === 1 ? 'te espera' : 'te esperan'), cont(k.hechas, 'hechas hoy'));
+    heroe.append(loi, cs); c.append(heroe);
     if (k.esperan.length) {
-      const b = el('div', 'esperan'), h2 = el('h2'), ul = el('ul'); h2.append(icono('campana'), 'te ' + (k.esperan.length === 1 ? 'espera 1' : 'esperan ' + k.esperan.length));
+      const b = el('div', 'placa espera'), ul = el('ul');
+      b.append(tit3('te ' + (k.esperan.length === 1 ? 'espera' : 'esperan')));   // la cifra ya está en su contador LED (un dato, una vez)
       k.esperan.forEach(a => { const f = el('button', 'kfila'), tt = el('span', 'tt'); f.type = 'button'; tt.append(el('b', null, a.t), el('span', 's', a.s)); f.append(tt, icono('chev')); f.onclick = () => abreInfo(a.t, a.d || a.s, null); const li = el('li'); li.append(f); ul.append(li) });
-      b.append(h2, ul); c.append(b)
+      b.append(ul); c.append(b)
     }
-    if (k.calma) { const d = el('div', 'calma-d'), l = el('span', 'lunaza'); l.append(icono('luna')); d.append(l, el('p', 'dato', 'nadie trabajando'), el('p', null, k.calmaTxt)); c.append(d) }
+    if (k.calma) { const d = el('div', 'placa calma3'); d.append(tit3('ahora mismo'), el('p', 'dice', 'Nadie trabajando.'), el('p', 's', k.calmaTxt)); c.append(d) }
     else {
-      const ti = el('div', 'tit'); ti.append(el('h2', null, 'ahora mismo'));
-      if (k.hechas) { const b = el('button', null, k.hechas + (k.hechas === 1 ? ' terminada hoy' : ' terminadas hoy')); b.type = 'button'; b.append(icono('chev')); b.onclick = hechoHoy; ti.append(b) }
-      const ul = el('ul'); k.ahora.forEach(a => { const li = el('li', 'kfila'), av = el('span', 'av ' + ({ lapiz: 'c-des', pesa: 'c-ent', escudo: 'c-fin' }[a.ic] || 'c-hab')), tt = el('span', 'tt'); av.append(icono(['lapiz', 'pesa', 'escudo', 'reino', 'notas'].includes(a.ic) ? a.ic : 'lapiz')); tt.append(el('b', null, a.t), el('span', 's', a.s)); li.append(av, tt); ul.append(li) });
-      c.append(ti, ul)
+      const bt = k.hechas ? el('button', 'mono d enlace', k.hechas + (k.hechas === 1 ? ' terminada' : ' terminadas') + ' ›') : null; if (bt) { bt.type = 'button'; bt.onclick = hechoHoy }
+      const ul = el('ul', 'trabajos'); k.ahora.forEach(a => { const li = el('li', 'trab'); li.append(el('i', 'pip late'), el('b', null, a.t), el('span', 'mono s', a.s)); ul.append(li) });
+      c.append(tit3('ahora mismo', bt), ul)
     }
-    if (k.calma && k.hechas) { const b = el('button', 'plana-k', 'ver lo terminado hoy'); b.type = 'button'; b.onclick = hechoHoy; c.append(b) }
+    if (k.calma && k.hechas) { const b = el('button', 'tecla ancha', 'ver lo terminado hoy'); b.type = 'button'; b.onclick = hechoHoy; c.append(b) }
     if (k.gasto) {
-      const g = k.gasto, l = el('div', 'losa gasto'), ti = el('div', 'tit dentro'), ci = el('p', 'cifra'), pi = el('div', 'pista'), s = el('p', 's');
-      ti.append(el('h2', null, 'gasto'), el('span', null, g.pct)); ci.append(el('b', null, g.cifra), el('span', null, g.tope)); pi.append(el('i')); if (g.h != null) { pi.append(el('em')); pi.style.setProperty('--h', g.h.toFixed(1) + '%') }
-      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(ti, ci, pi, s); c.append(l);
-      requestAnimationFrame(() => pi.style.setProperty('--g', g.g.toFixed(1) + '%'))
+      const g = k.gasto, l = el('div', 'placa gasto'), ci = el('div', 'cifra'), pi = el('div', 'regla'), s = el('p', 's');
+      ci.append(ledEl('brilla', String(Math.round(parseFloat(g.cifra))), g.cifra), el('span', 'mono', '$ ' + g.tope.replace(/\s*\$$/, '')));
+      const on = Math.round(g.g / 5), hh = g.h == null ? -1 : Math.min(19, Math.floor(g.h / 5));
+      for (let i = 0; i < 20; i++) pi.append(el('i', (i < on ? 'on' : '') + (i === hh ? ' hoy' : '')));
+      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(tit3('gasto', g.pct), ci, pi, s); c.append(l)
     }
-    if (k.visto) c.append(el('p', 'k-visto', k.visto));
+    if (k.visto) c.append(el('p', 'mono k-visto', k.visto));
     function hechoHoy() { const ul = el('ul', 'hecho-l'); k.hecho.forEach(x => { const li = el('li', 'rfila'), tic = el('span', 'tic'); tic.append(icono('ok')); li.append(tic, el('span', 't', x.t), el('span', 'd', x.h)); ul.append(li) }); abreInfo('hecho hoy', k.hecho.length ? '' : 'Sin detalle: el PC aún no sube la lista.', ul) }
   }
 

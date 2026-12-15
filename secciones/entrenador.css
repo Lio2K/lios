@@ -499,3 +499,14 @@
 /* la regla vieja `.lista .cuerpo` de lios.css (márgenes y alto de otra pantalla) no entra en las miniaturas de Kai */
 [data-seccion=entrenador] .foto .cuerpo,[data-seccion=entrenador] .lista .cuerpo{margin:0;padding:0;z-index:auto;min-height:0;max-height:none;transform:none;background:none;box-shadow:none;border-radius:0}
 [data-seccion=entrenador] .foto.red.t-cuerpo .cuerpo{height:46px;width:23px}
+/* filas de canal del secuenciador (#2070): hábitos, agenda y sueño en su color, alineadas con los 7 pasos */
+[data-seccion=entrenador] .secu-c{display:flex;flex-direction:column;gap:6px;width:100%;padding:2px 0;text-align:left;--k:var(--c)}
+[data-seccion=entrenador] .secu-c .mono{display:flex;align-items:center;gap:6px;font-size:10.5px;padding:0 2px}
+[data-seccion=entrenador] .secu-c .mono::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 5px color-mix(in srgb,var(--c) 60%,transparent)}
+[data-seccion=entrenador] .secu-c .pads{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+[data-seccion=entrenador] .secu-c .pad{position:relative;height:18px;border-radius:6px;background:#151515;box-shadow:inset 0 1px 0 #222,0 2px 0 #040404}
+[data-seccion=entrenador] .secu-c .pad.prog{background:#101010;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+[data-seccion=entrenador] .secu-c .pad.on{background:var(--c);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c) 40%,#fff),0 0 10px color-mix(in srgb,var(--c) 40%,transparent)}
+[data-seccion=entrenador] .secu-c .pad.on.m{background:color-mix(in srgb,var(--c) 50%,#151515);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c) 40%,#fff)}
+[data-seccion=entrenador] .secu-c .pad.hoy::after{content:"";position:absolute;inset:-3px;border-radius:8px;box-shadow:0 0 0 1.5px var(--blanco)}
+[data-seccion=entrenador] .secu-c:active .pads{transform:translateY(1px)}

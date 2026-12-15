@@ -504,6 +504,23 @@ LiosSecciones.registra({
     /* «mi semana» (#2047) como secuenciador (#2069): 7 pasos lunes a domingo; cada paso es un pad con la letra de su rutina en LED,
        correr o descanso, y un piloto que se enciende si ese día entrenaste. Tocar un pad abre la hoja con sus rutinas, correr y descanso.
        Se guarda al momento (copia local + cola: sin red espera y sube sola) y HOY se repinta. «deshacer» vuelve atrás el último cambio. */
+    /* filas de canal del secuenciador (#2070, fase 2 del diseño v3): un pad por día. Hábitos (verde): lleno = todos, medio = alguno;
+       agenda (amarillo): lo que cae ese día (recordatorios y apuntes con hora, por window.LiosApp de app.js); sueño (cian): lleno ≥ 7 h, medio menos.
+       Solo lectura: tocar una fila abre su pestaña. Los días que no han llegado van en contorno si hay algo programado. */
+    function canales(caja, lunes, hoy) {
+      var A = W.LiosApp; if (!A) return;
+      var hb = {}; try { hb = JSON.parse(localStorage.getItem('lios-habitos')) || {} } catch (e) {}
+      var lh = Array.isArray(hb.lista) ? hb.lista.map(function (x) { return x.id }) : [], su = A.sueno();
+      var fila = function (cls, nom, ir, f) {
+        var b = boton('secu-c ' + cls, null, function () { A.ve(ir) }, null), pads = h('span', 'pads'), et = [];
+        for (var i = 0; i < 7; i++) { var d = new Date(lunes); d.setDate(lunes.getDate() + i); var k = E.hoyISO(d), r = f(d, k, k > hoy); pads.appendChild(h('i', 'pad' + (r.c ? ' ' + r.c : '') + (k === hoy ? ' hoy' : ''))); et.push(DC[(i + 1) % 7] + ' ' + r.t) }
+        b.setAttribute('aria-label', nom + ': ' + et.join(', ') + '. Abrir ' + nom);
+        b.appendChild(h('span', 'mono', nom)); b.appendChild(pads); caja.appendChild(b);
+      };
+      if (lh.length) fila('c-hab', 'hábitos', 'habitos', function (d, k, fut) { var n = fut ? 0 : ((hb.hechos || {})[k] || []).filter(function (x) { return lh.indexOf(x) >= 0 }).length; return { c: n >= lh.length ? 'on' : n ? 'on m' : '', t: fut ? 'aún no' : n + ' de ' + lh.length } });
+      fila('c-age', 'agenda', 'agenda', function (d, k, fut) { var n = A.dia(d).filter(function (x) { return x.k === 'rec' || x.k === 'cal' }).length; return { c: n ? (fut || k === hoy ? 'prog' : 'on') : '', t: n ? n + (n === 1 ? ' cosa' : ' cosas') : 'nada' } });
+      fila('c-sal', 'sueño', 'salud', function (d, k, fut) { var x = su[k]; return { c: x == null || fut ? '' : x >= 7 ? 'on' : 'on m', t: x == null || fut ? 'sin dato' : String(x).replace('.', ',') + ' h' } });
+    }
     function miSemana(ahora, hoy, hechos, dp) {
       var sem = E.semana(datos.rutinas), sin = typeof navigator !== 'undefined' && navigator.onLine === false;
       var lunes = new Date(ahora); lunes.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
@@ -525,6 +542,7 @@ LiosSecciones.registra({
         fila.appendChild(b);
       });
       caja.appendChild(fila);
+      canales(caja, lunes, hoy);   // #2070: hábitos, agenda y sueño, una fila por canal en su color
       var ley = h('div', 'secu-ley');
       usadas.sort(function (a, b) { return letraDe(a).localeCompare(letraDe(b)) }).forEach(function (r) { ley.appendChild(h('span', null, null, [chipLetra(r), h('span', 't', minus(r.nombre))])) });
       if (sem.some(function (x) { return x.tipo === 'correr' })) ley.appendChild(h('span', null, null, [ico('correr', 'ley-i'), h('span', 't', 'correr')]));

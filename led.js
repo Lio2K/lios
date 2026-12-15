@@ -40,7 +40,12 @@ var LiosLed = (function () {
   /* matriz de puntos 5×7 (fuente del kit Lio2K): solo las letras que se usan */
   var F = { K: '10001 10010 10100 11000 10100 10010 10001', A: '01110 10001 10001 11111 10001 10001 10001', I: '01110 00100 00100 00100 00100 00100 01110',
     L: '10000 10000 10000 10000 10000 10000 11111', i: '00100 00000 01100 00100 00100 00100 01110', O: '01110 10001 10001 10001 10001 10001 01110',
-    S: '01111 10000 10000 01110 00001 00001 11110', ' ': '000 000 000 000 000 000 000' };
+    S: '01111 10000 10000 01110 00001 00001 11110', ' ': '000 000 000 000 000 000 000',
+    /* fase 2 (#2070): títulos HOY, HÁBITOS, AGENDA, SALUD, KINGDOM y AJUSTES */
+    B: '11110 10001 10001 11110 10001 10001 11110', D: '11110 10001 10001 10001 10001 10001 11110', E: '11111 10000 10000 11110 10000 10000 11111',
+    G: '01110 10001 10000 10111 10001 10001 01111', H: '10001 10001 10001 11111 10001 10001 10001', M: '10001 11011 10101 10101 10001 10001 10001',
+    N: '10001 10001 11001 10101 10011 10001 10001', T: '11111 00100 00100 00100 00100 00100 00100', U: '10001 10001 10001 10001 10001 10001 01110',
+    Y: '10001 10001 01010 00100 00100 00100 00100', J: '00111 00010 00010 00010 00010 10010 01100', R: '11110 10001 10001 11110 10100 10010 10001', V: '10001 10001 10001 10001 10001 01010 00100' };
   function matriz(texto, p) {
     p = p || 4; var x = 0, s = '', ch = String(texto).split('');
     ch.forEach(function (c, i) {
@@ -53,6 +58,12 @@ var LiosLed = (function () {
     });
     return '<svg class="dm" viewBox="0 0 ' + (x * p) + ' ' + (7 * p) + '" aria-hidden="true">' + s + '</svg>';
   }
-  return { seg: seg, pon: pon, matriz: matriz, celdas: celdas };
+  /* pinta un título o el logo en matriz dentro de `el` y deja el texto legible (fase 2, #2070) */
+  function matrizEn(el, t, etiqueta) {
+    if (!el) return el; if (el.getAttribute('data-mv') === t) return el;
+    el.innerHTML = matriz(t, el.classList && el.classList.contains('logo3') ? 2.6 : 6); el.setAttribute('data-mv', t);
+    if (etiqueta) el.setAttribute('aria-label', etiqueta); return el;
+  }
+  return { seg: seg, pon: pon, matriz: matriz, matrizEn: matrizEn, celdas: celdas };
 })();
 if (typeof module !== 'undefined') module.exports = LiosLed;
