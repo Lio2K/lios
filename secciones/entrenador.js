@@ -383,6 +383,21 @@ LiosSecciones.registra({
     var cara = function (c) { var i = h('img', 'k-cara'); i.setAttribute('src', 'kai/cara-' + c + '-96.webp'); i.setAttribute('srcset', 'kai/cara-' + c + '-96.webp 1x, kai/cara-' + c + '-256.webp 3x'); i.setAttribute('width', '40'); i.setAttribute('height', '40'); i.setAttribute('alt', c === 'guino' ? 'Kai te guiña un ojo' : 'Kai'); return i };
     var caraDe = function (e) { var L = W.LiosDia; return L && L.caraDeKai ? L.caraDeKai(e) : (e.mejorQuePrevia ? 'guino' : 'sonrisa') };
     var arriba = function () { if (K && K.arriba) K.arriba() };
+    /* ---------- piezas del diseño v3 (#2069): LED de 7 segmentos (led.js), títulos en matriz, teclas y la letra de cada rutina ---------- */
+    var LED = W.LiosLed || (typeof LiosLed !== 'undefined' ? LiosLed : null);
+    function ponLed(s, t, den, et) { if (LED) LED.pon(s, t, den, et); else { s.textContent = String(t) + (den ? '/' + den : ''); if (et) s.setAttribute('aria-label', et) } return s }   // sin led.js (pruebas con node): el texto tal cual
+    var led = function (cls, t, den, et) { return ponLed(h('span', 'led' + (cls ? ' ' + cls : '')), t, den, et) };
+    var sr = function (t) { return h('span', 'sr', t) };
+    var matrizT = function (t, cls) { var s = h('span', cls || 'k-mtx'); s.setAttribute('role', 'heading'); s.setAttribute('aria-level', '1'); s.setAttribute('aria-label', t); if (LED) s.innerHTML = LED.matriz(t.toUpperCase(), 6); else s.textContent = t; return s };
+    var logo = function () { var s = h('span', 'k-logo'); s.setAttribute('aria-hidden', 'true'); if (LED) s.innerHTML = LED.matriz('LiOS', 2.6); return s };
+    var tecla = function (cls, txt, f, et) { return boton('tecla' + (cls ? ' ' + cls : ''), txt, f, et) };
+    var teclaIco = function (cls, n, txt, f, et) { return conIco('tecla' + (cls ? ' ' + cls : ''), n, txt, f, et) };
+    /* cada rutina de pesas lleva una letra (A, B, C… por orden de creación), la misma en el secuenciador, su hoja y «tus rutinas» */
+    var pesas = function () { return datos.rutinas.filter(function (r) { return r.activa !== false && !E.esCorrer(r) }).sort(function (a, b) { return String(a.creado || a.nombre).localeCompare(String(b.creado || b.nombre)) }) };
+    var letraDe = function (r) { var i = pesas().map(function (x) { return x.id }).indexOf(r && r.id); return i < 0 ? '-' : i < 6 ? 'ABCDEF'[i] : String(i + 1).slice(-1) };
+    var chipLetra = function (r, cls) { var c = led('letra' + (cls ? ' ' + cls : ''), letraDe(r), null, 'rutina ' + letraDe(r)); return c };
+    /* miniatura del ejercicio: el dibujo de línea en el color de Kai (filtro CSS, vale también para las fotos firmadas de otro origen) */
+    var mini = function (e) { return foto(e, 'red') };
 
     /* ---------- cuerpo propio en SVG (de la maqueta): media figura reflejada, frente (f) y espalda (b), niveles 0-3 por zona ---------- */
     var MEDIA = 'M100 46H108V54C110 60 116 64 124 66C140 66 152 72 156 86C160 100 161 114 161 128C162 142 166 152 169 164C173 180 176 194 177 208C180 216 182 228 179 238C176 245 168 243 167 234C167 224 166 216 165 210C161 194 155 178 151 162C148 148 145 134 143 120L141 114C140 132 136 152 132 170C130 182 132 194 136 206C140 228 139 252 135 276C133 288 133 296 134 304C137 322 136 342 129 364C127 374 127 382 129 388C133 394 130 398 122 398H109C107 392 109 382 110 374C107 354 105 332 107 308C107 300 106 292 105 284C103 260 101 238 100 218Z';
@@ -416,6 +431,9 @@ LiosSecciones.registra({
       var im = E.imagenDe(e, indice, fotos, Date.now()); if (!im || im.tipo !== 'foto') firmar.push(e);
       if (grande && verDibujo && im && im.tipo === 'foto') im = E.imagenDe({ nombre: e.nombre, grupo_muscular: e.grupo_muscular }, indice, {}, 0);
       var f = h('span', 'foto ' + (cls || '') + ' t-' + (im ? im.tipo : 'nada') + (im && im.src.length === 2 ? ' dos' : '') + (im && im.tipo === 'foto' && indice && indice._estilo === 'linea' ? ' t-linea' : ''));   // #2052: con el catálogo de dibujos de línea (indice.json «_estilo»), fondo integrado y sin bandas
+      /* #2069: sin dibujo propio, el cuerpo v3 con su zona encendida (no el muñeco gris de grupo-*.svg, que era del estilo viejo) */
+      var zg = im && im.tipo === 'grupo' ? E.musculo(e.grupo_muscular) : null;
+      if (zg) { var nz = {}; nz[zg] = 3; f.className += ' t-cuerpo'; f.innerHTML = cuerpoSvg(E.DETRAS[zg] ? 'b' : 'f', nz); return f }
       if (im) im.src.forEach(function (u, k) { var i = h('img', 'ent-foto ent-foto-' + im.tipo); i.setAttribute('src', u); i.setAttribute('alt', k ? '' : (e.nombre || 'Ejercicio')); i.setAttribute('decoding', 'async'); if (!grande) i.setAttribute('loading', 'lazy'); f.appendChild(i) });
       return f;
     }
@@ -435,9 +453,9 @@ LiosSecciones.registra({
     /* ---------- pintar ---------- */
     function dibuja() {
       var ec = R.querySelector ? R.querySelector('.e-cuerpo') : null, sy = ec ? ec.scrollTop : 0;
-      R.innerHTML = ''; firmar = []; tReloj = tResto = null; kcPuesto = false; previos = abiertos; abiertos = {}; celdas = {}; pilDisco = null;
+      R.innerHTML = ''; firmar = []; tReloj = tResto = null; refrescaHoja = null; kcPuesto = false; previos = abiertos; abiertos = {}; celdas = {}; pilDisco = null;
       semFuera.forEach(function (n) { if (n.parentNode && n.parentNode !== R) n.parentNode.removeChild(n) }); semFuera = [];   // hoja y aviso de «mi semana» viven en <body>
-      var defs = h('span', 'k-defs'); defs.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><pattern id="k-poco" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#3B3B43"/><rect width="2.4" height="10" fill="#FB923C"/></pattern></defs></svg>'; R.appendChild(defs);
+      var defs = h('span', 'k-defs'); defs.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><pattern id="k-poco" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#242424"/><rect width="2.4" height="10" fill="#FF7A1A"/></pattern><pattern id="k-bien" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#242424"/><rect width="5" height="8" fill="#FF7A1A"/></pattern></defs></svg>'; R.appendChild(defs);
       var guarda = h('div', 'k-guarda'); guarda.hidden = true;
       if (pk) dibujaPicker(); else if (ed) dibujaEditor(); else { cabecera(); ({ hoy: vHoy, progreso: vProgreso, catalogo: vCatalogo })[vista]() }
       if (kc && !kcPuesto) { guarda.appendChild(kc); R.appendChild(guarda) }
@@ -451,86 +469,98 @@ LiosSecciones.registra({
       var r0 = rutinaHoy(), ante = plan ? (plan.rutina_id ? 'día de ' + minus(plan.nombre) : 'entreno libre') : r0 ? 'día de ' + minus(r0.nombre) : E.esDescanso(datos.rutinas, new Date()) ? 'día de descanso' : 'tu entrenador';
       var seg = h('div', 'seg'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Vista de Kai');
       [['hoy', 'hoy'], ['progreso', 'progreso'], ['catalogo', 'ejercicios']].forEach(function (v) { var b = boton('', v[1], function () { vista = v[0]; dibuja(); arriba() }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', vista === v[0] ? 'true' : 'false'); seg.appendChild(b) });
-      R.appendChild(h('header', 'k-cab', null, [h('div', 'k-t', null, [h('p', 'ante', ante), h('h1', null, 'kai')]), seg]));
+      R.appendChild(h('div', 'k-top', null, [logo(), h('span', 'k-canal', null, [h('i', 'pip'), h('span', 'mono', 'ch2 · kai')])]));   // cabecera de canal, como en la maqueta v3
+      R.appendChild(h('header', 'k-cab', null, [h('div', 'k-t', null, [matrizT('kai'), h('p', 'mono ante', ante)]), seg]));
       if (pendientes || aviso) R.appendChild(h('p', 'k-red', aviso || (pendientes + (pendientes === 1 ? ' cambio sin subir' : ' cambios sin subir') + ' · se suben solos con red')));
     }
     var tit = function (t, s) { return h('div', 'tit', null, [h('h2', null, t), s != null ? h('span', null, s) : null]) };
 
     /* hoy: plan del mes, entreno de hoy, consejo, semana y tus rutinas */
+    /* hoy (#2069, diseño v3): Kai habla con su aro de series, la sesión de hoy con su tecla, «esta semana» como secuenciador, el plan del mes y tus rutinas */
     function vHoy() {
-      var ahora = new Date(), hoy = E.hoyISO(ahora), dp = E.diasPlan(datos.rutinas), mes = hoy.slice(0, 7), s = ent.estado();
+      var ahora = new Date(), hoy = E.hoyISO(ahora), dp = E.diasPlan(datos.rutinas), s = ent.estado();
       var hechos = {}; datos.sesiones.forEach(function (x) { if (x && x.fecha) hechos[x.fecha] = 1 }); if (s) hechos[s.fecha] = 1;
+      R.appendChild(tarjetaHoy(ahora, hoy));
+      miSemana(ahora, hoy, hechos, dp);   // #2047: una sola tira de 7 días; #2069: secuenciador de pasos
       if (dp.length) {
         var dset = {}; dp.forEach(function (x) { dset[x.dia] = 1 });
         var ult = new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0).getDate(), pts = h('div', 'puntos'), M = 0, n = 0;
         for (var k = 1; k <= ult; k++) { var f = new Date(ahora.getFullYear(), ahora.getMonth(), k), i = E.hoyISO(f); if (hechos[i]) n++; if (!dset[f.getDay()]) continue; M++; pts.appendChild(h('i', hechos[i] ? 'si' : i === hoy ? 'hoy' : '')) }
         pts.setAttribute('role', 'img'); pts.setAttribute('aria-label', n + ' de ' + M + ' entrenos este mes');
-        var nom = []; dp.forEach(function (x) { var t = minus(x.rutina.nombre); if (nom.indexOf(t) < 0) nom.push(t) });
-        R.appendChild(h('div', 'plan', null, [tit('tu plan', MESES[ahora.getMonth()]), pts, h('p', 's', null, [h('b', null, String(n)), h('span', null, ' de ' + M + ' entrenos · ' + dp.length + ' días por semana')])]));
+        R.appendChild(h('section', 'plan', null, [tit('tu plan', MESES[ahora.getMonth()]), h('div', 'plan-f', null, [led('plan-n', String(n), String(M), n + ' de ' + M + ' entrenos'), pts]), h('p', 's', dp.length + ' días por semana · un punto por día de entreno')]));
       }
-      R.appendChild(tarjetaHoy(ahora, hoy));
-      if (kc) { R.appendChild(h('div', 'k-consejo', null, [kc])); kcPuesto = true }
-      miSemana(ahora, hoy, hechos, dp);   // #2047: una sola tira de 7 días (antes «esta semana» + «mi semana»)
       R.appendChild(tit('tus rutinas', null));
       var l = h('ul', 'lista k-ruts');
-      datos.rutinas.filter(function (x) { return x.activa !== false && !E.esCorrer(x) }).forEach(function (x) {
-        var ds = (x.dias || []).slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7) }).map(function (q) { return DC[q] }).join(' · ');
+      pesas().forEach(function (x) {
+        var ds = (x.dias || []).slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7) }).map(function (q) { return DC[q] }).join(' · '), n = itemsDe(x.id).length;
         var b = boton('fila', null, function () { abreEditor(x) }, 'Editar ' + x.nombre);
-        b.appendChild(h('span', 'eje-t', null, [h('span', 't', x.nombre), h('span', 's', (ds || 'sin día') + ' · ' + itemsDe(x.id).length + ' ejercicios')])); b.appendChild(ico('lapiz', 'tenue'));
+        b.appendChild(chipLetra(x)); b.appendChild(h('span', 'eje-t', null, [h('span', 't', x.nombre), h('span', 's', (ds || 'sin día') + ' · ' + n + (n === 1 ? ' ejercicio' : ' ejercicios'))])); b.appendChild(ico('lapiz', 'tenue'));
         l.appendChild(h('li', null, null, [b]));
       });
-      if (!datos.rutinas.some(function (x) { return x.activa !== false && !E.esCorrer(x) })) l.appendChild(h('li', 'vacio', 'Aún no tienes rutinas: crea una o entrena libre.'));
+      if (!pesas().length) l.appendChild(h('li', 'vacio', 'Aún no tienes rutinas: crea una o entrena libre.'));
       R.appendChild(l);
-      R.appendChild(h('div', 'k-dos', null, [conIco('plana', 'mas', 'nueva rutina', function () { abreEditor(null) }), conIco('plana', 'play', 'entreno libre', libre)]));
+      R.appendChild(h('div', 'k-dos', null, [teclaIco(pesas().length ? '' : 'prin', 'mas', 'nueva rutina', function () { abreEditor(null) }), teclaIco('', 'play', 'entreno libre', libre)]));
     }
-    /* «mi semana» (#2047): 7 días en fila; tocar uno abre la hoja con sus rutinas, correr y descanso. Se guarda al momento
-       (copia local + cola: sin red espera y sube sola) y HOY se repinta. «deshacer» vuelve atrás el último cambio. */
+    /* «mi semana» (#2047) como secuenciador (#2069): 7 pasos lunes a domingo; cada paso es un pad con la letra de su rutina en LED,
+       correr o descanso, y un piloto que se enciende si ese día entrenaste. Tocar un pad abre la hoja con sus rutinas, correr y descanso.
+       Se guarda al momento (copia local + cola: sin red espera y sube sola) y HOY se repinta. «deshacer» vuelve atrás el último cambio. */
     function miSemana(ahora, hoy, hechos, dp) {
       var sem = E.semana(datos.rutinas), sin = typeof navigator !== 'undefined' && navigator.onLine === false;
       var lunes = new Date(ahora); lunes.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
       var hechas = dp.filter(function (x) { var f = new Date(lunes); f.setDate(lunes.getDate() + ((x.dia + 6) % 7)); return hechos[E.hoyISO(f)] }).length;
-      R.appendChild(tit('esta semana', dp.length ? hechas + ' de ' + dp.length : null));
-      var fila = h('div', 'msem');
+      var caja = h('section', 'secu'), usadas = [];
+      caja.appendChild(tit('esta semana', dp.length ? hechas + ' de ' + dp.length : null));
+      var fila = h('div', 'msem'); fila.setAttribute('role', 'group'); fila.setAttribute('aria-label', 'Qué toca cada día');
       sem.forEach(function (x) {
         var f = new Date(lunes); f.setDate(lunes.getDate() + ((x.dia + 6) % 7)); var i = E.hoyISO(f), ya = !!hechos[i], esHoy = i === hoy, antes = i < hoy;
         var corto = x.tipo === 'rutina' ? minus(x.rutina.nombre).split(/[\s,]+/)[0] : x.tipo === 'correr' ? 'correr' : x.tipo === 'turno' ? 'turno' : 'descanso';
         var nuevo = semRecien && semRecien.dia === x.dia && Date.now() - semRecien.t < 500;
         var b = boton('md md-' + x.tipo + (esHoy ? ' hoy' : '') + (ya ? ' ya' : '') + (antes ? ' antes' : '') + (nuevo ? ' recien' : ''), null, function () { semH = { dia: x.dia }; dibuja() },
           DIAS[x.dia] + ': ' + (x.tipo === 'rutina' ? minus(x.rutina.nombre) : x.tipo === 'turno' ? 'por turnos' : x.tipo) + (ya ? ', hecho' : esHoy ? ', hoy' : '') + '. Cambiar');
-        var ic = ico(x.tipo === 'correr' ? 'correr' : x.tipo === 'descanso' ? 'luna' : 'pesa', 'md-i'); if (ya) ic.appendChild(h('span', 'md-hecho', null, [ico('ok')]));
-        b.appendChild(h('span', 'md-d', DC[x.dia])); b.appendChild(ic); b.appendChild(h('span', 'md-n', corto));
+        if (x.tipo === 'rutina' && usadas.indexOf(x.rutina) < 0) usadas.push(x.rutina);
+        b.appendChild(h('span', 'md-d', DC[x.dia]));
+        b.appendChild(x.tipo === 'rutina' ? led('md-i md-l', letraDe(x.rutina)) : ico(x.tipo === 'correr' ? 'correr' : x.tipo === 'descanso' ? 'luna' : 'pesa', 'md-i'));
+        b.appendChild(h('span', 'md-n sr', corto)); b.appendChild(h('i', 'md-p'));   // el nombre lo lleva la leyenda (en un pad de 40 px no cabe sin cortarse)
         if (nuevo) estilo(b, 'animation-delay', -(Date.now() - semRecien.t) + 'ms');   // un repintado (al subir) no repite el salto
         fila.appendChild(b);
       });
-      R.appendChild(fila);
+      caja.appendChild(fila);
+      var ley = h('div', 'secu-ley');
+      usadas.sort(function (a, b) { return letraDe(a).localeCompare(letraDe(b)) }).forEach(function (r) { ley.appendChild(h('span', null, null, [chipLetra(r), h('span', 't', minus(r.nombre))])) });
+      if (sem.some(function (x) { return x.tipo === 'correr' })) ley.appendChild(h('span', null, null, [ico('correr', 'ley-i'), h('span', 't', 'correr')]));
+      if (sem.some(function (x) { return x.tipo === 'turno' })) ley.appendChild(h('span', null, null, [ico('pesa', 'ley-i tenue'), h('span', 't', 'por turnos')]));
+      if (sem.some(function (x) { return x.tipo === 'descanso' })) ley.appendChild(h('span', null, null, [ico('luna', 'ley-i tenue'), h('span', 't', 'descanso')]));
+      ley.appendChild(h('span', 'ley-ya', null, [h('i', 'md-p'), h('span', 't', 'hecho')]));
+      caja.appendChild(ley);
+      R.appendChild(caja);
       if (pendientes && (sin || aviso)) R.appendChild(h('p', 'msem-red', sin ? 'sin red · se sube sola al volver' : 'sin subir · inicia sesión en hoy'));
       if (semUndo) avisoDeshacer();
       if (semH) hojaSemana(sem.filter(function (x) { return x.dia === semH.dia })[0]);
     }
     /* «deshacer» flotante sobre la barra, 5 s con su cuenta atrás (en <body>, como la hoja) */
     function avisoDeshacer() {
-      var u = semUndo, pasado = Date.now() - u.t, av = h('div', 'msem-aviso', null, [h('span', 'ma-t', null, [h('b', null, DIAS[u.dia]), h('span', null, ' → ' + u.txt)]), conIco('deshaz', 'vuelta', 'deshacer', deshazSemana, 'Deshacer el último cambio'), h('i', 'ma-barra')]);
+      var u = semUndo, pasado = Date.now() - u.t, av = h('div', 'msem-aviso', null, [h('span', 'ma-t', null, [h('b', null, DIAS[u.dia]), h('span', null, ' → ' + u.txt)]), conIco('deshaz tecla', 'vuelta', 'deshacer', deshazSemana, 'Deshacer el último cambio'), h('i', 'ma-barra')]);
       av.setAttribute('data-seccion', 'entrenador'); av.setAttribute('role', 'status'); estilo(av, '--ma-pasado', -pasado + 'ms');
       semFuera.push(av); (d.body || R).appendChild(av);
     }
     function hojaSemana(x) {
       /* en <body>: la página de Kai se desliza (transform) y un `fixed` dentro no llegaría a la pantalla; data-seccion para que sus estilos apliquen */
       var ov = h('div', 'msem-capa'); semFuera.push(ov); ov.setAttribute('data-seccion', 'entrenador'); ov.appendChild(boton('velo', null, function () { semH = null; dibuja() }, 'Cerrar'));
-      var hj = h('div', 'hoja', null, [h('span', 'tirador'), h('h3', 'h-tit', DIAS[x.dia])]);
+      var hj = h('div', 'hoja', null, [h('span', 'tirador'), h('p', 'mono ante', 'mi semana · paso ' + ((x.dia + 6) % 7 + 1) + ' de 7'), h('h3', 'h-tit', DIAS[x.dia])]);
       hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Qué toca el ' + DIAS[x.dia]);
       var l = h('ul', 'lista msem-ops');
-      var op = function (destino, icono, cls, t, s, on) {
+      var op = function (destino, chip, cls, t, s, on) {
         var b = boton('fila' + (on ? ' on' : ''), null, function () { eligeDia(x.dia, destino) }, t + (on ? ', elegido' : ''));
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.appendChild(h('span', 'md-c ' + cls, null, [ico(icono)])); b.appendChild(h('span', 'eje-t', null, [h('span', 't', t), s ? h('span', 's', s) : null]));
-        if (on) b.appendChild(ico('ok', 'md-ok')); l.appendChild(h('li', null, null, [b]));
+        b.appendChild(h('span', 'md-c ' + cls, null, [chip])); b.appendChild(h('span', 'eje-t', null, [h('span', 't', t), s ? h('span', 's', s) : null]));
+        b.appendChild(h('i', 'piloto')); l.appendChild(h('li', null, null, [b]));
       };
-      datos.rutinas.filter(function (r) { return r.activa !== false && !E.esCorrer(r) }).sort(function (a, b) { return String(a.creado || a.nombre).localeCompare(String(b.creado || b.nombre)) }).forEach(function (r) {
+      pesas().forEach(function (r) {
         var ids = itemsDe(r.id).map(function (q) { return q.ejercicio_id }), zs = nombresZonas(E.zonas(ids, datos.ejercicios));
-        op(r.id, 'pesa', 'md-rutina', minus(r.nombre), zs || (ids.length ? ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios') : 'sin ejercicios'), x.tipo === 'rutina' && x.rutina.id === r.id);
+        op(r.id, chipLetra(r), 'md-rutina', minus(r.nombre), zs || (ids.length ? ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios') : 'sin ejercicios'), x.tipo === 'rutina' && x.rutina.id === r.id);
       });
-      op('correr', 'correr', 'md-correr', 'correr', null, x.tipo === 'correr');
-      op('descanso', 'luna', 'md-descanso', 'descanso', null, x.tipo === 'descanso');
+      op('correr', ico('correr'), 'md-correr', 'correr', 'sin pesas: sale de la rotación', x.tipo === 'correr');
+      op('descanso', ico('luna'), 'md-descanso', 'descanso', 'recuperar', x.tipo === 'descanso');
       hj.appendChild(l); ov.appendChild(hj); (d.body || R).appendChild(ov);
       if (ov.addEventListener) ov.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { semH = null; dibuja() } });
       hj.setAttribute('tabindex', '-1'); if (hj.focus) hj.focus({ preventScroll: true });   // el foco entra en la hoja (sin marco sobre una fila)
@@ -550,42 +580,59 @@ LiosSecciones.registra({
       return cambiaSemana(c, dia, { antes: c.antes, dia: dia, txt: destino === 'correr' || destino === 'descanso' ? destino : minus((datos.rutinas.filter(function (r) { return r.id === destino })[0] || {}).nombre) });
     }
     function deshazSemana() { var u = semUndo; if (!u) return Promise.resolve(); return cambiaSemana(E.deshazSemana(u.antes), u.dia, null) }
+    /* tarjeta de hoy: Kai habla (cara con aro de 24 trazos = series hechas), sus datos en mono, la sesión con dibujos y pilotos de serie y la tecla principal */
     function tarjetaHoy(ahora, hoy) {
       var c = h('article', 'hoycard'), s = ent.estado(), r0 = rutinaHoy(), its = r0 ? itemsDe(r0.id) : [], dia = DIAS[ahora.getDay()];
+      var heroe = function (txt, datosTxt, p, cr) {
+        var av = h('span', 'kai-av', null, [cara(cr || 'sonrisa')]); estilo(av, '--p', Math.round(Math.min(1, p || 0) * 100) + '%');
+        c.appendChild(h('div', 'k-hero', null, [av, h('div', 'k-dice', null, [h('p', 'dice', txt), datosTxt ? h('p', 'mono', datosTxt) : null])]));
+        if (kc) { c.appendChild(h('div', 'k-consejo', null, [kc])); kcPuesto = true }   // el consejo del día (index.html, lo pinta app.js), si lo hay
+      };
+      var pie = function (b) { c.appendChild(h('div', 'hc-pie', null, [b])) };
       if (plan) {
-        var z = E.zonas(plan.items.map(function (q) { return q.ejercicio_id }), datos.ejercicios), hs = s ? s.orden : 0;
-        c.appendChild(cuerpo('hc-cuerpo', lado(z), z));
-        c.appendChild(h('span', 'etq', 'en marcha')); c.appendChild(h('h3', null, minus(plan.nombre))); c.appendChild(h('p', 's', hs + (hs === 1 ? ' serie hecha' : ' series hechas') + (Object.keys(z).length ? ' · ' + nombresZonas(z) : '')));
-        c.appendChild(mosaico(plan.items.map(function (q) { return q.ejercicio_id })));
-        c.appendChild(conIco('lima ancha', 'play', 'seguir · ' + E.mm((Date.now() - (plan.t0 || Date.now())) / 1000), function () { sesion = true; dibuja() }, 'Seguir el entreno'));
+        var z = E.zonas(plan.items.map(function (q) { return q.ejercicio_id }), datos.ejercicios), hs = s ? s.orden : 0, tot = 0;
+        plan.items.forEach(function (q) { tot += Math.max(q.series_obj || 3, hechasDe(q.ejercicio_id).length) });
+        heroe('Vas por la serie ' + Math.min(tot, hs + 1) + ' de ' + tot + '. Sigue donde lo dejaste.', hs + (hs === 1 ? ' serie hecha' : ' series hechas') + (Object.keys(z).length ? ' · ' + nombresZonas(z) : ''), tot ? hs / tot : 0);
+        c.appendChild(h('div', 'hc-cab', null, [h('i', 'pip late'), h('span', 'etq', 'en marcha'), h('h3', null, minus(plan.nombre))]));
+        c.appendChild(listaSesion(plan.items));
+        pie(teclaIco('prin ancha', 'play', 'seguir · ' + E.mm((Date.now() - (plan.t0 || Date.now())) / 1000), function () { sesion = true; dibuja() }, 'Seguir el entreno'));
         return c;
       }
       if (r0 && E.esCorrer(r0)) {   // #2047: día de correr (sin pesas)
-        c.classList ? c.classList.add('corre') : (c.className += ' corre');
-        c.appendChild(ico('correr', 'hc-corre')); c.appendChild(h('span', 'etq', 'hoy · ' + dia)); c.appendChild(h('h3', null, 'correr'));
-        c.appendChild(h('p', 's', 'Hoy toca correr.')); c.appendChild(conIco('plana ancha', 'play', 'entreno libre', libre));
+        c.className += ' corre';
+        heroe('Hoy toca correr. Las pesas descansan.', 'hoy · ' + dia, 0);
+        c.appendChild(h('div', 'hc-cab', null, [h('span', 'etq', 'hoy · ' + dia), h('h3', null, 'correr')]));
+        pie(teclaIco('ancha', 'play', 'entreno libre', libre));
         return c;
       }
       if (r0 && its.length) {
         var z2 = E.zonas(its.map(function (q) { return q.ejercicio_id }), datos.ejercicios), series = its.reduce(function (a, q) { return a + (+q.series_obj || 3) }, 0), ya = datos.sesiones.some(function (x) { return x.fecha === hoy && x.rutina_id === r0.id });
-        c.appendChild(cuerpo('hc-cuerpo', lado(z2), z2));
-        c.appendChild(h('span', 'etq', 'hoy · ' + dia + (ya ? ' · hecho' : '')));
-        c.appendChild(h('h3', null, minus(r0.nombre))); c.appendChild(h('p', 's', nombresZonas(z2) || its.length + ' ejercicios'));
-        c.appendChild(h('dl', 'hc-datos', null, [h('div', null, null, [h('dt', null, 'ejercicios'), h('dd', null, String(its.length))]), h('div', null, null, [h('dt', null, 'series'), h('dd', null, String(series))]), h('div', null, null, [h('dt', null, 'minutos'), h('dd', null, String(Math.max(10, Math.round(series * 2.5 / 5) * 5)))])]));
-        c.appendChild(mosaico(its.map(function (q) { return q.ejercicio_id })));
-        c.appendChild(conIco('lima ancha', 'play', ya ? 'otra vez' : 'empezar', function () { empiezaPlan(planDe(r0)) }, 'Empezar ' + r0.nombre));
+        var p0 = its[0] && E.propuestaKai(datos.ultima[its[0].ejercicio_id], its[0], false), e0 = its[0] && ej(its[0].ejercicio_id);
+        heroe(ya ? 'Hoy ya hiciste ' + minus(r0.nombre) + '. Si te quedan ganas, otra vuelta.' : 'Hoy ' + minus(r0.nombre) + '.' + (p0 && p0.sube ? ' ' + e0.nombre + ' +' + E.kg(E.PASO_PESO) + ' kg: vas sobrado.' : nombresZonas(z2) ? ' Toca ' + nombresZonas(z2) + '.' : ''),
+          Math.max(10, Math.round(series * 2.5 / 5) * 5) + ' min · ' + its.length + (its.length === 1 ? ' ejercicio' : ' ejercicios') + ' · ' + series + ' series', ya ? 1 : 0);
+        c.appendChild(h('div', 'hc-cab', null, [h('i', 'pip'), h('span', 'etq', 'sesión de hoy · ' + dia + (ya ? ' · hecho' : ''))]));
+        c.appendChild(listaSesion(its));
+        pie(teclaIco('prin ancha', 'play', ya ? 'otra vez' : 'empezar', function () { empiezaPlan(planDe(r0)) }, 'Empezar ' + r0.nombre));
         return c;
       }
       var sig = null; for (var k = 1; k < 7 && !sig; k++) { var f = new Date(ahora); f.setDate(ahora.getDate() + k); var r = E.rutinaDelDia(datos.rutinas, datos.sesiones, f); if (r) sig = [k === 1 ? 'mañana' : 'el ' + DIAS[f.getDay()], r] }
-      c.classList ? c.classList.add('calma') : (c.className += ' calma');
-      if (E.esDescanso(datos.rutinas, ahora)) {
-        c.appendChild(h('span', 'etq', 'hoy · ' + dia)); c.appendChild(h('h3', null, 'descanso'));
-        c.appendChild(h('p', 's', 'Hoy toca recuperar.' + (sig ? ' ' + sig[0].charAt(0).toUpperCase() + sig[0].slice(1) + ', ' + minus(sig[1].nombre) + '.' : '')));
-      } else { c.appendChild(h('span', 'etq', 'hoy · ' + dia)); c.appendChild(h('h3', null, r0 ? minus(r0.nombre) : 'sin rutina')); c.appendChild(h('p', 's', r0 ? 'Esta rutina aún no tiene ejercicios: añádelos abajo.' : 'Crea una rutina abajo o entrena libre.')) }
-      c.appendChild(conIco('plana ancha', 'play', 'entreno libre', libre));
+      c.className += ' calma';
+      if (E.esDescanso(datos.rutinas, ahora)) heroe('Hoy toca recuperar.' + (sig ? ' ' + sig[0].charAt(0).toUpperCase() + sig[0].slice(1) + ', ' + minus(sig[1].nombre) + '.' : ''), 'hoy · ' + dia + ' · descanso', 0, 'serio');
+      else { heroe(r0 ? 'Hoy ' + minus(r0.nombre) + ', pero aún no tiene ejercicios: añádelos en «tus rutinas».' : 'Aún no hay plan. Crea una rutina abajo o entrena libre.', 'hoy · ' + dia + ' · ' + (r0 ? minus(r0.nombre) : 'sin rutina'), 0) }
+      if (pesas().length) pie(teclaIco('ancha', 'play', 'entreno libre', libre));   // #2069: sin rutinas, «entreno libre» ya está abajo junto a «nueva rutina»
       return c;
     }
-    function mosaico(ids) { var m = h('div', 'mosaico'); ids.slice(0, ids.length > 4 ? 3 : 4).forEach(function (id) { m.appendChild(foto(ej(id), 'red')) }); if (ids.length > 4) m.appendChild(h('span', 'mas-n', '+' + (ids.length - 3))); return m }   // #2052: hasta 4 círculos de 48 px sin solaparse (el último, «+N»), que no llegan a la figura del cuerpo
+    /* la sesión: dibujo en naranja, nombre, objetivo y peso de la última vez, y un piloto por serie (encendido = hecha hoy) */
+    function listaSesion(items) {
+      var l = h('ul', 'sesion');
+      items.forEach(function (q) {
+        var e = ej(q.ejercicio_id), n = Math.max(q.series_obj || 3, 1), hs = hechasDe(q.ejercicio_id).length, u = datos.ultima[q.ejercicio_id];
+        var dots = h('span', 'leds'); for (var k = 0; k < Math.min(Math.max(n, hs), 8); k++) dots.appendChild(h('i', k < hs ? 'on' : ''));
+        dots.setAttribute('role', 'img'); dots.setAttribute('aria-label', hs + ' de ' + n + ' series hechas');
+        l.appendChild(h('li', 'ej', null, [mini(e), h('span', 'n', null, [h('b', null, e.nombre), h('span', 'mono', n + ' × ' + (q.reps_obj || 8) + (u && u.peso_kg ? ' · ' + E.kg(u.peso_kg) + ' kg' : ''))]), dots]));
+      });
+      return l;
+    }
 
     /* progreso: cuerpo de los últimos 7 días, récords y constancia */
     function vProgreso() {
@@ -631,7 +678,7 @@ LiosSecciones.registra({
       var busca = campo('', cat.texto, 'Buscar ejercicio', function (v) { cat.texto = v; cat.n = 40; pinta() }, 'search');
       R.appendChild(h('label', 'busca', null, [ico('lupa'), busca]));
       R.appendChild(h('div', 'musculos', null, [cuerpos, info])); R.appendChild(lista); R.appendChild(mas);
-      R.appendChild(h('p', 'credito', 'Fotos: free-exercise-db · dibujos: wger.de (CC BY-SA)'));
+      R.appendChild(h('p', 'credito', 'Dibujos: Everkinetic y wger.de · CC BY-SA · fotos: free-exercise-db'));
       tocable(cuerpos, function (m) { cat.filtro = cat.filtro === m ? '' : m; cat.n = 40; pinta() });
       function pinta() {
         firmar = [];
@@ -671,76 +718,146 @@ LiosSecciones.registra({
       return { filas: r, hechas: hs.length, prop: p };
     }
     var prevTxt = function (p) { return p ? (p.peso_kg ? E.kg(p.peso_kg) + ' × ' : '× ') + p.reps : '–' };
+    /* entreno en vivo (#2069, diseño v3): cabecera con reloj LED, nombre y ⇄, una tecla-paso por serie (previa o lo hecho; tocarla la registra o, la última, la deshace),
+       el dibujo de Everkinetic en el naranja de Kai con su crédito, Kai con la previa, kilos y repes en LED con − y + a los lados y «Serie hecha». */
+    var minimiza = function () { sesion = false; hoja = null; dibuja() };
+    var kgLed = function (e, p) { return p || !corporal(e) ? E.kg(p) : '–' };
+    var repLed = function (r) { return String(r).length < 2 ? '0' + r : String(r) };
+    var golpe = function (n, dy) { if (n && n.animate && !quieto()) n.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.34,1.42,.5,1)' }) };
+    var refrescaHoja = null;
+    /* + y − (en el mando o en la hoja de ajuste) solo cambian los números: ni el entreno ni la hoja se vuelven a montar (#2052, LiOS-FOTOS) */
+    function ajustaSerie(it, f, c) {
+      var id = it.ejercicio_id, e = ej(id); plan.borr = plan.borr || {}; var b = plan.borr[id] = plan.borr[id] || []; b[f.j] = Object.assign({ peso_kg: f.peso_kg, reps: f.reps }, b[f.j] || {}, c); guardaPlan(); Object.assign(f, c);
+      var x = celdas[f.j], arriba1 = (c.peso_kg != null ? c.peso_kg : c.reps) > (c.peso_kg != null ? x && x.kg : x && x.re) ? -5 : 5;
+      if (x) { ponLed(x.ck, kgLed(e, f.peso_kg)); ponLed(x.cr, repLed(f.reps), null, f.reps + ' repeticiones'); golpe(c.peso_kg != null ? x.ck : x.cr, arriba1); x.kg = f.peso_kg; x.re = f.reps }
+      if (pilDisco && pilDisco.j === f.j && pilDisco.txt) pilDisco.txt.textContent = txtDiscos(f.peso_kg);
+      if (refrescaHoja) refrescaHoja();
+    }
     function entrenoV() {
       var s = ent.estado(), its = plan.items, i = Math.max(0, Math.min(plan.ej || 0, its.length - 1)), it = its[i], pv = prevs();
       var total = 0, hechas = s ? s.orden : 0; its.forEach(function (q) { total += Math.max(q.series_obj || 3, hechasDe(q.ejercicio_id).length) });
       var ov = entra(h('section', 'entreno'), 'entreno'); ov.setAttribute('aria-label', 'Entreno en curso');
-      tReloj = h('p', 'e-t', E.mm((Date.now() - (plan.t0 || Date.now())) / 1000)); tReloj.setAttribute('aria-label', 'Tiempo de entreno');
-      ov.appendChild(h('header', 'e-cab', null, [conIco('e-ico', 'abajo', null, function () { sesion = false; hoja = null; dibuja() }, 'Minimizar el entreno'), tReloj,
-        conIco('e-ico', 'crono', null, function () { if (fin) { fin = 0 } else descansa(); dibuja() }, fin ? 'Quitar el descanso' : 'Descansar ' + E.mm(desc)), boton('e-fin', 'terminar', function () { hoja = null; finV = true; dibuja() })]));
+      tReloj = led('e-t', E.mm((Date.now() - (plan.t0 || Date.now())) / 1000), null, 'Tiempo de entreno');
+      var pos = boton('e-pos', null, function () { hoja = { tipo: 'lista' }; dibuja() }, 'Ejercicios de hoy: ' + (it ? i + 1 : 0) + ' de ' + its.length);
+      pos.appendChild(h('span', 'mono', (it ? i + 1 : 0) + ' de ' + its.length)); pos.appendChild(ico('lista'));
+      ov.appendChild(h('div', 'k-top', null, [logo(), h('span', 'k-canal', null, [h('i', 'pip'), h('span', 'mono', 'ch2 · kai · en vivo')])]));
+      ov.appendChild(h('header', 'e-cab', null, [teclaIco('e-ico', 'abajo', null, minimiza, 'Minimizar el entreno'), pos, tReloj, tecla('e-fin', 'terminar', function () { hoja = null; finV = true; dibuja() })]));
       var pr = h('div', 'e-prog'), bi = h('i'); pr.appendChild(bi); estilo(bi, '--p', (total ? hechas / total * 100 : 0).toFixed(1) + '%');
       pr.setAttribute('role', 'progressbar'); pr.setAttribute('aria-label', 'Series hechas'); pr.setAttribute('aria-valuemin', '0'); pr.setAttribute('aria-valuemax', String(total)); pr.setAttribute('aria-valuenow', String(hechas)); ov.appendChild(pr);
       var cu = h('div', 'e-cuerpo'); ov.appendChild(cu);
-      if (!it) { cu.appendChild(h('p', 'vacio', 'Este entreno aún no tiene ejercicios.')); cu.appendChild(conIco('plana ancha', 'mas', 'añadir ejercicio', function () { sesion = false; vista = 'catalogo'; dibuja() })); R.appendChild(ov); return }
-      var car = h('div', 'carrusel'); car.setAttribute('role', 'tablist'); car.setAttribute('aria-label', 'Ejercicios de hoy');
-      its.forEach(function (q, k) {
-        var e = ej(q.ejercicio_id), ok = hechasDe(q.ejercicio_id).length >= (q.series_obj || 3);
-        var b = boton(ok ? 'hecho' : '', null, function () { plan.ej = k; guardaPlan(); verDibujo = false; hoja = null; dibuja() }, e.nombre + (ok ? ', hecho' : ''));
-        b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === i ? 'true' : 'false'); b.appendChild(foto(e, 'red')); if (ok) b.appendChild(ico('ok', 'ok')); car.appendChild(b);
-      });
-      car.appendChild(conIco('mas', 'mas', null, function () { sesion = false; hoja = null; vista = 'catalogo'; dibuja() }, 'Añadir un ejercicio'));
-      cu.appendChild(car);
-      var e = ej(it.ejercicio_id), F = filas(it, pv[it.ejercicio_id] || []), z = E.zonas([e.id], datos.ejercicios), conFoto = !!E.firmadas(fotos, e, Date.now());
-      var esc = h('div', 'escena', null, [foto(e, 'grande', true)]);
-      if (conFoto && !(indice && indice._estilo === 'linea')) { var bf = conIco('e-ico suelta', 'foto', null, function () { verDibujo = !verDibujo; dibuja() }, verDibujo ? 'Ver la foto' : 'Ver el dibujo'); bf.setAttribute('aria-pressed', verDibujo ? 'false' : 'true'); esc.appendChild(bf) }
-      if (Object.keys(z).length) esc.appendChild(cuerpo('chip-cuerpo', lado(z), z));
-      cu.appendChild(esc);
-      var conCopa = F.filas.some(function (f) { return f.pr });
-      cu.appendChild(h('div', 'e-nombre', null, [h('div', 'e-n1', null, [h('h3', null, e.nombre), cara(caraDe(conCopa ? { mejorQuePrevia: true } : {}))]),
-        h('p', 's', null, [h('span', null, [minus(e.grupo_muscular), minus(e.equipo)].filter(Boolean).join(' · ') + ' · '), h('span', F.prop.sube ? 'sube-kg' : '', F.hechas ? (F.hechas >= F.filas.length ? 'series hechas' : 'sigue igual') : F.prop.sube ? 'sube ' + E.kg(E.PASO_PESO) + ' kg' : F.prop.peso_kg ? 'repite ' + E.kg(F.prop.peso_kg) + ' kg' : 'primera vez: elige el peso')])]));
+      if (!it) { cu.appendChild(h('p', 'vacio', 'Este entreno aún no tiene ejercicios. Elige uno del catálogo.')); cu.appendChild(teclaIco('prin ancha', 'mas', 'añadir ejercicio', function () { sesion = false; vista = 'catalogo'; dibuja() })); R.appendChild(ov); return }
+      var e = ej(it.ejercicio_id), F = filas(it, pv[it.ejercicio_id] || []), conFoto = !!E.firmadas(fotos, e, Date.now());
       var toca = F.filas.filter(function (f) { return !f.hecha })[0], alts = E.alternativasDe(datos.alternativas, it.orig || it.ejercicio_id, datos.ejercicios.length ? datos.ejercicios : null).filter(function (a) { return a !== it.ejercicio_id });
-      var pil = h('div', 'pildoras');
-      if (E.esBarra(e) && toca) { var ds = E.discos(toca.peso_kg); pilDisco = conIco('pil', 'disco', txtDiscos(toca.peso_kg), function () { hoja = { tipo: 'ajuste', j: toca.j }; dibuja() }, 'Discos por lado: ver y ajustar'); pilDisco.j = toca.j; pil.appendChild(pilDisco) }
-      if (!F.hechas && (alts.length || it.orig)) pil.appendChild(conIco('pil', 'cambia', alts.length + (alts.length === 1 ? ' alternativa' : ' alternativas'), function () { hoja = { tipo: 'cambia' }; dibuja() }, 'Cambiar ' + e.nombre + ' por otro (máquina ocupada)'));
-      if (pil.hijos ? pil.hijos.length : pil.childNodes.length) cu.appendChild(pil);
-      var tb = h('div', 'tabla'); tb.setAttribute('role', 'table'); tb.setAttribute('aria-label', 'Series de ' + e.nombre);
-      var cab = h('div', 'fs cabt', null, ['serie', 'previa', 'kg', 'repes', ''].map(function (t) { var c = h('span', null, t); c.setAttribute('role', 'columnheader'); return c })); cab.setAttribute('role', 'row'); tb.appendChild(cab);
+      var conCopa = F.filas.some(function (f) { return f.pr });
+      var nom = h('div', 'e-nombre', null, [h('h3', null, e.nombre)]);
+      if (!F.hechas && (alts.length || it.orig)) { var bc = teclaIco('e-ico e-alt', 'cambia', null, function () { hoja = { tipo: 'cambia' }; dibuja() }, 'Cambiar ' + e.nombre + ' por otro (máquina ocupada)'); bc.appendChild(h('span', 'e-alt-n', String(alts.length + (it.orig ? 1 : 0)))); bc.appendChild(sr(alts.length + (alts.length === 1 ? ' alternativa' : ' alternativas'))); nom.appendChild(bc) }
+      cu.appendChild(nom);
+      cu.appendChild(h('p', 'e-sub', null, [h('span', 'mono', [minus(e.grupo_muscular), minus(e.equipo)].filter(Boolean).join(' · ')), h('span', 'mono k' + (F.prop.sube ? ' sube-kg' : ''), F.hechas ? (F.hechas >= F.filas.length ? 'series hechas' : 'sigue igual') : F.prop.sube ? 'sube ' + E.kg(E.PASO_PESO) + ' kg' : F.prop.peso_kg ? 'repite ' + E.kg(F.prop.peso_kg) + ' kg' : 'primera vez: elige el peso')]));
+      /* una tecla por serie: hecha (su peso × repes; la última se deshace), la que toca (contorno) y las que faltan (con su previa) */
       var ultima = s && s.ultimas && s.ultimas.length ? s.ultimas[s.ultimas.length - 1].id : null;
+      var pasos = h('div', 'pasos'); pasos.setAttribute('role', 'group'); pasos.setAttribute('aria-label', 'Series de ' + e.nombre);
       F.filas.forEach(function (f, k) {
-        var fila = h('div', 'fs' + (f.hecha ? ' hecha' : f === toca ? ' toca' : '') + (recien === f.id && f.id ? ' recien' : '')); fila.setAttribute('role', 'row');
-        var num = h('span', 'num' + (f.pr ? ' pr' : '')); num.setAttribute('role', 'cell'); if (f.pr) { num.appendChild(ico('copa')); num.setAttribute('aria-label', 'Serie ' + (k + 1) + ', récord: supera la previa') } else num.textContent = String(k + 1);
-        var pc = h('span', 'prev', prevTxt(f.previa)); pc.setAttribute('role', 'cell');
-        var aj = function () { if (!f.hecha) { hoja = { tipo: 'ajuste', j: f.j }; dibuja() } };
-        var ck = boton('cel', f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '–', aj, 'Kilos de la serie ' + (k + 1)), cr = boton('cel', String(f.reps), aj, 'Repeticiones de la serie ' + (k + 1));
-        ck.setAttribute('role', 'cell'); cr.setAttribute('role', 'cell'); if (!f.hecha) celdas[f.j] = { ck: ck, cr: cr }; if (f.hecha) { ck.setAttribute('aria-disabled', 'true'); cr.setAttribute('aria-disabled', 'true') }
-        var ch = conIco('chk', 'ok', null, function () { if (f.hecha) { if (f.id === ultima) deshace() } else registra(it, f) }, f.hecha ? (f.id === ultima ? 'Deshacer la serie ' + (k + 1) : 'Serie ' + (k + 1) + ' hecha') : 'Registrar serie ' + (k + 1));
-        ch.setAttribute('aria-pressed', f.hecha ? 'true' : 'false'); if (f.hecha && f.id !== ultima) ch.setAttribute('aria-disabled', 'true');
-        [num, pc, ck, cr, ch].forEach(function (x) { fila.appendChild(x) }); tb.appendChild(fila);
+        var et = f.hecha ? (f.id === ultima ? 'Deshacer la serie ' + (k + 1) : 'Serie ' + (k + 1) + ' hecha: ' + prevTxt(f)) : 'Registrar serie ' + (k + 1);
+        var b = boton('paso' + (f.hecha ? ' hecha' : f === toca ? ' toca' : '') + (recien === f.id && f.id ? ' recien' : ''), null, function () { if (f.hecha) { if (f.id === ultima) deshace() } else registra(it, f) }, et);
+        if (f.hecha && f.id !== ultima) b.setAttribute('aria-disabled', 'true');
+        var marca = h('i', 'p-pip');
+        if (f.pr) { marca = h('span', 'p-copa'); marca.setAttribute('role', 'img'); marca.setAttribute('aria-label', 'Serie ' + (k + 1) + ', récord: supera la previa'); marca.innerHTML = '<svg class="i"><use href="#i-copa"/></svg>' }
+        b.appendChild(h('span', 'p-cab', null, [h('span', 'p-num', String(k + 1)), f.hecha && f.id === ultima ? ico('vuelta', 'p-undo') : null, marca]));
+        b.appendChild(h('span', 'p-v', null, f.hecha ? [h('span', null, prevTxt(f))] : [sr('previa '), h('span', null, prevTxt(f.previa))]));
+        pasos.appendChild(b);
       });
-      cu.appendChild(tb);
-      cu.appendChild(conIco('plana anade', 'mas', 'añadir serie', function () { it.series_obj = F.filas.length + 1; guardaPlan(); dibuja() }));
-      if (fin) ov.appendChild(barraResto(it, F));
+      cu.appendChild(pasos);
+      var im = E.imagenDe(e, indice, fotos, Date.now()), linea = !!im && (im.tipo === 'wger' || (im.tipo === 'foto' && !!indice && indice._estilo === 'linea'));
+      var esc = h('div', 'escena' + (linea ? ' linea' : ''), null, [foto(e, 'grande', true)]);
+      if (conFoto && !(indice && indice._estilo === 'linea')) { var bf = teclaIco('e-ico suelta', 'foto', null, function () { verDibujo = !verDibujo; dibuja() }, verDibujo ? 'Ver la foto' : 'Ver el dibujo'); bf.setAttribute('aria-pressed', verDibujo ? 'false' : 'true'); esc.appendChild(bf) }
+      var pf = toca ? toca.previa : null;
+      esc.appendChild(h('div', 'previo', null, [cara(caraDe(conCopa ? { mejorQuePrevia: true } : {})), h('span', 'mono', pf ? 'anterior ' + prevTxt(pf) : toca ? F.prop.txt : 'todas hechas')]));
+      if (linea) esc.appendChild(h('span', 'cred', 'Everkinetic · CC BY-SA'));
+      cu.appendChild(esc);
+      if (toca) {
+        var f = toca, k = F.filas.indexOf(f), aj = function () { hoja = { tipo: 'ajuste', j: f.j }; dibuja() }, cam = function (c) { ajustaSerie(it, f, c) };
+        var vk = led('m-v', kgLed(e, f.peso_kg)), vr = led('m-v', repLed(f.reps), null, f.reps + ' repeticiones');
+        celdas[f.j] = { ck: vk, cr: vr, kg: f.peso_kg, re: f.reps };
+        var ck = boton('cel', null, aj, 'Kilos de la serie ' + (k + 1)); ck.appendChild(vk);
+        var cr = boton('cel', null, aj, 'Repeticiones de la serie ' + (k + 1)); cr.appendChild(vr);
+        var cKg = h('div', 'm-centro', null, [ck, h('span', 'mono', 'kg')]);
+        if (E.esBarra(e)) { pilDisco = boton('m-discos', null, aj, 'Discos por lado: ver y ajustar'); pilDisco.appendChild(ico('disco')); pilDisco.appendChild(pilDisco.txt = h('span', null, txtDiscos(f.peso_kg))); pilDisco.j = f.j; cKg.appendChild(pilDisco) }
+        cu.appendChild(h('div', 'mando', null, [tecla('m-t', '−', function () { cam({ peso_kg: E.ajusta(f.peso_kg, -E.PASO_PESO, 0, 1000) }) }, 'Quitar 2,5 kg'), cKg, tecla('m-t', '+', function () { cam({ peso_kg: E.ajusta(f.peso_kg, E.PASO_PESO, 0, 1000) }) }, 'Sumar 2,5 kg')]));
+        cu.appendChild(h('div', 'mando', null, [tecla('m-t', '−', function () { cam({ reps: E.ajusta(f.reps, -1, 0, 500) }) }, 'Una repe menos'), h('div', 'm-centro', null, [cr, h('span', 'mono', 'repes')]), tecla('m-t', '+', function () { cam({ reps: E.ajusta(f.reps, 1, 0, 500) }) }, 'Una repe más')]));
+        var bh = tecla('prin ancha e-hecha', null, function () { registra(it, f) }, 'Registrar serie ' + (k + 1)); bh.appendChild(h('span', null, 'serie hecha')); cu.appendChild(bh);
+      } else {
+        var nx = its[i + 1];
+        var bs = tecla('prin ancha e-hecha', null, nx ? function () { plan.ej = i + 1; guardaPlan(); verDibujo = false; dibuja() } : function () { hoja = null; finV = true; dibuja() }, nx ? 'Siguiente ejercicio: ' + ej(nx.ejercicio_id).nombre : 'Terminar el entreno');
+        bs.appendChild(h('span', null, nx ? 'siguiente: ' + minus(ej(nx.ejercicio_id).nombre) : 'terminar el entreno')); cu.appendChild(bs);
+      }
+      cu.appendChild(h('div', 'e-mas', null, [teclaIco('', 'mas', 'añadir serie', function () { it.series_obj = F.filas.length + 1; guardaPlan(); dibuja() }), teclaIco('', 'lista', 'ejercicios', function () { hoja = { tipo: 'lista' }; dibuja() }, 'Ver los ejercicios de hoy')]));
+      if (fin) ov.appendChild(vistaResto(it, F));
       if (hoja && hoja.tipo === 'ajuste') hojaAjuste(ov, it, e, F, pv[it.ejercicio_id] || []);
       if (hoja && hoja.tipo === 'cambia') hojaCambia(ov, i, it, e, alts);
+      if (hoja && hoja.tipo === 'lista') hojaLista(ov, i);
       R.appendChild(ov); recien = null;
+      if (fin && tResto) { tResto.ag = ov.querySelector ? ov.querySelector('.aguja') : null; tResto.arco = ov.querySelector ? ov.querySelector('.m-arco') : null; aguja(0) }
     }
-    function barraResto(it, F) {
-      var q = E.restante(fin, Date.now()), tot = Math.max(1, (fin - finIni) / 1000), sig = F.filas.filter(function (f) { return !f.hecha })[0], k = plan.items.indexOf(it), nx = plan.items[k + 1];
-      var aro = boton('r-aro', null, function () { var l = E.DESCANSOS, v = l[(l.indexOf(desc) + 1) % l.length]; desc = v; ponLS('lios-ent-desc', v); finIni = Date.now(); fin = finIni + v * 1000; aro.setAttribute('aria-label', 'Descanso de ' + desc + ' s: cambiar'); pintaResto() }, 'Descanso de ' + desc + ' s: cambiar');
-      estilo(aro, '--p', (q / tot * 100).toFixed(1) + '%');
-      tResto = { n: h('b', null, E.mm(q)), aro: aro, tot: tot };
-      return entra(h('div', 'resto', null, [aro, h('div', 'r-t', null, [tResto.n, h('span', null, sig ? 'descansa · luego, serie ' + (F.filas.indexOf(sig) + 1) : nx ? 'luego, ' + minus(ej(nx.ejercicio_id).nombre) : 'último descanso')]),
-        boton('plana', '+15 s', function () { fin += 15000; pintaResto() }, 'Sumar 15 segundos'), boton('plana', 'saltar', function () { finResto() }, 'Saltar el descanso')]), 'resto');
+    /* ---------- descanso: medidor analógico (ventana de VU, aguja con muelle que sigue al tiempo real), LED grande, −15/+15 s y saltar ---------- */
+    var MCX = 170, MCY = 260, MR = 210, MA0 = -42, MA1 = 42, agA = null, agV = 0, agT = 0, agRaf = 0;
+    var escala = function () { return Math.max(60, Math.ceil(desc / 15) * 15) };
+    var angulo = function (r, max) { return MA0 + (Math.max(0, Math.min(max, r)) / max) * (MA1 - MA0) };
+    var pto = function (a, rr) { return [(MCX + rr * Math.sin(a * Math.PI / 180)).toFixed(1), (MCY - rr * Math.cos(a * Math.PI / 180)).toFixed(1)] };
+    function medidorSvg(max) {
+      var paso = max <= 90 ? 5 : 10, mayor = max <= 90 ? 15 : 30, s = '<svg viewBox="0 0 340 212" aria-hidden="true"><g class="esc">';
+      for (var v = 0; v <= max; v += paso) {
+        var a = angulo(v, max), m = v % mayor === 0, p1 = pto(a, MR - (m ? 26 : 16)), p2 = pto(a, MR);
+        s += '<line class="' + (m ? 'm' : '') + (v <= 10 ? ' r' : '') + '" x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '"/>';
+        if (m) { var t = pto(a, MR + 16); s += '<text x="' + t[0] + '" y="' + (+t[1] + 4).toFixed(1) + '">' + v + '</text>' }
+      }
+      var p0 = pto(MA0, MR - 36), p9 = pto(MA1, MR - 36), arco = 'M' + p0[0] + ' ' + p0[1] + 'A' + (MR - 36) + ' ' + (MR - 36) + ' 0 0 1 ' + p9[0] + ' ' + p9[1];
+      return s + '</g><path class="m-base" d="' + arco + '"/><path class="m-arco" d="' + arco + '" pathLength="100"/><text class="m-seg" x="170" y="186">segundos</text>' +
+        '<g class="aguja"><line x1="170" y1="260" x2="170" y2="' + (MCY - MR + 52) + '"/><line class="punta" x1="170" y1="' + (MCY - MR + 52) + '" x2="170" y2="' + (MCY - MR + 6) + '"/></g></svg>';
+    }
+    function aguja(now) {
+      agRaf = 0; if (!tResto || !tResto.ag || !fin) return;
+      var rest = Math.max(0, (fin - Date.now()) / 1000), obj = angulo(rest, tResto.max);
+      if (agA == null || quieto() || !now) { if (agA == null || quieto()) { agA = obj; agV = 0 } }
+      else { var dt = Math.min(.05, (now - (agT || now)) / 1000) || .016; agV += (170 * (obj - agA) - 11 * agV) * dt; agA += agV * dt }
+      agT = now || 0;
+      estilo(tResto.ag, 'transform', 'rotate(' + agA.toFixed(2) + 'deg)');
+      if (tResto.arco && tResto.arco.setAttribute) tResto.arco.setAttribute('stroke-dasharray', (Math.min(rest, tResto.max) / tResto.max * 100).toFixed(2) + ' 100');
+      if (!quieto() && typeof requestAnimationFrame === 'function' && tResto.ag.isConnected !== false) agRaf = requestAnimationFrame(aguja);
+    }
+    function vistaResto(it, F) {
+      var q = E.restante(fin, Date.now()), sig = F.filas.filter(function (f) { return !f.hecha })[0], k = plan.items.indexOf(it), nx = plan.items[k + 1];
+      var med = h('div', 'medidor'), mk = h('span', 'mkai', null, [cara(q <= 10 ? 'sorpresa' : 'sonrisa')]); med.innerHTML = medidorSvg(escala()); med.appendChild(mk);
+      var n = led('r-n', E.mm(q)), cuenta = h('div', 'cuenta' + (q <= 10 && q > 0 ? ' final' : ''), null, [n]);
+      var dur = tecla('r-dur', null, function () { var l = E.DESCANSOS, v = l[(l.indexOf(desc) + 1) % l.length]; desc = v; ponLS('lios-ent-desc', v); finIni = Date.now(); fin = finIni + v * 1000; tResto.max = escala(); med.innerHTML = medidorSvg(tResto.max); med.appendChild(mk); if (med.querySelector) { tResto.ag = med.querySelector('.aguja'); tResto.arco = med.querySelector('.m-arco') } dur.txt.textContent = desc + ' s'; dur.setAttribute('aria-label', 'Descanso de ' + desc + ' s: cambiar'); pintaResto(); if (!agRaf) aguja(0) }, 'Descanso de ' + desc + ' s: cambiar');
+      dur.appendChild(ico('crono')); dur.appendChild(dur.txt = h('span', null, desc + ' s'));
+      var sigTxt = sig ? 'serie ' + (F.filas.indexOf(sig) + 1) + ' · ' + (sig.peso_kg ? E.kg(sig.peso_kg) + ' kg × ' : '× ') + sig.reps : nx ? minus(ej(nx.ejercicio_id).nombre) : 'terminar';
+      tResto = { n: n, max: escala(), ag: null, arco: null, cuenta: cuenta, mk: mk, q: q };
+      var rs = entra(h('section', 'resto', null, [
+        h('div', 'k-top', null, [logo(), h('span', 'k-canal', null, [h('i', 'pip'), h('span', 'mono', 'ch2 · kai · descanso')])]),
+        h('header', 'e-cab', null, [teclaIco('e-ico', 'abajo', null, minimiza, 'Minimizar el entreno'), h('span', 'mono r-tit', 'descanso'), dur]),
+        med, cuenta, h('p', 'sig', null, [h('span', null, sig || nx ? 'descansa · luego, ' : 'último descanso · luego, '), h('b', null, sigTxt)]),
+        h('div', 'botonera', null, [tecla('', '−15 s', function () { fin = Math.max(Date.now(), fin - 15000); pintaResto() }, 'Quitar 15 segundos'), tecla('', '+15 s', function () { fin += 15000; pintaResto() }, 'Sumar 15 segundos')]),
+        (function () { var b = tecla('prin ancha', null, function () { finResto() }, 'Saltar el descanso'); b.appendChild(h('span', null, sig ? 'listo, siguiente serie' : 'listo')); return b })(),
+        (function () { var l = h('span', 'leds'); F.filas.forEach(function (f) { l.appendChild(h('i', f.hecha ? 'on' : '')) }); l.setAttribute('role', 'img'); l.setAttribute('aria-label', F.filas.filter(function (f) { return f.hecha }).length + ' de ' + F.filas.length + ' series hechas'); return h('p', 'r-ej', null, [h('span', 't', ej(it.ejercicio_id).nombre), l]) })()]), 'resto');   // #2069: el ejercicio y sus series, abajo
+      rs.setAttribute('aria-label', 'Descanso');
+      return rs;
     }
     function velo(ov) { ov.appendChild(entra(boton('velo', null, function () { hoja = null; dibuja() }, 'Cerrar'), 'velo')) }
     var txtDiscos = function (p) { var ds = E.discos(p); return (ds.length ? ds.map(E.kg).join(' + ') : 'barra sola') + (ds.length ? ' por lado' : '') };
-    /* #2052: el descanso (+15 s, cambiar la duración) solo cambia sus números: total, cuenta y aro */
-    function pintaResto() { if (!tResto) return; var q = E.restante(fin, Date.now()); tResto.tot = Math.max(1, (fin - finIni) / 1000); tResto.n.textContent = E.mm(q); estilo(tResto.aro, '--p', (q / tResto.tot * 100).toFixed(1) + '%') }
+    /* #2052: el descanso (+15 s, −15 s, cambiar la duración) solo cambia sus números: cuenta, Kai y la aguja (que sigue sola) */
+    function pintaResto() {
+      if (!tResto) return; var q = E.restante(fin, Date.now()); ponLed(tResto.n, E.mm(q));
+      var fn = q <= 10 && q > 0; if (tResto.cuenta.classList) tResto.cuenta.classList.toggle('final', fn);
+      var c = fn ? 'sorpresa' : 'sonrisa', im = tResto.mk.hijos ? tResto.mk.hijos[0] : tResto.mk.firstChild;
+      if (im && im.getAttribute && !(im.getAttribute('src') || '').match('cara-' + c)) { tResto.mk.innerHTML = ''; tResto.mk.appendChild(cara(c)); golpe(tResto.mk, -6) }
+      if (q !== tResto.q && q <= 3 && q > 0 && typeof navigator !== 'undefined' && navigator.vibrate && !quieto()) navigator.vibrate(30);
+      tResto.q = q;
+    }
     function hojaAjuste(ov, it, e, F, pv) {
       var f = F.filas.filter(function (x) { return !x.hecha && x.j === hoja.j })[0]; if (!f) { hoja = null; return }
-      var k = F.filas.indexOf(f), id = it.ejercicio_id, pon = function (c) { plan.borr = plan.borr || {}; var b = plan.borr[id] = plan.borr[id] || []; b[f.j] = Object.assign({ peso_kg: f.peso_kg, reps: f.reps }, b[f.j] || {}, c); guardaPlan(); Object.assign(f, c); refresca() };   // #2052: solo cambian los números, el panel no se vuelve a montar
+      var k = F.filas.indexOf(f), pon = function (c) { ajustaSerie(it, f, c) };   // #2052: solo cambian los números, el panel no se vuelve a montar
       velo(ov);
-      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('div', 'h-cab', null, [foto(e, 'red'), h('div', null, null, [h('p', 'h-nom', e.nombre), h('p', 'ante', 'serie ' + (k + 1) + ' de ' + F.filas.length + ' · previa ' + prevTxt(f.previa))])])]), 'ajuste-' + f.j);   // #2052: el nombre grande ya está arriba; aquí, miniatura y nombre pequeño
+      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('div', 'h-cab', null, [foto(e, 'red'), h('div', null, null, [h('p', 'h-nom', e.nombre), h('p', 'mono ante', 'serie ' + (k + 1) + ' de ' + F.filas.length + ' · previa ' + prevTxt(f.previa))])])]), 'ajuste-' + f.j);   // #2052: el nombre grande ya está arriba; aquí, miniatura y nombre pequeño
       hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Ajustar la serie ' + (k + 1));
       var ld = null, dn = null, antes = [];
       /* discos: los que ya estaban no se mueven; solo entra (o sale) el que cambia */
@@ -753,36 +870,49 @@ LiosSecciones.registra({
       };
       if (E.esBarra(e)) {
         ld = h('div', 'lado'); ld.setAttribute('aria-hidden', 'true'); dn = h('p', 'd-n'); pintaDiscos();
-        hj.appendChild(h('div', 'discos', null, [ld, h('div', 'd-t', null, [h('p', 'ante', 'por lado'), dn, h('p', 's', 'barra de 20 kg')])]));
+        hj.appendChild(h('div', 'discos', null, [ld, h('div', 'd-t', null, [h('p', 'mono ante', 'por lado'), dn, h('p', 's', 'barra de 20 kg')])]));
       }
-      var cuenta = function (val, uni, menos, mas, fm, fM) { var v = h('b', null, val); return { v: v, n: h('div', 'cuenta', null, [conIco('paso', 'menos', null, fm, menos), h('div', null, null, [v, h('small', null, uni)]), conIco('paso', 'mas', null, fM, mas)]) } };
-      var pasos = h('div', 'pasos'), cKg = null, cRe;
-      if (!corporal(e) || f.peso_kg) { cKg = cuenta(E.kg(f.peso_kg), 'kg', 'Quitar 2,5 kilos', 'Añadir 2,5 kilos', function () { pon({ peso_kg: E.ajusta(f.peso_kg, -E.PASO_PESO, 0, 1000) }) }, function () { pon({ peso_kg: E.ajusta(f.peso_kg, E.PASO_PESO, 0, 1000) }) }); pasos.appendChild(cKg.n) }
-      cRe = cuenta(String(f.reps), 'repes', 'Una repetición menos', 'Una repetición más', function () { pon({ reps: E.ajusta(f.reps, -1, 0, 500) }) }, function () { pon({ reps: E.ajusta(f.reps, 1, 0, 500) }) }); pasos.appendChild(cRe.n);
-      hj.appendChild(pasos);
+      var cuenta = function (val, uni, menos, mas, fm, fM, et) { var v = led('m-v', val, null, et); return { v: v, n: h('div', 'mando', null, [teclaIco('m-t', 'menos', null, fm, menos), h('div', 'm-centro', null, [v, h('span', 'mono', uni)]), teclaIco('m-t', 'mas', null, fM, mas)]) } };
+      var pasosH = h('div', 'pasos-h'), cKg = null, cRe;
+      if (!corporal(e) || f.peso_kg) { cKg = cuenta(E.kg(f.peso_kg), 'kg', 'Quitar 2,5 kilos', 'Añadir 2,5 kilos', function () { pon({ peso_kg: E.ajusta(f.peso_kg, -E.PASO_PESO, 0, 1000) }) }, function () { pon({ peso_kg: E.ajusta(f.peso_kg, E.PASO_PESO, 0, 1000) }) }); pasosH.appendChild(cKg.n) }
+      cRe = cuenta(repLed(f.reps), 'repes', 'Una repetición menos', 'Una repetición más', function () { pon({ reps: E.ajusta(f.reps, -1, 0, 500) }) }, function () { pon({ reps: E.ajusta(f.reps, 1, 0, 500) }) }, f.reps + ' repeticiones'); pasosH.appendChild(cRe.n);
+      hj.appendChild(pasosH);
       var txtHecha = function () { return 'hecha · ' + (f.peso_kg ? E.kg(f.peso_kg) + ' × ' : '') + f.reps };
-      var bH = conIco('lima ancha', 'ok', txtHecha(), function () { hoja = null; registra(it, f) }, 'Registrar la serie ' + (k + 1));
+      var bH = conIco('tecla prin ancha', 'ok', txtHecha(), function () { hoja = null; refrescaHoja = null; registra(it, f) }, 'Registrar la serie ' + (k + 1));
       hj.appendChild(bH);
-      /* #2052: + y − cambian el texto de los números (panel, tabla de detrás, píldora de discos) sin repintar */
-      function refresca() {
-        var tk = f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '–';
-        if (cKg) cKg.v.textContent = E.kg(f.peso_kg); cRe.v.textContent = String(f.reps); bH.txt.textContent = txtHecha();
+      /* #2052: + y − cambian el texto de los números (hoja, mando de detrás y píldora de discos) sin repintar */
+      refrescaHoja = function () {
+        if (cKg) ponLed(cKg.v, E.kg(f.peso_kg)); ponLed(cRe.v, repLed(f.reps), null, f.reps + ' repeticiones'); bH.txt.textContent = txtHecha();
         if (ld) pintaDiscos();
-        var c = celdas[f.j]; if (c) { c.ck.textContent = tk; c.cr.textContent = String(f.reps) }
-        if (pilDisco && pilDisco.j === f.j && pilDisco.txt) pilDisco.txt.textContent = txtDiscos(f.peso_kg);
-      }
+      };
       ov.appendChild(hj);
     }
     function hojaCambia(ov, i, it, e, alts) {
       velo(ov);
-      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('h3', 'h-tit', 'cambiar ' + minus(e.nombre)), h('p', 's', 'Solo para este entreno, si la máquina está ocupada. Tu rutina no cambia.')]), 'cambia');
+      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('p', 'mono ante', '⇄ máquina ocupada'), h('h3', 'h-tit', 'cambiar ' + minus(e.nombre)), h('p', 's', 'Solo para este entreno, si la máquina está ocupada. Tu rutina no cambia.')]), 'cambia');
       hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Cambiar de ejercicio');
       var l = h('ul', 'lista ejes'), elige = function (a) { E.cambia(plan, i, a); guardaPlan(); hoja = null; verDibujo = false; dibuja() };
-      var fila = function (x, s) { var b = boton('fila', null, function () { elige(x.id) }, 'Cambiar por ' + x.nombre); b.appendChild(foto(x, 'red')); b.appendChild(h('span', 'eje-t', null, [h('span', 't', x.nombre), h('span', 's', s)])); b.appendChild(ico('cambia', 'tenue')); l.appendChild(h('li', null, null, [b])) };
+      var fila = function (x, s) { var b = boton('fila', null, function () { elige(x.id) }, 'Cambiar por ' + x.nombre); b.appendChild(mini(x)); b.appendChild(h('span', 'eje-t', null, [h('span', 't', x.nombre), h('span', 's', s)])); b.appendChild(ico('cambia', 'tenue')); l.appendChild(h('li', null, null, [b])) };
       if (it.orig) fila(ej(it.orig), 'volver al de tu rutina');
       alts.forEach(function (a) { var x = ej(a); fila(x, [minus(x.grupo_muscular), minus(x.equipo)].filter(Boolean).join(' · ')) });
       if (!alts.length && !it.orig) l.appendChild(h('li', 'vacio', 'Este ejercicio aún no tiene alternativas.'));
       hj.appendChild(l); ov.appendChild(hj);
+    }
+    /* «2 de 5»: la lista de ejercicios de hoy (antes, el carrusel) para saltar a otro o añadir uno */
+    function hojaLista(ov, i) {
+      velo(ov);
+      var hj = entra(h('div', 'hoja', null, [h('span', 'tirador'), h('p', 'mono ante', minus(plan.nombre)), h('h3', 'h-tit', 'ejercicios de hoy')]), 'lista');
+      hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Ejercicios de hoy');
+      var l = h('ul', 'lista ejes');
+      plan.items.forEach(function (q, k) {
+        var e = ej(q.ejercicio_id), hs = hechasDe(q.ejercicio_id).length, n = q.series_obj || 3, ok = hs >= n;
+        var b = boton('fila' + (k === i ? ' on' : '') + (ok ? ' hecho' : ''), null, function () { plan.ej = k; guardaPlan(); verDibujo = false; hoja = null; dibuja() }, e.nombre + (ok ? ', hecho' : '') + (k === i ? ', ahora' : ''));
+        b.appendChild(mini(e)); b.appendChild(h('span', 'eje-t', null, [h('span', 't', e.nombre), h('span', 's', hs + ' de ' + n + ' series' + (k === i ? ' · ahora' : ''))])); b.appendChild(ok ? ico('ok', 'ok') : h('i', 'piloto'));
+        l.appendChild(h('li', null, null, [b]));
+      });
+      hj.appendChild(l);
+      hj.appendChild(teclaIco('ancha', 'mas', 'añadir ejercicio', function () { sesion = false; hoja = null; vista = 'catalogo'; dibuja() }, 'Añadir un ejercicio'));
+      ov.appendChild(hj);
     }
     function registra(it, f) {
       var id = it.ejercicio_id, kgv = f.peso_kg, rp = f.reps;
@@ -801,7 +931,7 @@ LiosSecciones.registra({
         if (!u) return; fin = 0; datos.series = datos.series.filter(function (q) { return q.id !== u.id }); guardaCache(); sube(); dibuja();
       });
     }
-    function descansa() { finIni = Date.now(); fin = finIni + desc * 1000; arranca() }
+    function descansa() { finIni = Date.now(); fin = finIni + desc * 1000; agA = MA0; agV = 0; arranca() }   // la aguja sale de 0 y salta a su sitio con el muelle
     function finResto() {
       fin = 0; var it = plan && plan.items[plan.ej || 0];
       if (it && hechasDe(it.ejercicio_id).length >= (it.series_obj || 3) && plan.items[(plan.ej || 0) + 1]) { plan.ej = (plan.ej || 0) + 1; guardaPlan(); verDibujo = false }
@@ -812,11 +942,11 @@ LiosSecciones.registra({
       if (reloj || typeof setInterval === 'undefined') return;
       reloj = setInterval(function () {
         if (!plan) { clearInterval(reloj); reloj = 0; return }
-        if (tReloj) tReloj.textContent = E.mm((Date.now() - (plan.t0 || Date.now())) / 1000);
+        if (tReloj) ponLed(tReloj, E.mm((Date.now() - (plan.t0 || Date.now())) / 1000), null, 'Tiempo de entreno');
         if (fin) {
           var q = E.restante(fin, Date.now());
           if (q <= 0) { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([200, 100, 200]); finResto() }
-          else if (tResto) { tResto.n.textContent = E.mm(q); estilo(tResto.aro, '--p', (q / tResto.tot * 100).toFixed(1) + '%') }
+          else if (tResto) { pintaResto(); if (!agRaf) aguja(0) }
         }
       }, 500);
     }
@@ -828,14 +958,16 @@ LiosSecciones.registra({
       var z = E.zonas(ids, datos.ejercicios), ahora = new Date(), mins = Math.max(1, Math.round((Date.now() - (plan.t0 || Date.now())) / 60000));
       var hechos = plan.items.filter(function (q) { return hechasDe(q.ejercicio_id).length >= (q.series_obj || 3) }).length;
       var ov = h('section', 'entreno fin'); ov.setAttribute('aria-label', 'Entreno terminado');
-      ov.appendChild(h('header', 'f-cab', null, [h('p', 'ante', DC[ahora.getDay()] + ' ' + ahora.getDate() + ' ' + MESES[ahora.getMonth()].slice(0, 3) + ' · ' + mins + ' min'), h('h2', 'f-tit', minus(plan.nombre) + ' hecho')]));
+      ov.appendChild(h('div', 'k-top', null, [logo(), h('span', 'k-canal', null, [h('i', 'pip'), h('span', 'mono', 'ch2 · kai · resumen')])]));
+      ov.appendChild(h('header', 'f-cab', null, [h('p', 'mono ante', DC[ahora.getDay()] + ' ' + ahora.getDate() + ' ' + MESES[ahora.getMonth()].slice(0, 3) + ' · ' + mins + ' min'), h('h2', 'f-tit', minus(plan.nombre) + ' hecho')]));
       ov.appendChild(h('div', 'f-cuerpos', null, [h('figure', null, null, [cuerpo('', 'f', z), h('figcaption', null, 'frente')]), h('figure', null, null, [cuerpo('', 'b', z), h('figcaption', null, 'espalda')])]));
-      var dato = function (v, t) { return h('div', null, null, [h('dd', null, v), h('dt', null, t)]) };
-      ov.appendChild(h('dl', 'f-datos', null, [dato(String(ul.length), 'series'), dato(String(Math.round(vol / 10) * 10).replace(/\B(?=(\d{3})+$)/g, '.'), 'kilos movidos'), dato(hechos + ' de ' + plan.items.length, 'ejercicios')]));
+      var dato = function (v, t) { return h('div', null, null, [h('dd', null, null, [v]), h('dt', 'mono', t)]) }, kgs = Math.round(vol / 10) * 10;   // #2069: cifras en LED
+      ov.appendChild(h('dl', 'f-datos', null, [dato(led('f-v', String(ul.length)), 'series'), dato(led('f-v', String(kgs), null, String(kgs).replace(/\B(?=(\d{3})+$)/g, '.') + ' kilos'), 'kilos movidos'), dato(led('f-v', String(hechos), String(plan.items.length), hechos + ' de ' + plan.items.length), 'ejercicios')]));
+      var fl = h('ul', 'f-lista'); ids.forEach(function (id) { var e = ej(id); fl.appendChild(h('li', null, null, [mini(e), h('span', 'tt', null, [h('b', null, e.nombre), h('span', null, E.seriesDe(s, id).join(' · '))])])) }); if (ids.length) ov.appendChild(fl);   // #2069: lo que hiciste, ejercicio a ejercicio
       if (rec) ov.appendChild(h('div', 'f-pr', null, [ico('copa', 'copa'), h('span', 'tt', null, [h('b', null, 'Récord en ' + minus(rec.e.nombre)), h('span', 's', (rec.s.peso_kg ? E.kg(rec.s.peso_kg) + ' kg × ' : '× ') + rec.s.reps + ' · antes, ' + prevTxt(rec.p))]), cara(caraDe({ mejorQuePrevia: true }))]));
-      var pie = h('div', 'f-pie', null, [conIco('lima ancha', 'ok', 'guardar entreno', termina)]);
-      if (!plan.rutina_id && plan.items.length) pie.appendChild(boton('plana', 'guardar como rutina', function () { var its = plan.items.slice(); termina(); abreEditor(null, its) }));
-      pie.appendChild(boton('plana', 'seguir entrenando', function () { finV = false; dibuja() }));
+      var pie = h('div', 'f-pie', null, [conIco('tecla prin ancha', 'ok', 'guardar entreno', termina)]);
+      if (!plan.rutina_id && plan.items.length) pie.appendChild(tecla('', 'guardar como rutina', function () { var its = plan.items.slice(); termina(); abreEditor(null, its) }));
+      pie.appendChild(tecla('', 'seguir entrenando', function () { finV = false; dibuja() }));
       ov.appendChild(pie); R.appendChild(ov);
     }
     function termina() {
@@ -873,16 +1005,18 @@ LiosSecciones.registra({
     function libre() { abrePicker({ inicial: [], etiqueta: 'Empezar', cancela: function () { dibuja() }, ok: function (ids) {
       empiezaPlan({ rutina_id: null, nombre: 'Entreno libre', items: ids.map(function (id) { return { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }) }) } }) }
     function cabV(titulo, atras) {
+      R.appendChild(h('div', 'k-top', null, [logo(), h('span', 'k-canal', null, [h('i', 'pip'), h('span', 'mono', 'ch2 · kai · ' + minus(titulo))])]));
       var cab = h('div', 'ent-cab');
-      if (atras) cab.appendChild(boton('ent-atras', '‹', atras, 'Volver'));
+      if (atras) cab.appendChild(teclaIco('ent-atras', 'atras', null, atras, 'Volver'));
       cab.appendChild(h('h2', 'ent-tit', titulo));
-      cab.appendChild(h('span', 'ent-chapa' + (pendientes ? ' pend' : ''), pendientes ? pendientes + ' sin subir' : (typeof navigator !== 'undefined' && navigator.onLine === false ? 'Sin red' : 'Al día')));
+      var sinRed = typeof navigator !== 'undefined' && navigator.onLine === false;
+      cab.appendChild(h('span', 'ent-chapa mono' + (pendientes ? ' pend' : sinRed ? ' pend' : ''), null, [h('i', 'pip'), h('span', null, pendientes ? pendientes + ' sin subir' : sinRed ? 'sin red' : 'al día')]));
       R.appendChild(cab);
       if (aviso) R.appendChild(h('p', 'ent-aviso', aviso));
     }
     function chips(valores, actual, etiqueta, f, cls) {
       var c = h('div', 'ent-chips' + (cls ? ' ' + cls : ''));
-      valores.forEach(function (v) { c.appendChild(boton('ent-chip' + (v === actual ? ' on' : ''), etiqueta(v), function () { f(v) })) });
+      valores.forEach(function (v) { var b = boton('tecla ent-chip' + (v === actual ? ' on' : ''), etiqueta(v), function () { f(v) }); b.setAttribute('aria-pressed', v === actual ? 'true' : 'false'); c.appendChild(b) });
       return c;
     }
     function abrePicker(o) { pk = { sel: o.inicial.slice(), texto: '', grupo: '', crear: false, msg: '', ok: o.ok, cancela: o.cancela, etiqueta: o.etiqueta, nuevoG: '' }; dibuja(); arriba() }
@@ -900,14 +1034,14 @@ LiosSecciones.registra({
         r.slice(0, 80).forEach(function (e) {
           var on = pk.sel.indexOf(e.id) >= 0, b = boton('ent-fila' + (on ? ' sel' : ''), null, function () { var i = pk.sel.indexOf(e.id); if (i >= 0) pk.sel.splice(i, 1); else pk.sel.push(e.id); pintaLista(); pintaPie() }, e.nombre);
           b.setAttribute('aria-pressed', on ? 'true' : 'false');
-          b.appendChild(h('span', 'ent-nom', e.nombre)); b.appendChild(h('span', 'ent-prog', on ? '✓' : [e.grupo_muscular, e.propio ? 'propio' : ''].filter(Boolean).join(' · '))); lista.appendChild(h('li', null, null, [b]));
+          b.appendChild(mini(e)); b.appendChild(h('span', 'eje-t', null, [h('span', 't ent-nom', e.nombre), h('span', 's ent-prog', [minus(e.grupo_muscular), e.propio ? 'propio' : ''].filter(Boolean).join(' · '))])); b.appendChild(h('i', 'piloto')); lista.appendChild(h('li', null, null, [b]));
         });
       }
       var pie = h('div', 'ent-pie');
       function pintaPie() {
         pie.innerHTML = '';
-        pie.appendChild(boton('ent-sec ent-ancho', '+ Crear ejercicio propio', function () { pk.crear = true; pk.nuevoN = pk.texto; pk.msg = ''; dibuja() }));
-        pie.appendChild(boton('ent-reg', pk.etiqueta + ' (' + pk.sel.length + ')', function () { if (!pk.sel.length) { pk.msg = 'Elige al menos un ejercicio.'; dibuja(); return } var ok = pk.ok, ids = pk.sel.slice(); pk = null; ok(ids) }));
+        pie.appendChild(conIco('tecla ent-sec', 'mas', 'propio', function () { pk.crear = true; pk.nuevoN = pk.texto; pk.msg = ''; dibuja() }, '+ Crear ejercicio propio'));
+        pie.appendChild(boton('tecla prin ent-reg', pk.etiqueta + ' (' + pk.sel.length + ')', function () { if (!pk.sel.length) { pk.msg = 'Elige al menos un ejercicio.'; dibuja(); return } var ok = pk.ok, ids = pk.sel.slice(); pk = null; ok(ids) }));
         if (pk.msg) pie.appendChild(h('p', 'ent-aviso', pk.msg));
       }
       zona.appendChild(buscador); zona.appendChild(gr); zona.appendChild(lista); R.appendChild(zona); R.appendChild(pie);
@@ -920,7 +1054,7 @@ LiosSecciones.registra({
       f.appendChild(h('p', 'ent-musc ent-rot', 'Grupo muscular'));
       f.appendChild(chips(E.grupos(datos.ejercicios), pk.nuevoG, String, function (v) { pk.nuevoG = v; dibuja() }, 'ent-grupos'));
       f.appendChild(campo('ent-in', eq, 'Equipo (opcional)', function (v) { pk.nuevoE = v }));
-      f.appendChild(h('div', 'ent-acc', null, [boton('ent-sec', 'Cancelar', function () { pk.crear = false; dibuja() }), boton('ent-reg', 'Crear y añadir', creaEjercicio)]));
+      f.appendChild(h('div', 'ent-acc', null, [boton('tecla ent-sec', 'Cancelar', function () { pk.crear = false; dibuja() }), boton('tecla prin ent-reg', 'Crear y añadir', creaEjercicio)]));
       return f;
     }
     function creaEjercicio() {
@@ -937,35 +1071,70 @@ LiosSecciones.registra({
       ed = { id: r ? r.id : null, nombre: r ? r.nombre : '', creado: r && r.creado, dias: (r && r.dias || []).map(Number), msg: '', items: (r ? itemsDe(r.id) : items || []).map(function (i) { return { ejercicio_id: i.ejercicio_id, series_obj: i.series_obj || 3, reps_obj: i.reps_obj || 8 } }) };
       dibuja(); arriba();
     }
+    /* ---------- editor de rutinas (#2069): una pieza de hardware ----------
+       El nombre va en una pantalla; los días son 7 teclas con piloto; cada ejercicio es un módulo con su número en LED, el dibujo,
+       el nombre entero (hasta dos líneas, nunca cortado), dos steppers en LED (series y repes) y, en el riel de la izquierda, ↑ y ↓.
+       × quita el módulo y deja «deshacer» 5 s. + y − y los días solo cambian su cifra o su piloto: el editor no se vuelve a montar. */
+    var dos = function (n) { return n < 10 ? '0' + n : String(n) };
     function dibujaEditor() {
       cabV(ed.id ? 'Editar rutina' : 'Nueva rutina', function () { ed = null; dibuja() });
-      R.appendChild(campo('ent-in', ed.nombre, 'Nombre de la rutina', function (v) { ed.nombre = v }));
-      /* días de la rutina (#1941), lunes primero; sin ninguno, va por turnos */
-      R.appendChild(h('p', 'ent-dias-t', ed.dias.length ? 'Días de entreno' : 'Días de entreno · sin días, va por turnos'));
+      R.appendChild(h('label', 'ed-pantalla', null, [h('span', 'mono', 'nombre'), campo('ent-in', ed.nombre, 'Nombre de la rutina', function (v) { ed.nombre = v })]));
+      /* días (#1941), lunes primero; sin ninguno, va por turnos */
+      var tDias = h('span', 'mono ent-dias-t'), nDias = h('span', 'mono ed-n');
+      var pintaDias = function () { var n = ed.dias.length; tDias.textContent = n ? 'días de entreno' : 'días de entreno · sin días, va por turnos'; nDias.textContent = n ? n + (n === 1 ? ' día' : ' días') : '' };
+      pintaDias();
+      R.appendChild(h('div', 'ed-lbl', null, [h('i', 'pip'), tDias, nDias]));
       R.appendChild(h('div', 'ent-dias', null, [1, 2, 3, 4, 5, 6, 0].map(function (x) {
-        var on = ed.dias.indexOf(x) >= 0, b = boton('ent-dia' + (on ? ' on' : ''), 'DLMXJVS'[x], function () { ed.dias = on ? ed.dias.filter(function (y) { return y !== x }) : ed.dias.concat([x]); dibuja() }, 'Entrena el ' + DIAS[x]);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false'); return b })));
-      var lista = h('ul', 'ent-lista'), its = ed.items;
-      if (!its.length) R.appendChild(h('p', 'ent-vacio', 'Añade ejercicios del catálogo.'));
-      its.forEach(function (it, k) {
-        var mueve = function (dx) { var t = its[k + dx]; its[k + dx] = it; its[k] = t; dibuja() };
-        lista.appendChild(h('li', 'ent-ed', null, [
-          h('span', 'ent-nom', (k + 1) + '. ' + ej(it.ejercicio_id).nombre),
-          h('div', 'ent-ed-c', null, [
-            boton('ent-mini', '−', function () { it.series_obj = E.ajusta(it.series_obj, -1, 1, 20); dibuja() }, 'Menos series'), h('b', null, it.series_obj + ' ×'), boton('ent-mini', '+', function () { it.series_obj = E.ajusta(it.series_obj, 1, 1, 20); dibuja() }, 'Más series'),
-            boton('ent-mini', '−', function () { it.reps_obj = E.ajusta(it.reps_obj, -1, 1, 200); dibuja() }, 'Menos repeticiones'), h('b', null, it.reps_obj + ' rep'), boton('ent-mini', '+', function () { it.reps_obj = E.ajusta(it.reps_obj, 1, 1, 200); dibuja() }, 'Más repeticiones'),
-            boton('ent-mini', '↑', function () { if (k) mueve(-1) }, 'Subir'), boton('ent-mini', '↓', function () { if (k < its.length - 1) mueve(1) }, 'Bajar'),
-            boton('ent-mini', '✕', function () { its.splice(k, 1); dibuja() }, 'Quitar')])]));
-      });
+        var b = boton('tecla ent-dia' + (ed.dias.indexOf(x) >= 0 ? ' on' : ''), 'DLMXJVS'[x], function () {
+          var on = ed.dias.indexOf(x) >= 0; ed.dias = on ? ed.dias.filter(function (y) { return y !== x }) : ed.dias.concat([x]);
+          b.className = 'tecla ent-dia' + (on ? '' : ' on'); b.setAttribute('aria-pressed', on ? 'false' : 'true'); pintaDias();
+        }, 'Entrena el ' + DIAS[x]);
+        b.setAttribute('aria-pressed', ed.dias.indexOf(x) >= 0 ? 'true' : 'false'); b.appendChild(h('i', 'piloto')); return b;
+      })));
+      var its = ed.items;
+      R.appendChild(h('div', 'ed-lbl', null, [h('i', 'pip'), h('span', 'mono', 'ejercicios'), h('span', 'mono ed-n', its.length ? its.length + (its.length === 1 ? ' módulo' : ' módulos') : '')]));
+      var lista = h('ol', 'ed-mods');
+      if (!its.length) R.appendChild(h('p', 'ent-vacio', 'Sin ejercicios todavía. Añádelos del catálogo: cada uno será un módulo con sus series y repeticiones.'));
+      its.forEach(function (it, k) { lista.appendChild(modulo(it, k)) });
       R.appendChild(lista);
-      R.appendChild(boton('ent-sec ent-ancho', '+ Añadir ejercicios', function () {
+      R.appendChild(conIco('ed-anade', 'mas', 'añadir ejercicios', function () {
         var e0 = ed; ed = null;
         abrePicker({ inicial: its.map(function (i) { return i.ejercicio_id }), etiqueta: 'Hecho', cancela: function () { ed = e0; dibuja() }, ok: function (ids) {
-          ed = e0; ed.items = ids.map(function (id) { return its.filter(function (i) { return i.ejercicio_id === id })[0] || { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }); dibuja() } }) }));
-      if (ed.msg) R.appendChild(h('p', 'ent-aviso', ed.msg));
-      R.appendChild(boton('ent-reg', 'Guardar rutina', guardaEditor));
-      if (ed.id) R.appendChild(boton('ent-sec ent-ancho', 'Archivar rutina', function () {
+          ed = e0; ed.items = ids.map(function (id) { return its.filter(function (i) { return i.ejercicio_id === id })[0] || { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }); dibuja() } }) }, 'Añadir ejercicios del catálogo'));
+      if (ed.msg) { var m = h('p', 'ent-aviso', ed.msg); m.setAttribute('role', 'alert'); R.appendChild(m) }
+      var pie = h('div', 'ed-pie');   // pegado abajo, sobre la barra: «deshacer» (si acabas de quitar uno), guardar y archivar
+      if (ed.quitado) {
+        var q = ed.quitado, av = h('div', 'ed-deshaz', null, [h('span', 'ma-t', null, [h('b', null, 'quitado '), h('span', null, ej(q.it.ejercicio_id).nombre)]), conIco('tecla', 'vuelta', 'deshacer', function () { its.splice(Math.min(q.k, its.length), 0, q.it); ed.quitado = null; ed.movido = { k: q.k, dir: 'vuelve', t: Date.now() }; dibuja() }, 'Deshacer: volver a poner ' + ej(q.it.ejercicio_id).nombre)]);
+        av.setAttribute('role', 'status'); pie.appendChild(av);
+      }
+      var acc = h('div', 'ed-acc', null, [tecla('prin ancha', 'Guardar rutina', guardaEditor)]);
+      if (ed.id) acc.appendChild(tecla('ed-arch', 'Archivar rutina', function () {
         var id = ed.id; E.archivaRutina(cola, null, id).then(function () { datos.rutinas = datos.rutinas.filter(function (x) { return x.id !== id }); guardaCache(); ed = null; sube(); dibuja() }) }));
+      pie.appendChild(acc); R.appendChild(pie);
+    }
+    function modulo(it, k) {
+      var its = ed.items, e = ej(it.ejercicio_id), mv = ed.movido && ed.movido.k === k && Date.now() - ed.movido.t < 500 ? ed.movido.dir : '';
+      var li = h('li', 'ed-mod' + (mv ? ' ' + mv : ''));
+      var mueve = function (dx) { var t = its[k + dx]; if (!t) return; its[k + dx] = it; its[k] = t; ed.quitado = null; ed.movido = { k: k + dx, dir: dx < 0 ? 'sube' : 'baja', t: Date.now() }; dibuja() };
+      var sb = teclaIco('ed-mv', 'flecha', null, function () { mueve(-1) }, 'Subir ' + e.nombre), bj = teclaIco('ed-mv baja', 'flecha', null, function () { mueve(1) }, 'Bajar ' + e.nombre);
+      if (!k) sb.setAttribute('aria-disabled', 'true'); if (k === its.length - 1) bj.setAttribute('aria-disabled', 'true');
+      li.appendChild(h('div', 'ed-rail', null, [sb, led('ed-num', dos(k + 1), null, 'Ejercicio ' + (k + 1) + ' de ' + its.length), bj]));
+      /* stepper: la cifra en LED entre − y +; solo cambia la cifra (y el tope apaga su tecla) */
+      var stepper = function (lbl, clave, min, max, et) {
+        var v = led('ed-v', dos(it[clave]), null, et(it[clave])), mn, mx;
+        var paso = function (dx) {
+          var nv = E.ajusta(it[clave], dx, min, max); if (nv === it[clave]) return; it[clave] = nv;
+          ponLed(v, dos(nv), null, et(nv)); golpe(v, dx > 0 ? -4 : 4); topes();
+        };
+        var topes = function () { mn.setAttribute('aria-disabled', it[clave] <= min ? 'true' : 'false'); mx.setAttribute('aria-disabled', it[clave] >= max ? 'true' : 'false') };
+        mn = teclaIco('ed-pm', 'menos', null, function () { paso(-1) }, 'Menos ' + lbl + ' en ' + e.nombre); mx = teclaIco('ed-pm', 'mas', null, function () { paso(1) }, 'Más ' + lbl + ' en ' + e.nombre); topes();
+        return h('div', 'ed-st ed-' + clave, null, [h('span', 'mono', lbl), h('div', 'ed-st-c', null, [mn, v, mx])]);
+      };
+      li.appendChild(h('div', 'ed-cuerpo', null, [
+        h('div', 'ed-mcab', null, [mini(e), h('span', 'ed-nom', null, [h('b', 'ent-nom', e.nombre), h('span', 'mono', [minus(e.grupo_muscular), minus(e.equipo)].filter(Boolean).join(' · '))]),
+          teclaIco('ed-x', 'x', null, function () { ed.quitado = { it: it, k: k, t: Date.now() }; ed.movido = null; its.splice(k, 1); dibuja(); var q = ed && ed.quitado; if (typeof setTimeout === 'function') setTimeout(function () { if (ed && ed.quitado === q) { ed.quitado = null; dibuja() } }, 5000) }, 'Quitar ' + e.nombre)]),
+        h('div', 'ed-sts', null, [stepper('series', 'series_obj', 1, 20, function (n) { return n + (n === 1 ? ' serie' : ' series') }), stepper('repes', 'reps_obj', 1, 200, function (n) { return n + (n === 1 ? ' repetición' : ' repeticiones') })])]));
+      return li;
     }
     function guardaEditor() {
       E.guardaRutina({ cola: cola, uuid: uuid, id: ed.id, nombre: ed.nombre, items: ed.items, creado: ed.creado, dias: ed.dias }).then(function (r) {

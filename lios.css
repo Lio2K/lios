@@ -239,3 +239,48 @@ select.campo{appearance:none;-webkit-appearance:none}
 .hor-fila{display:grid;grid-template-columns:40px 1fr 118px;gap:12px;align-items:center;min-height:52px;list-style:none}
 .hor-fila .t{font-weight:700}.campo.hora{height:44px;padding:0 10px;font-variant-numeric:tabular-nums;text-align:center}
 .hor-gym{margin-top:8px}.hor-gym:empty{display:none}
+
+/* ══ Base visual v3 (#2069, maqueta diseno/v3/lios-v3.html aprobada en #2058). La usan todas las pantallas; la fase 2 solo la aplica.
+   Negro con rejilla de puntos, un color de LED por sección (--k), LED de 7 segmentos (led.js), teclas que se hunden y barra de teclas con piloto.
+   Sin marrón (N17): las variables del sello pasan a grafito. Iconos limpios de trazo; matriz de puntos solo en el logo y los títulos. ══ */
+@font-face{font-family:Archivo;font-weight:400;font-display:swap;src:url(vendor/archivo-400.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:600;font-display:swap;src:url(vendor/archivo-600.woff2) format("woff2")}
+@property --k{syntax:'<color>';inherits:true;initial-value:#F2F2EF}
+:root{--negro3:#000;--carbon:#0C0C0C;--placa:#111111;--tecla:#171717;--grafito:#262626;--linea:#1E1E1E;--gris:#9A9A9A;--gris2:#6E6E6E;--blanco:#F2F2EF;
+--c-hoy:#F2F2EF;--c-kai:#FF7A1A;--c-hab:#36E39B;--c-age:#FFD23F;--c-sal:#3CC8FF;--c-kin:#FF2A1F;--k:var(--c-hoy);
+--mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;--curva:cubic-bezier(.2,.8,.2,1);--muelle3:cubic-bezier(.34,1.42,.5,1);
+--sello:#262626;--sello2:#3A3A3A;--sello-rgb:38,38,38;--sello2-rgb:58,58,58;--cuerpo:Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{background:#000 radial-gradient(circle at 1px 1px,#151515 1px,transparent 1.2px) 0 0/8px 8px;transition:--k .45s var(--curva)}
+#p-hoy{--k:var(--c-hoy)}#p-kai{--k:var(--c-kai)}#p-habitos{--k:var(--c-hab)}#p-agenda{--k:var(--c-age)}#p-kingdom{--k:var(--c-kin)}#p-extra{--k:var(--c-sal)}
+.mono{font:400 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gris);font-variant-numeric:tabular-nums}
+/* LED de 7 segmentos: los apagados se ven (≥#2C2C2C sobre negro, lección #2027) */
+.led{display:inline-flex;align-items:flex-end;color:var(--k);line-height:1}
+.led .seg{height:100%;width:auto;display:block;overflow:visible}
+.led .sg{fill:currentColor;opacity:.17}.led .sg.on{opacity:1}
+.led.brilla .seg{filter:drop-shadow(0 0 6px color-mix(in srgb,currentColor 45%,transparent))}
+.led .den{margin-left:5px;font:600 15px/1 var(--mono);color:var(--gris);letter-spacing:0}
+.dm{display:block;height:100%;width:auto}.dm .d1{fill:currentColor}.dm .dg{fill:currentColor;opacity:.09}
+/* teclas: recorrido de 2 px al pulsar; la principal en el color de la sección */
+.tecla{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;min-width:48px;padding:0 18px;border-radius:12px;background:linear-gradient(#1c1c1c,#141414);color:var(--blanco);font-weight:600;
+ box-shadow:inset 0 1px 0 #2c2c2c,0 3px 0 #050505,0 4px 10px #000a;transition:transform .12s var(--curva),box-shadow .12s var(--curva);user-select:none;-webkit-user-select:none}
+.tecla:active{transform:translateY(2px) scale(.985);box-shadow:inset 0 1px 0 #262626,0 1px 0 #050505,0 1px 4px #000a}
+.tecla.prin{background:linear-gradient(color-mix(in srgb,var(--k),#fff 8%),var(--k));color:#0a0a0a;
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--k) 40%,#fff),0 4px 0 color-mix(in srgb,var(--k) 38%,#000),0 8px 28px color-mix(in srgb,var(--k) 30%,transparent)}
+.tecla.prin:active{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--k) 40%,#fff),0 1px 0 color-mix(in srgb,var(--k) 38%,#000),0 2px 10px color-mix(in srgb,var(--k) 30%,transparent)}
+.tecla[disabled],.tecla[aria-disabled=true]{opacity:.4;pointer-events:none}
+.tecla svg{width:20px;height:20px}
+/* barra de teclas: cada pestaña es una tecla con su piloto de color (apagado al 18 %, encendido con halo en la activa) */
+.barra{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));gap:6px;padding:7px;border-radius:24px;background:rgba(14,14,14,.74);box-shadow:inset 0 1px 0 #ffffff14,inset 0 0 0 1px #ffffff0a,0 12px 40px #000}
+.barra .luz{display:none}
+.barra [role=tab]{height:56px;gap:5px;border-radius:17px;background:linear-gradient(#161616,#111);box-shadow:inset 0 1px 0 #242424,0 2px 0 #050505;color:var(--gris2);font:400 11.5px/1 var(--mono);letter-spacing:.02em;transition:transform .12s var(--curva),box-shadow .12s,color .3s}
+.barra [role=tab]:active{scale:1;transform:translateY(2px);box-shadow:inset 0 1px 0 #1f1f1f,0 0 0 #050505}
+.barra [role=tab]::after{content:"";position:absolute;top:7px;right:9px;width:5px;height:5px;border-radius:50%;background:var(--c,#fff);opacity:.18;transition:opacity .3s,box-shadow .3s}
+.barra [data-r=hoy]{--c:var(--c-hoy)}.barra [data-r=kai]{--c:var(--c-kai)}.barra [data-r=habitos]{--c:var(--c-hab)}.barra [data-r=agenda]{--c:var(--c-age)}.barra [data-r=kingdom]{--c:var(--c-kin)}
+.barra [aria-selected=true]{color:var(--c);background:linear-gradient(#1d1d1d,#151515)}
+.barra [aria-selected=true]::after{opacity:1;box-shadow:0 0 6px 1px var(--c)}
+.barra [role=tab] svg{width:20px;height:20px}
+.barra .kai-tab{width:22px;height:22px;opacity:.55}.barra [aria-selected=true] .kai-tab{opacity:1;box-shadow:0 0 0 1.5px var(--c-kai)}
+.suelo{background:linear-gradient(transparent,#000 60%)}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.barra{background:rgba(14,14,14,.97)}}
+@media (max-width:370px){.barra [role=tab]{font-size:10.5px;letter-spacing:0}}
+@media (prefers-reduced-motion:reduce){#app{transition:none}.tecla,.barra [role=tab]{transition:none}}
