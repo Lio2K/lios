@@ -1,0 +1,30 @@
+/* LiOS · estilos de la sección Salud. Solo selectores bajo .sec-vista[data-seccion=salud]. QA a 390 px pendiente en navegador. */
+.sec-vista[data-seccion=salud]{padding:0 16px 24px}
+[data-seccion=salud] button,[data-seccion=salud] label{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-seccion=salud] .sal-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+[data-seccion=salud] .sal-tit{font:italic 900 24px/32px var(--rotulo);text-transform:uppercase;letter-spacing:-.01em;margin:0}
+[data-seccion=salud] .sal-chapa{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:var(--g-papel);color:var(--tinta);font:italic 900 12px/1 var(--rotulo);text-transform:uppercase;white-space:nowrap}
+[data-seccion=salud] .sal-chapa.pend{box-shadow:inset 0 0 0 2px var(--texto)}
+[data-seccion=salud] .sal-sub,[data-seccion=salud] .sal-vacio,[data-seccion=salud] .sal-ocupado{font-size:14px;font-weight:600;color:var(--tenue);margin:4px 0 12px}
+[data-seccion=salud] .sal-aviso{font-size:14px;font-weight:700;margin:12px 0;padding:12px 16px;border-radius:var(--r2);background:var(--g-pieza)}
+[data-seccion=salud] .sal-kai{margin:0 0 16px;padding:12px 16px;border-radius:var(--r2);background:var(--g-pieza)}
+[data-seccion=salud] .sal-kai small,[data-seccion=salud] .sal-hora small{display:block;font:700 12px/16px var(--cuerpo);letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
+[data-seccion=salud] .sal-kai p{margin:4px 0 0;font-weight:700}
+[data-seccion=salud] .sal-bloque{margin:0 0 24px;animation:sec-entra var(--mov-pagina) var(--mov-curva)}
+[data-seccion=salud] .sal-h3{font:700 14px/20px var(--cuerpo);letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:0 0 8px}
+[data-seccion=salud] .sal-fila{display:flex;gap:8px;margin:0 0 12px}
+[data-seccion=salud] .sal-chip{flex:1;min-width:0;height:48px;border-radius:999px;background:rgba(var(--luz),.08);font:900 18px/1 var(--cuerpo)}
+[data-seccion=salud] .sal-chip.sel{background:var(--papel);color:var(--tinta)}
+[data-seccion=salud] .sal-hora{flex:1;min-width:0}
+[data-seccion=salud] .sal-campo{display:block;width:100%;box-sizing:border-box;height:48px;padding:0 16px;margin:0 0 12px;border:0;border-radius:var(--r2);background:rgba(var(--luz),.08);color:var(--texto);font:600 16px/1 var(--cuerpo)}
+[data-seccion=salud] .sal-hora .sal-campo{margin:4px 0 0}
+[data-seccion=salud] .sal-reg{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;height:56px;margin:0 0 8px;border-radius:999px;background:var(--g-acento);color:var(--tinta);font-weight:800;font-size:16px;transition:transform .15s var(--mov-curva)}
+[data-seccion=salud] .sal-reg:active{transform:scale(.96)}
+[data-seccion=salud] .sal-archivo input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+[data-seccion=salud] .sal-sec{flex:none;min-width:96px;height:48px;padding:0 16px;border-radius:999px;background:rgba(var(--luz),.08);font-weight:700}
+[data-seccion=salud] .sal-ancho.sal-sec{width:100%;margin-top:8px}
+[data-seccion=salud] .sal-deshacer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:var(--g-pieza);font-weight:700}
+[data-seccion=salud] .sal-lista{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+[data-seccion=salud] .sal-doc{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:4px 8px 4px 16px;border-radius:var(--r2);background:var(--g-pieza);font-weight:600}
+[data-seccion=salud] .sal-codigo{font:italic 900 24px/36px var(--rotulo);letter-spacing:.04em;word-break:break-word;margin:16px 0 24px;padding:16px;border-radius:var(--r2);background:var(--g-papel);color:var(--tinta);user-select:all}
+@media (prefers-reduced-motion:reduce){[data-seccion=salud] .sal-bloque{animation:none}[data-seccion=salud] .sal-reg{transition:none}}
