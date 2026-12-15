@@ -1,5 +1,5 @@
 /* LiOS · sección Salud (IDEA_19). Diseño: diseno/SALUD_REGISTRO.md · claves y formato .lsf: salud/FICHA_MEDICA.md §2-3.
-   Comida en 1-2 toques, sueño a mano, ficha médica cifrada en el móvil y consejo de hoy de Kai (lios.kai_hoy).
+   Comida en 1-2 toques (con merienda), agua en vasos, sueño arrastrando la luna y el sol, ficha médica como carné cifrado y documentos cifrados (#1912, maqueta lios2).
    Cifrado: AES-256-GCM con una DEK aleatoria; la DEK solo sale del móvil envuelta (con la frase o con el código de recuperación).
    Campos de texto: 'v1.<sal>.<iv>.<texto+etiqueta>' como «Solo yo»; aquí la clave es la DEK y la sal (16 B) solo mantiene la forma.
    La lógica pura cuelga de LiosSalud y se prueba con node (prueba_salud.js). Cola sin red como la del Entrenador. */
@@ -105,21 +105,27 @@ var LiosSalud = (function () {
     });
   }
 
-  /* ---------- comida y sueño ---------- */
-  /* Franja por la hora: la hora decide (SALUD_REGISTRO §2). Antes de 11:30 desayuno, hasta las 17:00 comida, después cena. */
-  function franjaPorHora(d) { var m = d.getHours() * 60 + d.getMinutes(); return m < 690 ? 'desayuno' : m < 1020 ? 'comida' : 'cena' }
-  var RACIONES = { 1: '½', 2: '1', 4: '2' };
-  /* Sueño a mano: «me dormí» y «me desperté» como HH:MM. El despertar es de hoy; si dormir cae después, fue ayer. noche = día del despertar. */
+  /* ---------- comida, agua y sueño ---------- */
+  /* Franja por la hora (la hora decide, SALUD_REGISTRO §2; merienda desde #1912): antes de 11:30 desayuno, hasta 17:00 comida, hasta 19:00 merienda, después cena. */
+  var FRANJAS = ['desayuno', 'comida', 'merienda', 'cena'];
+  function franjaPorHora(d) { var m = d.getHours() * 60 + d.getMinutes(); return m < 690 ? 'desayuno' : m < 1020 ? 'comida' : m < 1140 ? 'merienda' : 'cena' }
+  var RACIONES = { 1: '½', 2: '1', 4: '2' }, RACION_TXT = { 1: 'poco', 2: 'normal', 4: 'mucho' };
+  /* Sueño: «me dormí» y «me desperté» como HH:MM. El despertar es de hoy; si dormir cae después, fue ayer. noche = día del despertar.
+     La calidad (1-5) es opcional desde #1912: arrastrar la luna y el sol guarda la noche sin inventar cómo dormiste. */
   function calculaSueno(ahora, dormir, despertar, calidad) {
     var m = /^(\d{1,2}):(\d{2})$/, a = m.exec(dormir || ''), b = m.exec(despertar || '');
     if (!a || !b || +a[1] > 23 || +b[1] > 23 || +a[2] > 59 || +b[2] > 59) return { error: 'Pon las dos horas.' };
-    var q = Number(calidad); if (!(q >= 1 && q <= 5) || q % 1) return { error: 'Elige la calidad de 1 a 5.' };
+    var q = calidad == null ? null : Number(calidad); if (q !== null && (!(q >= 1 && q <= 5) || q % 1)) return { error: 'Elige la calidad de 1 a 5.' };
     var d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), +b[1], +b[2]), s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +a[1], +a[2]);
     if (s >= d) s = new Date(s.getFullYear(), s.getMonth(), s.getDate() - 1, +a[1], +a[2]);
     var horas = Math.round((d - s) / 36000) / 100;
     return { noche: hoyISO(d), dormir: s.toISOString(), despertar: d.toISOString(), horas: horas, calidad: q, raro: horas > 16 };
   }
   var durac = function (h) { var m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') };
+  /* pista del sueño de la maqueta: de 20:00 a 12:00 (960 min), a saltos de 15 min. aPista('23:30') = 210 */
+  var aPista = function (hm) { var p = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); if (!p) return null; return ((+p[1] * 60 + +p[2]) - 1200 + 1440) % 1440 };
+  var dePista = function (m) { var x = (1200 + m) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0') };
+  var horaLocal = function (iso) { var d = new Date(iso); return isNaN(d) ? null : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
   /* Consejo de Kai de hoy: solo el de la fecha de hoy, texto plano y ≤200 caracteres. */
   function consejoDeHoy(filas, hoy) {
     var f = (filas || []).filter(function (x) { return x && x.dia === hoy && typeof x.consejo === 'string' && x.consejo })[0];
@@ -137,7 +143,7 @@ var LiosSalud = (function () {
     return { todos: function () { return tx('readonly', function (s) { return s.getAll() }) }, pon: function (f) { return tx('readwrite', function (s) { return s.put(Object.assign({ k: f.id + '|' + f.op }, f)) }) }, quita: function (f) { return tx('readwrite', function (s) { return s.delete(f.id + '|' + f.op) }) } };
   }
   var yaExiste = function (e) { return !!e && (e.code === '23505' || String(e.statusCode) === '409' || /already exists|Duplicate/i.test(e.message || '')) };
-  /* Sube en orden de creación. Un duplicado (23505 / 409) cuenta como subido; un 23505 con `alt` (sueño de esa noche) cae a update. Otro error o fallo de red: para y deja el resto. Devuelve cuántas quedan. */
+  /* Sube en orden de creación. Un duplicado (23505 / 409) cuenta como subido; un 23505 con `alt` (sueño de esa noche, agua del día, carné) cae a update. Otro error o fallo de red: para y deja el resto. Devuelve cuántas quedan. */
   function subir(almacen, api) {
     return almacen.todos().then(function (todas) {
       var orden = todas.sort(function (a, b) { return a.creado.localeCompare(b.creado) || a.n - b.n });
@@ -155,19 +161,29 @@ var LiosSalud = (function () {
       }, Promise.resolve(true)).then(function () { return almacen.todos() }).then(function (r) { return r.length });
     });
   }
-  /* Comida: apunta (franja, ración 1/2/4, nota opcional ya cifrada) y deshace. Deshacer una que aún no subió la saca de la cola; si ya subió, encola un delete. */
+  /* Comida: apunta (franja, ración 1/2/4, nota opcional ya cifrada), cambia la ración y deshace. Lo que aún no subió se cambia o se saca de la cola;
+     lo ya subido encola un update o un delete. */
   function comida(o) {
     var ahora = o.ahora || function () { return new Date() };
+    var mias = function (id) { return o.cola.todos().then(function (t) { return t.filter(function (f) { return f.tabla === 'comidas' && f.id === id }) }) };
     return {
       apunta: function (franja, racion, nota) {
-        if (['desayuno', 'comida', 'cena'].indexOf(franja) < 0 || !RACIONES[racion]) return Promise.reject(new Error('comida no válida'));
+        if (FRANJAS.indexOf(franja) < 0 || !RACIONES[racion]) return Promise.reject(new Error('comida no válida'));
         var f = { id: o.uuid(), momento: ahora().toISOString(), franja: franja, racion: racion, notas: nota || null };
         return encola(o.cola, ahora, 'comidas', 'insert', f).then(function () { return f });
       },
+      racion: function (id, racion) {
+        if (!RACIONES[racion]) return Promise.reject(new Error('comida no válida'));
+        return mias(id).then(function (m) {
+          var ins = m.filter(function (f) { return f.op === 'insert' })[0];
+          if (ins) { ins.fila.racion = racion; return o.cola.pon(ins) }
+          return encola(o.cola, ahora, 'comidas', 'update', { filtro: { id: id }, cambios: { racion: racion } }, id);
+        });
+      },
       deshace: function (id) {
-        return o.cola.todos().then(function (t) {
-          var mias = t.filter(function (f) { return f.tabla === 'comidas' && f.id === id }), subida = !mias.some(function (f) { return f.op === 'insert' });
-          return Promise.all(mias.map(function (f) { return o.cola.quita(f) })).then(function () { return subida ? encola(o.cola, ahora, 'comidas', 'delete', { filtro: { id: id } }, id) : null });
+        return mias(id).then(function (m) {
+          var subida = !m.some(function (f) { return f.op === 'insert' });
+          return Promise.all(m.map(function (f) { return o.cola.quita(f) })).then(function () { return subida ? encola(o.cola, ahora, 'comidas', 'delete', { filtro: { id: id } }, id) : null });
         });
       }
     };
@@ -176,6 +192,21 @@ var LiosSalud = (function () {
     var f = { noche: s.noche, origen: 'mano', dormir: s.dormir, despertar: s.despertar, horas: s.horas, calidad: s.calidad };
     return encola(cola, ahora, 'sueno', 'insert', f, 'sueno-' + s.noche, { filtro: { noche: s.noche, origen: 'mano' }, cambios: { dormir: s.dormir, despertar: s.despertar, horas: s.horas, calidad: s.calidad } }).then(function () { return f });
   }
+  /* Agua (lios.agua, migración 20261215300000): una fila por día; el último número gana (la cola guarda uno por día). */
+  function ponAgua(cola, ahora, dia, vasos) {
+    var v = Math.max(0, Math.min(30, Math.round(vasos)));
+    return encola(cola, ahora, 'agua', 'insert', { dia: dia, vasos: v }, 'agua-' + dia, { filtro: { dia: dia }, cambios: { vasos: v, cambiado: ahora().toISOString() } }).then(function () { return v });
+  }
+  /* Carné médico (lios.salud_carne): grupo, alergias, lo que toma, médico y a quién avisar, cifrado entero con la DEK en un campo 'v1.'. */
+  var CARNE = ['grupo', 'alergias', 'tomo', 'medico', 'contacto', 'tel'], CARNE_MAX = { grupo: 6, tel: 20 };
+  function limpiaCarne(o) { var r = {}; CARNE.forEach(function (k) { var v = limpia(o && o[k]).slice(0, CARNE_MAX[k] || 120); if (k === 'tel') v = v.replace(/[^\d+ ]/g, '').trim(); r[k] = v }); return r }
+  function guardaCarne(cola, ahora, dek, datos) {
+    return cifraCampo(dek, JSON.stringify(limpiaCarne(datos))).then(function (t) {
+      return encola(cola, ahora, 'salud_carne', 'insert', { id: 1, datos: t }, 'carne-1', { filtro: { id: 1 }, cambios: { datos: t, cambiado: ahora().toISOString() } }).then(function () { return t });
+    });
+  }
+  function leeCarne(dek, token) { return descifraCampo(dek, token).then(function (s) { return limpiaCarne(JSON.parse(s)) }) }
+  var resumenCarne = function (c) { return c ? [c.grupo && 'grupo ' + c.grupo, c.alergias && (/^(no|ninguna|nada)$/i.test(c.alergias) ? 'sin alergias' : 'alergia: ' + c.alergias.toLowerCase())].filter(Boolean).join(' · ') : '' };
   /* Ficha: cifra en el móvil y encola primero el blob y luego la fila (mismo orden de subida). Solo PDF o imagen. Devuelve {id, ruta, bytes}. */
   function ponFichero(o) {
     var ahora = o.ahora || function () { return new Date() }, tipo = String(o.tipo || '');
@@ -188,16 +219,27 @@ var LiosSalud = (function () {
       }).then(function () { return { id: id, ruta: ruta, bytes: datos.length } });
     });
   }
-  return { hoyISO: hoyISO, nuevaClave: nuevaClave, abreConFrase: abreConFrase, abreConCodigo: abreConCodigo, cifraCampo: cifraCampo, descifraCampo: descifraCampo, cifraFichero: cifraFichero, descifraFichero: descifraFichero,
-    franjaPorHora: franjaPorHora, calculaSueno: calculaSueno, durac: durac, consejoDeHoy: consejoDeHoy, encola: encola, memoria: memoria, indexedDb: indexedDb, subir: subir, comida: comida, guardaSueno: guardaSueno, ponFichero: ponFichero,
-    RACIONES: RACIONES, MAX: MAX, palabras: palabras };
-})();
+  /* Estado de hoy: lo del servidor más lo que espera en la cola (lo local gana mientras no ha subido). Puro: lo prueba prueba_salud.js.
+     srv = {comidas, agua, sueno} del servidor (o null sin red); loc = el estado guardado en el móvil; cola = filas pendientes. */
+  function mezclaHoy(srv, loc, cola, dia) {
+    loc = loc && loc.dia === dia ? loc : { dia: dia, comidas: [], agua: 0, sueno: loc && loc.sueno || null };
+    if (!srv) return loc;
+    var pend = function (tabla, op, id) { return (cola || []).some(function (f) { return f.tabla === tabla && f.op === op && (id == null || f.id === id) }) };
+    var ids = {}, com = (srv.comidas || []).filter(function (c) { return !pend('comidas', 'delete', c.id) }).map(function (c) {
+      ids[c.id] = 1; var u = (cola || []).filter(function (f) { return f.tabla === 'comidas' && f.op === 'update' && f.id === c.id })[0];
+      return { id: c.id, franja: c.franja, racion: u ? u.fila.cambios.racion : c.racion, momento: c.momento } });
+    loc.comidas.forEach(function (c) { if (!ids[c.id] && pend('comidas', 'insert', c.id)) com.push(c) });
+    var agua = pend('agua', 'insert', 'agua-' + dia) ? loc.agua : (srv.agua == null ? 0 : srv.agua);
+    var su = srv.sueno && !(loc.sueno && pend('sueno', 'insert', 'sueno-' + loc.sueno.noche) && loc.sueno.noche >= srv.sueno.noche) ? srv.sueno : loc.sueno;
+    return { dia: dia, comidas: com.sort(function (a, b) { return String(a.momento).localeCompare(String(b.momento)) }), agua: agua, sueno: su };
+  }
 
-/* Pantalla. Solo se toca el DOM aquí. Una sola vista con tres bloques (Comida, Sueño, Ficha) y la frase de salud como vista aparte. */
-LiosSecciones.registra({
-  id: 'salud', titulo: 'Salud', icono: 'salud',
-  monta: function (el) {
-    var S = LiosSalud, d = el.ownerDocument, W = typeof window !== 'undefined' ? window : {};
+  /* Servicio compartido (uno por página) entre la sección y HOY (#1912): cliente, cola sin red y estado de hoy. HOY lo usa para la comida, el agua y el sueño
+     de un toque; la sección se repinta con `oye`. Sin sesión o sin red, todo espera en la cola. */
+  var SRV = null;
+  function servicio(W) {
+    if (SRV) return SRV;
+    W = W || (typeof window !== 'undefined' ? window : {});
     var cfg = W.LIOS_CONFIG || {}, LS = typeof localStorage !== 'undefined' ? localStorage : null;
     var leeLS = function (k) { try { return JSON.parse(LS.getItem(k)) } catch (e) { return null } };
     var ponLS = function (k, v) { try { LS.setItem(k, JSON.stringify(v)) } catch (e) {} };
@@ -205,29 +247,68 @@ LiosSecciones.registra({
     var api = sb && {
       insert: function (t, f) { return sb.from(t).insert(f) }, update: function (t, filtro, c) { return sb.from(t).update(c).match(filtro) }, delete: function (t, filtro) { return sb.from(t).delete().match(filtro) },
       sube: function (ruta, datos) { return sb.storage.from('salud').upload(ruta, new Blob([datos], { type: 'application/octet-stream' }), { contentType: 'application/octet-stream', upsert: false }) } };
-    var cola = typeof indexedDB !== 'undefined' ? S.indexedDb() : S.memoria();
-    var uuid = function () { return crypto.randomUUID() };
-    var ahora = function () { return new Date() };
-    var com = S.comida({ cola: cola, uuid: uuid });
-    var cache = (LS && leeLS('lios-salud-cache')) || { ficheros: [], kai: [] };
-    var estado = { dek: null, env: LS && leeLS('lios-salud-clave'), uid: LS && leeLS('lios-salud-uid'), racion: 2, nota: '', dormir: '23:30', despertar: '07:00', calidad: 3, raro: false,
-      pend: 0, aviso: '', ultima: null, ultSueno: LS && leeLS('lios-salud-ultsueno'), frase: null, codigo: null, ocupado: '' };
-    var h = function (tag, cls, txt, hijos) { var n = d.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; (hijos || []).forEach(function (x) { n.appendChild(x) }); return n };
-    var boton = function (cls, txt, f, etiqueta) { var b = h('button', cls, txt); b.type = 'button'; if (etiqueta) b.setAttribute('aria-label', etiqueta); if (b.addEventListener) b.addEventListener('click', f); return b };
-    var campo = function (cls, valor, ph, f, tipo) { var i = h('input', cls); i.type = tipo || 'text'; i.value = valor || ''; i.setAttribute('aria-label', ph); if (ph) i.setAttribute('placeholder', ph); i.setAttribute('autocomplete', 'off'); if (i.addEventListener) i.addEventListener('input', function () { f(i.value) }); return i };
-    var avisa = function (t) { estado.aviso = t; dibuja() };
-
-    function sube() {
-      if (!api || (typeof navigator !== 'undefined' && navigator.onLine === false)) return cola.todos().then(function (t) { estado.pend = t.length; dibuja() });
+    var cola = typeof indexedDB !== 'undefined' ? indexedDb() : memoria(), uuid = function () { return crypto.randomUUID() }, ahora = function () { return new Date() };
+    var oyentes = [], com = comida({ cola: cola, uuid: uuid });
+    var s = { sb: sb, api: api, cola: cola, uuid: uuid, pend: 0, uid: leeLS('lios-salud-uid'), hoy: mezclaHoy(null, leeLS('lios-salud-hoy'), [], hoyISO()), leeLS: leeLS, ponLS: ponLS };
+    var cambia = function () { ponLS('lios-salud-hoy', s.hoy); oyentes.forEach(function (f) { try { f() } catch (e) {} }) };
+    s.oye = function (f) { oyentes.push(f) };
+    s.alDia = function () { if (s.hoy.dia !== hoyISO()) { s.hoy = mezclaHoy(null, s.hoy, [], hoyISO()); cambia() } return s.hoy };
+    s.sube = function () {
+      var fin = function (n) { s.pend = n; cambia(); return n };
+      if (!api || (typeof navigator !== 'undefined' && navigator.onLine === false)) return cola.todos().then(function (t) { return fin(t.length) });
       return sb.auth.getSession().then(function (r) {
-        var s = r && r.data && r.data.session; if (s) { estado.uid = s.user.id; ponLS('lios-salud-uid', estado.uid) }
-        return s ? S.subir(cola, api) : cola.todos().then(function (t) { return t.length });
-      }).then(function (n) { estado.pend = n; dibuja() }, function () {});
-    }
-    function refresca() {
+        var x = r && r.data && r.data.session; if (x) { s.uid = x.user.id; ponLS('lios-salud-uid', s.uid) }
+        return x ? subir(cola, api) : cola.todos().then(function (t) { return t.length });
+      }).then(fin, function () { return s.pend });
+    };
+    /* lo de hoy del servidor; si algo falla, se queda lo del móvil */
+    s.refresca = function () {
+      if (!sb) return Promise.resolve(s.hoy);
+      var d = new Date(), cero = new Date(d.getFullYear(), d.getMonth(), d.getDate()), dia = hoyISO(d);
+      var q = function (p) { return p.then(function (r) { if (!r || r.error) throw new Error('lectura'); return r.data }) };
+      return Promise.all([q(sb.from('comidas').select('id,franja,racion,momento').gte('momento', cero.toISOString()).order('momento')),
+        q(sb.from('agua').select('vasos').eq('dia', dia)).catch(function () { return null }),
+        q(sb.from('sueno').select('noche,dormir,despertar,horas,calidad').order('noche', { ascending: false }).limit(1)), cola.todos()]).then(function (r) {
+        s.hoy = mezclaHoy({ comidas: r[0], agua: r[1] && r[1][0] ? r[1][0].vasos : (r[1] ? 0 : s.hoy.agua), sueno: r[2][0] || null }, s.alDia(), r[3], dia); cambia(); return s.hoy;
+      }, function () { return s.hoy });
+    };
+    s.apuntaComida = function (franja, racion, nota) { return com.apunta(franja, racion, nota).then(function (f) { s.alDia().comidas.push({ id: f.id, franja: f.franja, racion: f.racion, momento: f.momento }); cambia(); s.sube(); return f }) };
+    s.racionComida = function (id, r) { return com.racion(id, r).then(function () { s.hoy.comidas.forEach(function (c) { if (c.id === id) c.racion = r }); cambia(); s.sube() }) };
+    s.deshaceComida = function (id) { return com.deshace(id).then(function () { s.hoy.comidas = s.hoy.comidas.filter(function (c) { return c.id !== id }); cambia(); s.sube() }) };
+    s.ponAgua = function (n) { var h = s.alDia(); return ponAgua(cola, ahora, h.dia, n).then(function (v) { h.agua = v; cambia(); s.sube(); return v }) };
+    s.guardaSueno = function (x) { return guardaSueno(cola, ahora, x).then(function (f) { s.hoy.sueno = { noche: f.noche, dormir: f.dormir, despertar: f.despertar, horas: f.horas, calidad: f.calidad }; cambia(); s.sube(); return f }) };
+    if (typeof addEventListener === 'function') addEventListener('online', function () { s.sube().then(s.refresca) });
+    SRV = s; return s;
+  }
+  return { hoyISO: hoyISO, nuevaClave: nuevaClave, abreConFrase: abreConFrase, abreConCodigo: abreConCodigo, cifraCampo: cifraCampo, descifraCampo: descifraCampo, cifraFichero: cifraFichero, descifraFichero: descifraFichero,
+    franjaPorHora: franjaPorHora, calculaSueno: calculaSueno, durac: durac, consejoDeHoy: consejoDeHoy, encola: encola, memoria: memoria, indexedDb: indexedDb, subir: subir, comida: comida, guardaSueno: guardaSueno, ponFichero: ponFichero,
+    ponAgua: ponAgua, guardaCarne: guardaCarne, leeCarne: leeCarne, limpiaCarne: limpiaCarne, resumenCarne: resumenCarne, mezclaHoy: mezclaHoy, servicio: servicio, aPista: aPista, dePista: dePista, horaLocal: horaLocal,
+    FRANJAS: FRANJAS, RACIONES: RACIONES, RACION_TXT: RACION_TXT, MAX: MAX, palabras: palabras };
+})();
+
+/* Pantalla (maqueta lios2, #1912): comida con dibujo por franja y ración en plato, agua en vasos, sueño arrastrando la luna y el sol, y la ficha médica como carné.
+   Solo se toca el DOM aquí. La frase de salud y el código de recuperación siguen como vistas aparte. Iconos: los <symbol> de index.html. */
+LiosSecciones.registra({
+  id: 'salud', titulo: 'Salud', icono: 'salud',
+  monta: function (el) {
+    var S = LiosSalud, d = el.ownerDocument, W = typeof window !== 'undefined' ? window : {};
+    var srv = S.servicio(W), sb = srv.sb, api = srv.api, cola = srv.cola, uuid = srv.uuid, leeLS = srv.leeLS, ponLS = srv.ponLS, ahora = function () { return new Date() };
+    var cache = leeLS('lios-salud-cache') || { ficheros: [] };
+    var estado = { vista: 'inicio', dek: null, env: leeLS('lios-salud-clave'), racion: 2, ultima: null, frase: null, codigo: null, ocupado: '', aviso: '',
+      carne: null, carneCif: leeLS('lios-salud-carne'), edita: null, su: null, tocado: false };
+    var NS = 'http://www.w3.org/2000/svg';
+    var h = function (tag, cls, txt, hijos) { var n = d.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; (hijos || []).forEach(function (x) { if (x) n.appendChild(x) }); return n };
+    var ico = function (nombre, cls) { if (!d.createElementNS) return h('i'); var s = d.createElementNS(NS, 'svg'), u = d.createElementNS(NS, 'use'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + nombre); s.appendChild(u); return s };
+    var en = function (n, ev, f) { if (n.addEventListener) n.addEventListener(ev, f); return n };
+    var boton = function (cls, txt, f, etiqueta, hijos) { var b = h('button', cls, txt, hijos); b.type = 'button'; if (etiqueta) b.setAttribute('aria-label', etiqueta); return en(b, 'click', f) };
+    var campo = function (cls, valor, ph, f, tipo) { var i = h('input', cls); i.type = tipo || 'text'; i.value = valor || ''; i.setAttribute('aria-label', ph); if (ph) i.setAttribute('placeholder', ph); i.setAttribute('autocomplete', 'off'); return en(i, 'input', function () { f(i.value) }) };
+    var avisa = function (t) { estado.aviso = t; dibuja() };
+    srv.oye(function () { if (estado.arrastra) return; if (!estado.tocado) estado.su = null; dibuja() });
+
+    function refrescaDocs() {
       if (!sb) return;
       sb.from('salud_ficheros').select('id,bytes,kai_lee,subido').order('subido', { ascending: false }).then(function (r) { if (r && !r.error && r.data) { cache.ficheros = r.data; ponLS('lios-salud-cache', cache); dibuja() } }, function () {});
-      sb.from('kai_hoy').select('dia,consejo').eq('dia', S.hoyISO()).then(function (r) { if (r && !r.error && r.data) { cache.kai = r.data; ponLS('lios-salud-cache', cache); dibuja() } }, function () {});
+      sb.from('salud_carne').select('datos').eq('id', 1).maybeSingle().then(function (r) { if (r && !r.error && r.data && r.data.datos !== estado.carneCif) { estado.carneCif = r.data.datos; ponLS('lios-salud-carne', estado.carneCif); abreCarne() } }, function () {});
     }
     /* La clave de salud (envolturas): de la caché, o del servidor. null = confirmado que aún no existe; error = no se sabe (sin red). */
     function traeClave() {
@@ -265,106 +346,173 @@ LiosSecciones.registra({
         }, function () { estado.ocupado = ''; f.error = f.usaCodigo ? 'Ese código no abre la clave.' : 'Esa frase no abre la clave.'; dibuja() });
       }
     }
+    /* el carné se descifra solo en memoria (nunca en claro en el móvil ni en el servidor) */
+    function abreCarne() {
+      if (!estado.dek || !estado.carneCif) return dibuja();
+      S.leeCarne(estado.dek, estado.carneCif).then(function (c) { estado.carne = c; dibuja() }, function () { avisa('No se pudo abrir el carné con esta clave.') });
+    }
+    function abreFicha() { conClave(function () { estado.vista = 'ficha'; abreCarne(); dibuja() }) }
 
     /* ---------- acciones ---------- */
-    function apuntaComida() {
-      var franja = S.franjaPorHora(ahora()), nota = estado.nota.trim();
-      var cifra = nota ? conClaveP().then(function () { return S.cifraCampo(estado.dek, nota) }) : Promise.resolve(null);
-      cifra.then(function (n) { return com.apunta(franja, estado.racion, n) }).then(function (f) {
-        estado.ultima = { id: f.id, franja: franja, en: Date.now() }; estado.nota = ''; estado.aviso = ''; sube(); dibuja();
-        setTimeout(dibuja, 8100);
-      }, function (e) { if (e && e.message !== 'espera') avisa('No se ha guardado la comida.') });
+    function tocaComida(franja) {
+      var c = srv.alDia().comidas.filter(function (x) { return x.franja === franja })[0];
+      if (!c) return srv.apuntaComida(franja, estado.racion, null).then(function (f) { estado.ultima = f.id }, function () { avisa('No se ha guardado la comida.') });
+      if (estado.ultima !== c.id) { estado.ultima = c.id; estado.racion = c.racion; return dibuja() }
+      estado.ultima = null; srv.deshaceComida(c.id);
     }
-    /* promesa que se resuelve cuando hay DEK; si hay que pedir la frase, se rechaza con 'espera' y se reintenta al abrirla */
-    function conClaveP() { return estado.dek ? Promise.resolve() : (conClave(apuntaComida), Promise.reject(new Error('espera'))) }
-    function deshaceComida() {
-      var u = estado.ultima; if (!u) return; estado.ultima = null;
-      com.deshace(u.id).then(function () { sube(); dibuja() });
+    function eligeRacion(r) { estado.racion = r; if (estado.ultima) srv.racionComida(estado.ultima, r); else dibuja() }
+    function vasos(n) { var a = srv.alDia().agua; srv.ponAgua(n === a ? n - 1 : n) }
+    /* sueño en la pista (min desde las 20:00): la luna y el sol se arrastran a saltos de 15 min, con 2 h como mínimo entre las dos */
+    function sueno() {
+      if (estado.su) return estado.su;
+      var x = srv.alDia().sueno, hoy = S.hoyISO();
+      if (x && x.noche === hoy && x.dormir && x.despertar) return { a: S.aPista(S.horaLocal(x.dormir)), b: S.aPista(S.horaLocal(x.despertar)), q: x.calidad, guardado: true };
+      return { a: 30, b: 540, q: null, guardado: false };   // 20:30 → 05:00, el sueño objetivo del dueño (HORARIO_DUENO.md); no se guarda hasta que lo toques
     }
+    var CARAS = [['mal', 1, 'cara1'], ['regular', 3, 'cara2'], ['bien', 5, 'cara3']];
+    var caraDe = function (q) { return q == null ? null : q <= 2 ? 'mal' : q >= 4 ? 'bien' : 'regular' };
+    var tGuarda = 0;
     function guardaSueno() {
-      var s = S.calculaSueno(ahora(), estado.dormir, estado.despertar, estado.calidad);
-      if (s.error) return avisa(s.error);
-      if (s.raro && !estado.raro) { estado.raro = true; return avisa('¿Seguro? son ' + S.durac(s.horas) + '. Pulsa otra vez para guardar.') }
-      estado.raro = false;
-      S.guardaSueno(cola, ahora, s).then(function () { estado.ultSueno = { noche: s.noche, horas: s.horas, calidad: s.calidad }; ponLS('lios-salud-ultsueno', estado.ultSueno); estado.aviso = ''; sube(); dibuja() });
+      var u = estado.su; if (!u) return;
+      var x = S.calculaSueno(ahora(), S.dePista(u.a), S.dePista(u.b), u.q);
+      if (x.error) return avisa(x.error);
+      srv.guardaSueno(x).then(function () { estado.su = null; estado.tocado = false }, function () { avisa('No se ha guardado el sueño.') });
     }
     function eligeFichero(archivo) {
       if (!archivo) return;
       var tipo = archivo.type || '';
       if (tipo !== 'application/pdf' && tipo.indexOf('image/') !== 0) return avisa('Solo PDF o foto.');
       if (archivo.size > S.MAX - 4096) return avisa('Pesa más de 25 MB. No se ha enviado nada.');
-      var sigue = function () {
+      conClave(function () {
         estado.ocupado = 'Cifrando en este móvil…'; estado.aviso = ''; dibuja();
-        archivo.arrayBuffer().then(function (b) { return S.ponFichero({ dek: estado.dek, bytes: new Uint8Array(b), nombre: archivo.name, tipo: tipo, uid: estado.uid, cola: cola, uuid: uuid }) })
-          .then(function () { estado.ocupado = ''; estado.aviso = 'Cifrada y guardada. Se envía en cuanto haya red.'; return sube() }, function (e) { estado.ocupado = ''; avisa(/sesión|grande/.test(e && e.message) ? e.message : 'No se ha podido cifrar. No se ha enviado nada.') });
-      };
-      conClave(sigue);
+        archivo.arrayBuffer().then(function (b) { return S.ponFichero({ dek: estado.dek, bytes: new Uint8Array(b), nombre: archivo.name, tipo: tipo, uid: srv.uid, cola: cola, uuid: uuid }) })
+          .then(function () { estado.ocupado = ''; estado.aviso = 'Cifrada y guardada. Se envía en cuanto haya red.'; return srv.sube() }, function (e) { estado.ocupado = ''; avisa(/sesión|grande/.test(e && e.message) ? e.message : 'No se ha podido cifrar. No se ha enviado nada.') });
+      });
     }
     function cambiaKai(f) {
       var v = !f.kai_lee; f.kai_lee = v; ponLS('lios-salud-cache', cache); dibuja();
       if (api) api.update('salud_ficheros', { id: f.id }, { kai_lee: v }).then(function (r) { if (r && r.error) { f.kai_lee = !v; ponLS('lios-salud-cache', cache); avisa('No se pudo cambiar. Prueba con red.') } });
     }
+    function guardaCarne() {
+      var datos = S.limpiaCarne(estado.edita);
+      estado.ocupado = 'Cifrando en este móvil…'; dibuja();
+      S.guardaCarne(cola, ahora, estado.dek, datos).then(function (t) { estado.carneCif = t; ponLS('lios-salud-carne', t); estado.carne = datos; estado.edita = null; estado.ocupado = ''; dibuja(); srv.sube() },
+        function () { estado.ocupado = ''; avisa('No se ha podido cifrar el carné.') });
+    }
 
     /* ---------- pintado ---------- */
-    function cabecera(t, sub) { el.appendChild(h('div', 'sal-cab', null, [h('h2', 'sal-tit', t), h('span', 'sal-chapa' + (estado.pend ? ' pend' : ''), estado.pend ? estado.pend + ' en cola' : 'solo yo')])); if (sub) el.appendChild(h('p', 'sal-sub', sub)) }
+    function losa(cls, hijos) { return h('section', 'sal-losa' + (cls ? ' ' + cls : ''), null, hijos) }
+    function tit(t, dato, cls) { return h('div', 'sal-tit', null, [h('h2', null, t), dato != null ? h('span', cls || null, dato) : null]) }
     function dibuja() {
-      el.innerHTML = '';
+      el.textContent = '';
       if (estado.codigo) return dibujaCodigo();
       if (estado.frase) return dibujaFrase();
-      cabecera('Salud');
       if (estado.ocupado) el.appendChild(h('p', 'sal-ocupado', estado.ocupado));
-      var kai = S.consejoDeHoy(cache.kai, S.hoyISO());
-      if (kai) el.appendChild(h('div', 'sal-kai', null, [h('small', null, 'Kai · hoy'), h('p', null, kai)]));
-      /* comida */
-      var fr = S.franjaPorHora(ahora()), bloque = h('section', 'sal-bloque', null, [h('h3', 'sal-h3', 'Comida')]), rs = h('div', 'sal-fila');
-      [1, 2, 4].forEach(function (r) { var b = boton('sal-chip' + (estado.racion === r ? ' sel' : ''), S.RACIONES[r], function () { estado.racion = r; dibuja() }, 'Ración ' + S.RACIONES[r]); rs.appendChild(b) });
-      bloque.appendChild(rs);
-      bloque.appendChild(campo('sal-campo', estado.nota, 'Qué has comido (opcional, va cifrado)', function (v) { estado.nota = v }));
-      bloque.appendChild(boton('sal-reg', 'Apuntar ' + fr, apuntaComida));
-      if (estado.ultima && Date.now() - estado.ultima.en < 8000) bloque.appendChild(h('div', 'sal-deshacer', null, [h('span', null, 'Apuntado · ' + estado.ultima.franja), boton('sal-sec', 'Deshacer', deshaceComida)]));
-      el.appendChild(bloque);
-      /* sueño */
-      var sue = h('section', 'sal-bloque', null, [h('h3', 'sal-h3', 'Sueño')]), hs = h('div', 'sal-fila');
-      hs.appendChild(h('label', 'sal-hora', null, [h('small', null, 'Me dormí'), campo('sal-campo', estado.dormir, 'Hora a la que me dormí', function (v) { estado.dormir = v; estado.raro = false }, 'time')]));
-      hs.appendChild(h('label', 'sal-hora', null, [h('small', null, 'Me desperté'), campo('sal-campo', estado.despertar, 'Hora a la que me desperté', function (v) { estado.despertar = v; estado.raro = false }, 'time')]));
-      sue.appendChild(hs);
-      var cs = h('div', 'sal-fila'); [1, 2, 3, 4, 5].forEach(function (q) { cs.appendChild(boton('sal-chip' + (estado.calidad === q ? ' sel' : ''), String(q), function () { estado.calidad = q; dibuja() }, 'Calidad ' + q)) });
-      sue.appendChild(h('small', 'sal-sub', 'Calidad (1 mal · 5 muy bien)')); sue.appendChild(cs);
-      sue.appendChild(boton('sal-reg', 'Guardar sueño', guardaSueno));
-      if (estado.ultSueno) sue.appendChild(h('p', 'sal-sub', 'Última noche apuntada: ' + estado.ultSueno.noche + ' · ' + S.durac(estado.ultSueno.horas) + ' · calidad ' + estado.ultSueno.calidad));
-      el.appendChild(sue);
-      /* ficha */
-      var fi = h('section', 'sal-bloque', null, [h('h3', 'sal-h3', 'Ficha médica')]);
-      fi.appendChild(h('p', 'sal-sub', 'Se cifra en este móvil antes de salir. Kai la lee entera salvo los documentos que apartes; lo que lee pasa por el modelo. Sin tu frase y sin el código de recuperación no se puede abrir.'));
-      var lab = h('label', 'sal-reg sal-archivo', 'Añadir PDF o foto'), inp = h('input'); inp.type = 'file'; inp.setAttribute('accept', 'application/pdf,image/*'); inp.setAttribute('aria-label', 'Elegir PDF o foto');
-      if (inp.addEventListener) inp.addEventListener('change', function () { eligeFichero(inp.files && inp.files[0]); inp.value = '' });
-      lab.appendChild(inp); fi.appendChild(lab);
-      var ul = h('ul', 'sal-lista');
-      cache.ficheros.forEach(function (f) {
-        ul.appendChild(h('li', 'sal-doc', null, [h('span', null, 'Documento · ' + String(f.subido || '').slice(0, 10) + ' · ' + Math.max(1, Math.round(f.bytes / 1024)) + ' KB'), boton('sal-sec', f.kai_lee ? 'Kai lo lee' : 'Apartado', function () { cambiaKai(f) }, 'Cambiar si Kai lo lee')]));
-      });
-      if (!cache.ficheros.length) ul.appendChild(h('li', 'sal-vacio', 'Aún no hay documentos. Sube el primero: PDF o foto.'));
-      fi.appendChild(ul); el.appendChild(fi);
+      if (estado.vista === 'ficha') dibujaFicha(); else dibujaInicio();
+      if (srv.pend) el.appendChild(h('p', 'sal-pend', srv.pend === 1 ? '1 cambio espera red' : srv.pend + ' cambios esperan red'));
       if (estado.aviso) el.appendChild(h('p', 'sal-aviso', estado.aviso));
+    }
+    function dibujaInicio() {
+      var hoy = srv.alDia(), toca = S.franjaPorHora(ahora()), ult = hoy.comidas.filter(function (c) { return c.id === estado.ultima })[0];
+      if (!ult) estado.ultima = null;
+      /* comida: un botón con dibujo por franja; la ración, en plato */
+      var hechas = {}; hoy.comidas.forEach(function (c) { if (!hechas[c.franja]) hechas[c.franja] = c });
+      var grid = h('div', 'sal-comidas'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Apuntar una comida');
+      S.FRANJAS.forEach(function (f) {
+        var c = hechas[f], b = boton('sal-com' + (!c && f === toca ? ' toca' : '') + (c && c.id === estado.ultima ? ' elegida' : ''), null, function () { tocaComida(f) }, f + (c ? ', apuntada, ración ' + S.RACION_TXT[c.racion] : ''), [ico(LiosSaludIco[f]), h('span', null, f)]);
+        b.setAttribute('aria-pressed', c ? 'true' : 'false'); if (c) b.appendChild(h('span', 'sal-rc sal-pl p' + c.racion)); grid.appendChild(b);
+      });
+      var rac = h('div', 'sal-raciones'); rac.setAttribute('role', 'radiogroup'); rac.setAttribute('aria-label', 'Cuánto has comido');
+      [1, 2, 4].forEach(function (r) { var b = boton(null, null, function () { eligeRacion(r) }, null, [h('span', 'sal-pl p' + r), h('span', null, S.RACION_TXT[r])]); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', estado.racion === r ? 'true' : 'false'); rac.appendChild(b) });
+      el.appendChild(losa('', [tit('comida', ult ? ult.franja + ' apuntada · ' + S.RACION_TXT[ult.racion] + ' · otro toque la quita' : Object.keys(hechas).length + ' de 4'), grid, rac]));
+      /* agua: 6 vasos; tocar uno llena hasta él, tocar el último lleno lo vacía */
+      var vs = h('div', 'sal-vasos'); vs.setAttribute('role', 'group'); vs.setAttribute('aria-label', 'Vasos de agua');
+      for (var i = 1; i <= 6; i++) (function (n) { var b = boton(null, null, function () { vasos(n) }, n + (n === 1 ? ' vaso' : ' vasos'), [h('span', 'sal-vaso' + (n <= hoy.agua ? ' lleno' : ''), null, [h('i')])]); b.setAttribute('aria-pressed', n <= hoy.agua ? 'true' : 'false'); vs.appendChild(b) })(i);
+      el.appendChild(losa('sal-agua', [h('div', null, null, [h('h2', null, 'agua'), h('span', 'sal-s', hoy.agua + ' de 6 vasos')]), vs]));
+      /* sueño */
+      var u = estado.su || sueno(), dur = u.b - u.a, cielo = h('div', 'sal-cielo' + (u.guardado || estado.tocado ? '' : ' sin'));
+      var pos = function (m) { return (7 + m / 960 * 86).toFixed(2) + '%' };
+      if (cielo.style && cielo.style.setProperty) { cielo.style.setProperty('--a', pos(u.a)); cielo.style.setProperty('--b', pos(u.b)) }
+      cielo.appendChild(h('div', 'sal-noche'));
+      [['luna', 'a', 'Hora de dormir'], ['sol', 'b', 'Hora de despertar']].forEach(function (x) {
+        var asa = boton('sal-asa ' + x[0], null, function () {}, x[2], [ico(x[0]), h('b', null, S.dePista(u[x[1]]))]);
+        asa.setAttribute('role', 'slider'); asa.setAttribute('aria-valuetext', S.dePista(u[x[1]])); asa.setAttribute('aria-valuemin', '0'); asa.setAttribute('aria-valuemax', '960'); asa.setAttribute('aria-valuenow', String(u[x[1]]));
+        var fija = function (v) { var w = Object.assign({}, estado.su || sueno()); v = Math.round(v / 15) * 15; if (x[1] === 'a') w.a = Math.max(0, Math.min(w.b - 120, v)); else w.b = Math.min(960, Math.max(w.a + 120, v)); estado.su = w; estado.tocado = true; dibujaSoloSueno() };
+        en(asa, 'pointerdown', function (e) { if (asa.setPointerCapture) asa.setPointerCapture(e.pointerId); asa.dataset.arrastra = '1'; estado.arrastra = true });
+        en(asa, 'pointermove', function (e) { if (!asa.dataset.arrastra) return; var r = asa.parentNode.getBoundingClientRect(); fija(((e.clientX - r.left) / r.width - .07) / .86 * 960) });
+        var suelta = function () { if (!asa.dataset.arrastra) return; delete asa.dataset.arrastra; estado.arrastra = false; guardaSueno() };
+        en(asa, 'pointerup', suelta); en(asa, 'pointercancel', suelta);
+        en(asa, 'keydown', function (e) { var k = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -15 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 15 : 0; if (!k) return; e.preventDefault(); fija((estado.su || sueno())[x[1]] + k); clearTimeout(tGuarda); tGuarda = setTimeout(guardaSueno, 700) });
+        cielo.appendChild(asa);
+      });
+      var caras = h('div', 'sal-raciones sal-caras'); caras.setAttribute('role', 'radiogroup'); caras.setAttribute('aria-label', 'Cómo dormiste');
+      CARAS.forEach(function (c) { var b = boton(null, null, function () { estado.su = Object.assign({}, estado.su || sueno(), { q: c[1] }); estado.tocado = true; guardaSueno() }, 'Dormí ' + c[0], [ico(c[2])]); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', caraDe(u.q) === c[0] ? 'true' : 'false'); caras.appendChild(b) });
+      var horasEje = h('div', 'sal-horas'); ['20', '0', '4', '8', '12'].forEach(function (x) { horasEje.appendChild(h('span', null, x)) });
+      el.appendChild(losa('sal-sueno', [tit('sueño', S.durac(dur / 60), 'sal-dato' + (u.guardado || estado.tocado ? '' : ' tenue')), cielo, horasEje,
+        h('div', 'sal-racion', null, [h('span', 'sal-rt', u.q == null ? (u.guardado ? '¿cómo dormiste?' : 'arrastra la luna y el sol') : 'dormí ' + caraDe(u.q)), caras])]));
+      /* ficha médica: fila que abre el carné */
+      var res = estado.carne ? S.resumenCarne(estado.carne) : '';
+      el.appendChild(boton('sal-losa sal-carnet-fila', null, abreFicha, null, [h('span', 'sal-ficha', null, [ico('cruz')]), h('span', 'sal-ct', null, [h('b', null, 'ficha médica'), h('span', 'sal-s', res || (estado.dek ? 'toca para rellenar tu carné' : 'cifrada · toca para abrirla'))]), ico('chev', 'tenue')]));
+    }
+    /* repinta solo la losa del sueño mientras se arrastra (no se pierde la captura del dedo) */
+    function dibujaSoloSueno() {
+      var u = estado.su, c = el.querySelector && el.querySelector('.sal-cielo'); if (!c || !u) return dibuja();
+      var pos = function (m) { return (7 + m / 960 * 86).toFixed(2) + '%' }; c.style.setProperty('--a', pos(u.a)); c.style.setProperty('--b', pos(u.b)); c.classList.remove('sin');
+      var as = c.querySelectorAll('.sal-asa'); [u.a, u.b].forEach(function (m, i) { as[i].querySelector('b').textContent = S.dePista(m); as[i].setAttribute('aria-valuetext', S.dePista(m)); as[i].setAttribute('aria-valuenow', String(m)) });
+      var dt = el.querySelector('.sal-sueno .sal-dato'); if (dt) { dt.textContent = S.durac((u.b - u.a) / 60); dt.classList.remove('tenue') }
+    }
+    function dibujaFicha() {
+      el.appendChild(boton('sal-atras', null, function () { estado.vista = 'inicio'; estado.edita = null; dibuja() }, 'Volver a salud', [ico('atras'), h('span', null, 'salud')]));
+      var c = estado.carne;
+      if (estado.edita) {
+        var e = estado.edita, f = h('div', 'sal-form');
+        [['grupo', 'Grupo sanguíneo (A+, 0−…)'], ['alergias', 'Alergias'], ['tomo', 'Lo que tomas a diario'], ['medico', 'Tu médico o centro de salud'], ['contacto', 'A quién avisar'], ['tel', 'Su teléfono']].forEach(function (x) {
+          f.appendChild(h('label', 'sal-campo-et', null, [h('span', null, x[1]), campo('sal-campo', e[x[0]], x[1], function (v) { e[x[0]] = v }, x[0] === 'tel' ? 'tel' : 'text')]));
+        });
+        f.appendChild(boton('sal-lima', 'guardar cifrado', guardaCarne)); f.appendChild(boton('sal-plana', 'cancelar', function () { estado.edita = null; dibuja() }));
+        el.appendChild(f); return;
+      }
+      var dl = h('dl'), fila = function (k, v, cls) { dl.appendChild(h('dt', null, k)); dl.appendChild(h('dd', cls || null, v || '—')) };
+      if (c) { fila('grupo', c.grupo, 'sal-grupo'); fila('alergias', c.alergias); fila('tomo', c.tomo); fila('médico', c.medico) }
+      el.appendChild(h('div', 'sal-carnet', null, [h('p', 'sal-ccab', null, [ico('cruz'), h('span', null, 'ficha médica')]), c ? dl : h('p', 'sal-cvacio', estado.carneCif ? 'Abriendo…' : 'Aún vacío. Rellénalo una vez: grupo, alergias, lo que tomas y a quién avisar.')]));
+      if (c && c.contacto) {
+        var tel = h('a', 'sal-lima sal-redonda'); tel.setAttribute('href', 'tel:' + c.tel.replace(/\s/g, '')); tel.setAttribute('aria-label', 'Llamar a ' + c.contacto); tel.appendChild(ico('tel'));
+        el.appendChild(h('div', 'sal-llama', null, [h('div', null, null, [h('b', null, c.contacto), h('span', 'sal-s', 'a quién avisar')]), c.tel ? tel : null]));
+      }
+      el.appendChild(boton('sal-plana sal-ancha', c ? 'editar el carné' : 'rellenar el carné', function () { estado.edita = Object.assign({}, c || S.limpiaCarne({})); dibuja() }));
+      /* documentos (PDF o foto), cifrados como antes */
+      el.appendChild(h('h2', 'sal-h2', 'documentos'));
+      el.appendChild(h('p', 'sal-s', 'Se cifran en este móvil antes de salir. Kai los lee salvo los que apartes; lo que lee pasa por el modelo.'));
+      var lab = h('label', 'sal-plana sal-ancha sal-archivo', 'añadir PDF o foto'), inp = h('input'); inp.type = 'file'; inp.setAttribute('accept', 'application/pdf,image/*'); inp.setAttribute('aria-label', 'Elegir PDF o foto');
+      en(inp, 'change', function () { eligeFichero(inp.files && inp.files[0]); inp.value = '' });
+      lab.appendChild(inp); el.appendChild(lab);
+      var ul = h('ul', 'sal-lista');
+      cache.ficheros.forEach(function (f) { ul.appendChild(h('li', 'sal-doc', null, [h('span', null, 'documento · ' + String(f.subido || '').slice(0, 10) + ' · ' + Math.max(1, Math.round(f.bytes / 1024)) + ' KB'), boton('sal-chip' + (f.kai_lee ? ' on' : ''), f.kai_lee ? 'kai lo lee' : 'apartado', function () { cambiaKai(f) }, 'Cambiar si Kai lo lee')])) });
+      if (!cache.ficheros.length) ul.appendChild(h('li', 'sal-s', 'Aún no hay documentos.'));
+      el.appendChild(ul);
+      el.appendChild(h('p', 'sal-s', 'Solo tu frase de salud o el código de recuperación abren la ficha.'));
     }
     function dibujaFrase() {
       var f = estado.frase;
-      cabecera(f.crear ? 'Crea tu frase de salud' : 'Abre tu salud', f.crear ? 'Protege los documentos y las notas. Mínimo 5 palabras. Si la pierdes y pierdes también el código de recuperación, nada se puede recuperar: ni yo, ni Kai, ni Supabase.' : (f.usaCodigo ? 'Escribe tu código de recuperación.' : 'Escribe tu frase de salud.'));
+      el.appendChild(h('h2', 'sal-h2', f.crear ? 'crea tu frase de salud' : 'abre tu salud'));
+      el.appendChild(h('p', 'sal-s', f.crear ? 'Protege la ficha médica y los documentos. Mínimo 5 palabras. Si la pierdes y pierdes también el código de recuperación, nada se puede recuperar: ni yo, ni Kai, ni Supabase.' : (f.usaCodigo ? 'Escribe tu código de recuperación.' : 'Escribe tu frase de salud.')));
       if (estado.ocupado) el.appendChild(h('p', 'sal-ocupado', estado.ocupado));
       if (f.usaCodigo) el.appendChild(campo('sal-campo', f.codigo, 'Código de recuperación', function (v) { f.codigo = v }));
       else { el.appendChild(campo('sal-campo', f.texto, 'Frase', function (v) { f.texto = v }, 'password')); if (f.crear) el.appendChild(campo('sal-campo', f.otra, 'Repite la frase', function (v) { f.otra = v }, 'password')) }
       if (f.error) el.appendChild(h('p', 'sal-aviso', f.error));
-      el.appendChild(boton('sal-reg', f.crear ? 'Crear clave' : 'Abrir', enviaFrase));
-      if (!f.crear) el.appendChild(boton('sal-sec sal-ancho', f.usaCodigo ? 'Usar mi frase' : 'He olvidado la frase', function () { f.usaCodigo = !f.usaCodigo; f.error = ''; dibuja() }));
-      el.appendChild(boton('sal-sec sal-ancho', 'Cancelar', function () { estado.frase = null; dibuja() }));
+      el.appendChild(boton('sal-lima', f.crear ? 'crear clave' : 'abrir', enviaFrase));
+      if (!f.crear) el.appendChild(boton('sal-plana sal-ancha', f.usaCodigo ? 'usar mi frase' : 'he olvidado la frase', function () { f.usaCodigo = !f.usaCodigo; f.error = ''; dibuja() }));
+      el.appendChild(boton('sal-plana sal-ancha', 'cancelar', function () { estado.frase = null; dibuja() }));
     }
     function dibujaCodigo() {
       var c = estado.codigo;
-      cabecera('Código de recuperación', 'Se muestra una sola vez. Apúntalo en papel y guárdalo lejos del móvil: es la única forma de recuperar tu clave si olvidas la frase.');
+      el.appendChild(h('h2', 'sal-h2', 'código de recuperación'));
+      el.appendChild(h('p', 'sal-s', 'Se muestra una sola vez. Apúntalo en papel y guárdalo lejos del móvil: es la única forma de recuperar tu clave si olvidas la frase.'));
       el.appendChild(h('p', 'sal-codigo', c.texto));
-      el.appendChild(boton('sal-reg', 'Ya lo he apuntado', function () { var l = c.luego; estado.codigo = null; dibuja(); l() }));
+      el.appendChild(boton('sal-lima', 'ya lo he apuntado', function () { var l = c.luego; estado.codigo = null; dibuja(); l() }));
     }
-    dibuja(); sube().then(refresca, refresca);
-    if (typeof addEventListener === 'function') addEventListener('online', function () { sube(); refresca() });
+    var LiosSaludIco = { desayuno: 'taza', comida: 'cubiertos', merienda: 'manzana', cena: 'cuenco' };
+    dibuja(); srv.sube().then(srv.refresca, srv.refresca).then(refrescaDocs, refrescaDocs);
+    if (typeof addEventListener === 'function') addEventListener('online', refrescaDocs);
   }
 });

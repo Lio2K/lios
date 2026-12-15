@@ -102,10 +102,16 @@ const LiosNube = (() => {
     const { data, error } = await sb.from('apuntes').select('id,creado,texto,solo_yo').gte('creado', d.toISOString()).order('creado', { ascending: false }).limit(200);
     if (error) throw error; return data || [];
   }
+  /* Vista del Kingdom (la sube el PC). La última que llegó se guarda en el móvil: sin red sale esa, con su hora («datos del PC de las …»). */
   async function vista() {
-    if (!sb) return null;
-    const { data, error } = await sb.from('kingdom_vista').select('vista,actualizado').eq('id', 1).maybeSingle();
-    return error ? null : data;
+    const guardada = () => { try { return JSON.parse(localStorage.getItem('lios-kingdom')) } catch (e) { return null } };
+    if (!sb) return guardada();
+    try {
+      const { data, error } = await sb.from('kingdom_vista').select('vista,actualizado').eq('id', 1).maybeSingle();
+      if (error || !data) return guardada();
+      try { localStorage.setItem('lios-kingdom', JSON.stringify(data)) } catch (e) {}
+      return data;
+    } catch (e) { return guardada() }
   }
   /* Consejo de hoy de Kai (lios.kai_hoy, lo sube el PC). Se guarda en el móvil: con el PC apagado o sin red sale el último que llegó
      (LiosDia.kai solo lo enseña si es de hoy). */
@@ -114,7 +120,7 @@ const LiosNube = (() => {
     if (!sb || !(await sesion())) return kaiGuardado();
     const d = new Date(), dia = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     try {
-      const { data, error } = await sb.from('kai_hoy').select('dia,consejo').eq('dia', dia).limit(1); if (error) throw error;
+      const { data, error } = await sb.from('kai_hoy').select('dia,consejo,rutina_id').eq('dia', dia).limit(1); if (error) throw error;
       if (data && data[0]) { try { localStorage.setItem(KAI, JSON.stringify(data[0])) } catch (e) {} return data[0] }
     } catch (e) {}
     return kaiGuardado();
@@ -123,6 +129,7 @@ const LiosNube = (() => {
   const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)) };
   const aB64u = buf => { const u = new Uint8Array(buf); let s = ''; u.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
   async function recordatorios() {
+    if (!sb || !(await sesion())) return null;
     const { data, error } = await sb.from('recordatorios').select('id,texto,proxima_at,repeticion,activo').eq('activo', true).order('proxima_at');
     if (error) throw error; return data;
   }
@@ -131,6 +138,34 @@ const LiosNube = (() => {
     if (error) throw error;
   }
   async function quitarRecordatorio(id) { const { error } = await sb.from('recordatorios').update({ activo: false }).eq('id', id); if (error) throw error }
+  /* Marcar uno de HOY (#1912): el de una vez se desactiva; el que se repite pasa a su siguiente vez (LiosDia.siguienteVez).
+     Lo marcado hoy se guarda en este móvil (lios-hechos) para enseñarlo tachado y poder desmarcarlo. Necesita red: si falla, no se marca. */
+  const HECHOS = 'lios-hechos';
+  function hechos(d) { try { const x = JSON.parse(localStorage.getItem(HECHOS)); return x && x.dia === LiosDia.iso(d) ? x.l : [] } catch (e) { return [] } }
+  const ponHechos = (d, l) => { try { localStorage.setItem(HECHOS, JSON.stringify({ dia: LiosDia.iso(d), l })) } catch (e) {} };
+  async function marcar(r, ahora) {
+    if (!sb) throw new Error('sin conexión');
+    const sig = LiosDia.siguienteVez(r.proxima_at, r.rep, ahora), cambio = sig ? { proxima_at: sig.toISOString() } : { activo: false };
+    const { error } = await sb.from('recordatorios').update(cambio).eq('id', r.id); if (error) throw error;
+    ponHechos(ahora, hechos(ahora).filter(x => x.id !== r.id).concat([{ id: r.id, t: r.t, h: r.h, antes: r.proxima_at, rep: !!sig }]));
+  }
+  async function desmarcar(id, ahora) {
+    const x = hechos(ahora).filter(y => y.id === id)[0]; if (!x || !sb) throw new Error('sin conexión');
+    const { error } = await sb.from('recordatorios').update(x.rep ? { proxima_at: x.antes } : { activo: true, proxima_at: x.antes }).eq('id', id); if (error) throw error;
+    ponHechos(ahora, hechos(ahora).filter(y => y.id !== id));
+  }
+  /* Entreno de hoy para la tarjeta de HOY: rutinas, sus ejercicios y las últimas sesiones. Sin red o sin sesión, la copia del Entrenador (lios-ent-cache). */
+  const leeJ = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
+  async function entrenoDatos() {
+    const copia = leeJ('lios-ent-cache') || {};
+    const loc = { rutinas: copia.rutinas || [], items: copia.items || [], sesiones: copia.sesiones || [] };
+    if (!sb || !navigator.onLine || !(await sesion())) return loc;
+    try {
+      const r = await Promise.all([sb.from('rutinas').select('id,nombre,creado').eq('activa', true), sb.from('rutina_ejercicios').select('rutina_id,series_obj'), sb.from('sesiones').select('rutina_id,fecha').order('fecha', { ascending: false }).limit(10)]);
+      if (r.some(x => x.error)) return loc;
+      return { rutinas: r[0].data || [], items: r[1].data || [], sesiones: r[2].data || [] };
+    } catch (e) { return loc }
+  }
   const pushPosible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!cfg.vapid;
   async function activarAvisos() {
     if (!pushPosible()) throw new Error('push');
@@ -144,5 +179,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, apuntesHoy, recordatorios, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, apuntesHoy, recordatorios, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

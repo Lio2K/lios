@@ -1,162 +1,185 @@
-/* LiOS · app (IDEA_19, sin PC). Armazón del rediseño aprobado (#1871, diseno/lios-app.js) pasado a la app en #1882:
-   escena 3D compartida (escena.js) o su plano 2D (plano.js) si no hay WebGL o se pide menos movimiento, cinco pestañas que se empujan,
-   HOY con el aro del día alimentado por datos reales (dia.js) y «suéltalo aquí». Kai lleva la barra 3D con el peso (#1889, window.LiosKai). Kai, hábitos y agenda son las secciones de antes
-   (secciones/), montadas en su pestaña; Kingdom, la vista de solo lectura. Datos, cola sin red y cifrado en datos.js. El texto del usuario va siempre con textContent. */
+/* LiOS · app (IDEA_19, sin PC). Desde #1912, HOY, SALUD y KINGDOM como la maqueta lios2 aprobada (#1897, diseno/lios2.html), en plano y sin 3D:
+   HOY = arco del día (dia.js) con lo siguiente y cuánto falta, tarjeta del entreno que abre Kai, cuatro acciones de un toque (apuntar, comida según la hora,
+   agua y sueño; comida y agua por el servicio de la sección Salud, con su cola sin red), recordatorios de hoy marcables y el consejo de Kai.
+   KINGDOM = la vista que sube el PC dicha en frases (LiosDia.kingdom). Kai, hábitos y agenda son las secciones de antes (Kai no se toca: lo rediseña #1908).
+   Datos, cola sin red y cifrado en datos.js. El texto del usuario va siempre con textContent; nada de atributos style (CSP): CSSOM y clases. */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], raiz = document.documentElement, app = $('#app'), t = $('#t'), Q = new URLSearchParams(location.search);
   const QUIETO = Q.has('quieto') || matchMedia('(prefers-reduced-motion:reduce)').matches; if (QUIETO) raiz.classList.add('quieto');
   const TABS = ['hoy', 'kai', 'habitos', 'agenda', 'kingdom'], P = TABS.map(x => $('#p-' + x)).concat($('#p-extra')), EXTRA = 5;
   const SEC = { kai: 'entrenador', habitos: 'habitos', agenda: 'calendario' }, ALIAS = { entrenador: 'kai', calendario: 'agenda' };
   const NOMBRE = { hoy: 'hoy', kai: 'kai', habitos: 'hábitos', agenda: 'agenda', kingdom: 'kingdom' };
-  const ahoraH = () => LiosDia.horas(new Date()), hhmm = LiosDia.hhmm, destino = LiosTexto.destino;
-  const icono = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('class', 'i'); u.setAttribute('href', '#i-' + n); s.append(u); return s };
+  const hhmm = LiosDia.hhmm, hm = LiosDia.hm, destino = LiosTexto.destino;
+  const icono = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + n); s.append(u); return s };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e };
-  /* fila común: chapa de color (clase .c-*), título, subtítulo y dato a la derecha */
+  /* fila común de las listas de antes: chapa de color (clase .c-*), título, subtítulo y dato a la derecha */
   function fila(tag, ch, ic, ti, su, d) { const f = el(tag, 'fila'), c = el('span', 'ch ' + ch), x = el('div'); c.append(icono(ic)); x.append(el('p', 't', ti), el('p', 's', su)); f.append(c, x); if (d != null) f.append(typeof d === 'string' ? el('span', 'd', d) : d); return f }
-  function rueda(e, txt) { if (typeof e === 'string') e = $(e); txt = String(txt); if (e.textContent === txt) return; e.textContent = txt; if (QUIETO) return; e.classList.remove('sube'); void e.offsetWidth; e.classList.add('sube') }
   const niega = e => { e.classList.remove('niega'); void e.offsetWidth; e.classList.add('niega') };
-  let tAviso; function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('si'); app.classList.add('avisa'); clearTimeout(tAviso); tAviso = setTimeout(() => { a.classList.remove('si'); app.classList.remove('avisa') }, 2600) }
+  const bota = e => { if (QUIETO) return; e.classList.remove('sube'); void e.offsetWidth; e.classList.add('sube') };
+  let tAviso; function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.classList.add('si'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('si'), 2600) }
+  const leeLS = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, ponLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
 
-  /* ── estado de HOY: lo que viene de Supabase y lo que espera en la cola ── */
-  const H = { recs: [], apuntes: [], cola: [], L: [], sel: -1, selladas: {}, vuelo: false, pend: false, dia: new Date().toDateString() };
-  let esc = null, plano = null, aro = null;
+  /* ── estado de HOY: lo de Supabase, lo que espera en la cola y lo guardado en el móvil para cuando no hay red ── */
+  const H = { recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, dia: new Date().toDateString() };
+  let srv = null;   // servicio de la sección Salud (comida, agua y sueño de hoy, con su cola sin red)
 
   function inicia() {
-    if (!QUIETO && !Q.has('sinwebgl')) try { esc = LiosEscena($('#escena'), { quieto: false, datos: { ahora: ahoraH(), cuentas: [] } }) } catch (e) { esc = null }
-    if (!esc) { raiz.classList.add('sin3d'); plano = LiosPlano($('#plano'), { ahora: ahoraH(), cuentas: [] }) }
-    aro = esc ? esc.aro : plano;
-    mide('mudo'); arrancaRuta(); addEventListener('resize', () => mide('ya'));
-    pintaHoy(); carga(); arranca(); estado();
-    setInterval(() => { if (new Date().toDateString() !== H.dia) { H.dia = new Date().toDateString(); carga() } else if (!H.vuelo) pintaHoy() }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !H.vuelo) pintaHoy() });
+    arrancaRuta(); pintaHoy(); carga(); arranca(); estado();
+    LiosSecciones.cargar('salud').then(() => { srv = LiosSalud.servicio(window); srv.oye(pintaHoy); pintaHoy(); return srv.sube().then(srv.refresca) }).catch(() => {});
+    setInterval(() => { if (new Date().toDateString() !== H.dia) { H.dia = new Date().toDateString(); carga() } else pintaHoy() }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pintaHoy() });
   }
 
-  /* ── pestañas ── */
+  /* ── pestañas: las páginas se empujan de lado; salud cuelga de hoy ── */
   let act = -1;
-  function ir(i, ya) {
+  function ir(i) {
     act = i; P.forEach((p, j) => { p.classList.toggle('activa', j === i); p.classList.toggle('antes', j < i); p.inert = j !== i });
-    $$('.barra [role=tab]').forEach((b, j) => b.setAttribute('aria-selected', j === i)); if (i < EXTRA) $('.barra').style.setProperty('--i', i);
-    app.classList.toggle('fuera-hoy', i !== 0); app.classList.toggle('en-sesion', i === 1 && kaiSes); app.style.setProperty('--s', 0);
-    if (esc) { esc.retro(0); if (i < EXTRA) ya ? esc.ir(i, 1) : esc.ir(i) }
-    P[i].scrollTop = 0; P[i].classList.remove('baja')
+    const pest = i < EXTRA ? i : 0;
+    $$('.barra [role=tab]').forEach((b, j) => b.setAttribute('aria-selected', j === pest)); $('.barra').style.setProperty('--i', pest);
+    app.classList.toggle('fuera-hoy', i !== 0); app.classList.toggle('en-sesion', i === 1 && kaiSes);
+    P[i].scrollTop = 0
   }
   const ruta = id => { if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id) };
   function monta(sec, panel) {
     const f = panel.querySelector(':scope>.fallo'); if (f) f.remove();
     return LiosSecciones.abre(sec, panel).catch(() => { panel.append(el('p', 'vacia fallo', 'No se pudo cargar esta sección. Prueba otra vez.')); return null })
   }
-  function ve(id, ya) {
+  function ve(id) {
     id = ALIAS[id] || id;
-    if (TABS.includes(id)) { ir(TABS.indexOf(id), ya); if (SEC[id]) monta(SEC[id], $('#panel-' + id)); if (id === 'kingdom') kingdom(); document.title = 'lios · ' + NOMBRE[id]; return ruta(id) }
-    if (LiosSecciones.hay(id)) { ir(EXTRA, ya); $('#t-extra').textContent = id; document.title = 'lios · ' + id; monta(id, $('#panel-extra')).then(s => { if (s && act === EXTRA) { $('#t-extra').textContent = String(s.titulo).toLowerCase(); document.title = 'lios · ' + $('#t-extra').textContent } }); return ruta(id) }
-    ir(0, ya); document.title = 'lios · hoy'; ruta('hoy')
+    if (TABS.includes(id)) { ir(TABS.indexOf(id)); if (SEC[id]) monta(SEC[id], $('#panel-' + id)); if (id === 'kingdom') kingdom(); if (id === 'hoy') pintaHoy(); document.title = 'lios · ' + NOMBRE[id]; return ruta(id) }
+    if (LiosSecciones.hay(id)) { ir(EXTRA); $('#t-extra').textContent = id; $('#x-chip').hidden = id !== 'salud'; document.title = 'lios · ' + id; monta(id, $('#panel-extra')).then(s => { if (s && act === EXTRA) { $('#t-extra').textContent = String(s.titulo).toLowerCase(); document.title = 'lios · ' + $('#t-extra').textContent } }); return ruta(id) }
+    ir(0); document.title = 'lios · hoy'; ruta('hoy')
   }
   $$('.barra [role=tab]').forEach(b => b.onclick = () => ve(b.dataset.r));
-  function arrancaRuta() {
-    const h = location.hash.slice(1) || 'hoy';
-    if (h === 'pronto' || h === 'apunta') { ve('hoy', true); abre(h === 'pronto' ? '#hoja' : '#h-apunta') } else ve(h, true)
-  }
-  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'pronto' || h === 'apunta') { if (act !== 0) ve('hoy'); abre(h === 'pronto' ? '#hoja' : '#h-apunta') } else if (h && (ALIAS[h] || h) !== (act === EXTRA ? $('#t-extra').textContent : TABS[act])) ve(h) });
+  function arrancaRuta() { const h = location.hash.slice(1) || 'hoy'; if (h === 'apunta') { ve('hoy'); abre('#h-apunta') } else ve(h) }
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'apunta') { if (act !== 0) ve('hoy'); abre('#h-apunta') } else if (h && (ALIAS[h] || h) !== (act === EXTRA ? $('#t-extra').textContent : TABS[act])) ve(h) });
 
-  /* hueco libre de HOY (entre la cabecera y los botones): su centro y su alto van a la cámara o al plano, que encuadran por alto */
-  function mide(modo) {
-    P.slice(0, EXTRA).forEach((p, i) => {
-      const h = p.querySelector('.heroe'), A = app.offsetHeight || 664; let y, banda;
-      if (h) { const alto = h.offsetHeight || (A - 144), top = 100; banda = alto - top - p.querySelector('.pie').offsetHeight - 24; y = Math.round(top + banda / 2) + 4; if (i === 0) { p.style.setProperty('--y', y + 'px'); plano && plano.mide(y, banda) } }
-      else { y = Math.round(A * .3); banda = Math.round(A * .45) }
-      esc && esc.alto(i, y, banda, typeof modo === 'string' ? modo : undefined)
-    })
-  }
-  P.forEach((p, i) => p.addEventListener('scroll', () => { if (i !== act) return; const s = Math.min(1, p.scrollTop / (p.clientHeight * .5)); p.classList.toggle('baja', p.scrollTop > 24); app.style.setProperty('--s', s.toFixed(3)); esc && esc.retro(s) }, { passive: true }));
-
-  /* ── Kai (#1889): la sección entrenador pinta su héroe en #k-pie y mueve la barra 3D por aquí; sin WebGL estas llamadas no hacen nada
-        y la sección enseña su barra plana (.k-plano). `sesion` = entreno a pantalla entera: sin pestañas, título pequeño y ✕ para salir ── */
+  /* ── Kai (#1889): la sección entrenador pinta su héroe en #k-pie con su barra plana (.k-plano, raíz .sin3d). Sin 3D desde #1912:
+        pesa, descanso y golpe ya no mueven nada en 3D. `sesion` = entreno a pantalla entera: sin pestañas, título pequeño y ✕ para salir ── */
   let kaiSes = false;
   window.LiosKai = {
     pie: $('#k-pie'), fecha: $('#k-fecha'), cierra: $('#k-cierra'),
-    pesa(kg, discos) { if (esc) esc.kai(kg, discos) },
-    sesion(si) { si = !!si; if (si === kaiSes) return; kaiSes = si; const p = $('#p-kai'); p.classList.toggle('sesion', si); app.classList.toggle('en-sesion', si && act === 1); p.scrollTop = 0; if (esc && esc.barra) esc.barra.sesion(si, QUIETO ? 1 : 520); mide('mudo') },
-    descanso(f) { if (esc && esc.barra) esc.barra.descanso(f) },
-    golpe() { if (esc && esc.barra) esc.barra.golpe() },
+    pesa() {}, descanso() {}, golpe() {}, mide() {},
+    sesion(si) { si = !!si; if (si === kaiSes) return; kaiSes = si; const p = $('#p-kai'); p.classList.toggle('sesion', si); app.classList.toggle('en-sesion', si && act === 1); p.scrollTop = 0 },
     arriba() { const p = $('#p-kai'); if (p.scrollTop) p.scrollTo({ top: 0, behavior: QUIETO ? 'auto' : 'smooth' }) },
-    hoja() { const p = $('#p-kai'); p.scrollTo({ top: Math.max(0, $('#k-hoja').offsetTop - 96), behavior: QUIETO ? 'auto' : 'smooth' }) },
-    mide() { mide(act === 1 ? undefined : 'mudo') }
+    hoja() { const p = $('#p-kai'); p.scrollTo({ top: Math.max(0, $('#k-hoja').offsetTop - 96), behavior: QUIETO ? 'auto' : 'smooth' }) }
   };
-  /* arrastrar el héroe de Kai gira la barra (3D) */
-  (() => {
-    const he = $('#k-heroe'); let x0 = null, y0, mov;
-    he.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input')) return; x0 = e.clientX; y0 = e.clientY; mov = false });
-    he.addEventListener('pointermove', e => { if (x0 == null || !esc) return; const dx = e.clientX - x0; if (!mov && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) { mov = true; he.setPointerCapture(e.pointerId) } if (mov) esc.arrastra(dx) });
-    const fin = () => { if (x0 == null) return; x0 = null; if (mov && esc) esc.suelta() }; he.addEventListener('pointerup', fin); he.addEventListener('pointercancel', fin);
-  })();
-
-  /* gestos sobre el aro: arrastrar lo gira (3D); tocar una cuenta la elige; tocar fuera vuelve a «ahora» */
-  (() => {
-    const he = $('#heroe'); let x0 = null, y0, mov;
-    he.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input,textarea')) return; x0 = e.clientX; y0 = e.clientY; mov = false });
-    he.addEventListener('pointermove', e => { if (x0 == null) return; const dx = e.clientX - x0; if (!mov && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)) { mov = true; he.setPointerCapture(e.pointerId) } if (mov && esc) esc.arrastra(dx) });
-    he.addEventListener('pointerup', e => { if (x0 == null) return; x0 = null; if (mov) { esc && esc.suelta(); return } const r = app.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, u = esc ? esc.toca(x, y) : plano.toca(x, y); hoySel(u && u.toca === 'cuenta' ? u.i : -1) });
-    he.addEventListener('pointercancel', () => { x0 = null; esc && esc.suelta() });
-  })();
 
   /* ── HOY con datos reales ── */
   async function carga() {
-    const [recs, ap, cola] = await Promise.all([LiosNube.recordatorios().catch(() => null), LiosNube.apuntesHoy().catch(() => null), LiosCola.todos().catch(() => null)]);
-    if (recs) H.recs = recs; if (ap) H.apuntes = ap; if (cola) H.cola = cola;
-    pintaRec(); if (H.vuelo) H.pend = true; else pintaHoy();
-    LiosNube.kaiHoy().catch(() => null).then(pintaKai)
+    const [recs, ap, cola, ent] = await Promise.all([LiosNube.recordatorios().catch(() => null), LiosNube.apuntesHoy().catch(() => null), LiosCola.todos().catch(() => null), LiosNube.entrenoDatos().catch(() => null)]);
+    if (recs) { H.recs = recs; ponLS('lios-recs', recs) } if (ap) H.apuntes = ap; if (cola) H.cola = cola; if (ent) H.ent = ent;
+    pintaHoy(); pintaRecLista();
+    LiosNube.kaiHoy().catch(() => null).then(f => { H.kaiRutina = f && f.dia === LiosDia.iso(new Date()) ? f.rutina_id || null : null; pintaKai(f); pintaHoy() })
   }
-  /* consejo de Kai: el mismo en HOY (lleva a la pestaña kai) y arriba de Kai; antes solo salía en Salud */
+  /* consejo de Kai: en HOY (lleva a la pestaña kai) y arriba de Kai; sin consejo de hoy no sale nada */
   function pintaKai(f) { const c = LiosDia.kai(f, new Date()); for (const id of ['#kai-hoy', '#kai-ent']) { const b = $(id); b.hidden = !c; b.querySelector('.c').textContent = c || '' } }
+  const franja = d => window.LiosSalud ? LiosSalud.franjaPorHora(d) : (m => m < 690 ? 'desayuno' : m < 1020 ? 'comida' : m < 1140 ? 'merienda' : 'cena')(d.getHours() * 60 + d.getMinutes());
+  const saludHoy = () => srv ? srv.alDia() : (leeLS('lios-salud-hoy') || { comidas: [], agua: 0, sueno: null });
   function pintaHoy() {
-    const ah = new Date(); H.L = LiosDia.cuentas({ ahora: ah, recordatorios: H.recs, apuntes: H.apuntes, cola: H.cola, destino });
-    H.L.forEach(c => { if (H.selladas[c.id]) c.sellada = 1 });
-    aro.hora(LiosDia.horas(ah)); aro.pinta(H.L);
-    if (H.sel >= H.L.length) H.sel = -1;
-    pintaTextos()
+    const ah = new Date(), h = LiosDia.horas(ah), sh = saludHoy(), r = LiosDia.rango(ah, sh.sueno), hechos = LiosNube.hechos(ah);
+    const e = LiosDia.entreno({ rutinas: H.ent.rutinas, items: H.ent.items, sesiones: H.ent.sesiones, kaiRutina: H.kaiRutina, ahora: ah });
+    const cs = LiosDia.cuentas({ ahora: ah, recordatorios: H.recs.filter(x => !hechos.some(y => y.id === x.id)), apuntes: H.apuntes, cola: H.cola, destino });
+    const ms = LiosDia.marcas({ ahora: ah, rango: r, cuentas: cs, hechos: hechos, comidas: sh.dia === LiosDia.iso(ah) ? sh.comidas : [], entreno: e });
+    $('#fecha').textContent = LiosDia.fecha(ah);
+    pintaArco(r, ms, h);
+    $('#ahora').textContent = hhmm(h);
+    const q = $('#queda'), sig = LiosDia.siguiente(ms, h); q.textContent = '';
+    if (sig) q.append(el('b', null, sig.t), el('span', null, sig.falta)); else q.textContent = h >= r.a ? 'hora de descansar' : 'nada más con hora hoy';
+    $('#arco-de').textContent = hm(r.de); $('#arco-a').textContent = hm(r.a);
+    const et = LiosDia.entrenoTxt(e, h); $('#e-ante').textContent = et.ante; $('#e-dato').textContent = et.dato; $('#e-s').textContent = et.s;
+    $('#b-empezar').setAttribute('aria-label', e ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
+    /* acciones de un toque */
+    const fr = franja(ah), hecha = (sh.comidas || []).some(c => c.franja === fr && sh.dia === LiosDia.iso(ah));
+    $('#t-comida').textContent = fr; $('#r-comida-i').setAttribute('href', '#i-' + LiosDia.ICONO[fr]); $('#r-plato').classList.toggle('si', hecha);
+    $('#r-comida').setAttribute('aria-label', hecha ? fr + ' apuntada; abre salud' : 'Apuntar ' + fr + ', ración normal');
+    const ag = sh.dia === LiosDia.iso(ah) ? sh.agua || 0 : 0; $('#t-agua').textContent = ag + ' de 6'; $('#r-vaso i').style.setProperty('--n', Math.min(100, ag / 6 * 100) + '%');
+    $('#r-agua').setAttribute('aria-label', ag + ' de 6 vasos de agua; un toque suma uno');
+    const su = sh.sueno && sh.sueno.noche === LiosDia.iso(ah) && sh.sueno.horas != null ? (m => Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'))(Math.round(sh.sueno.horas * 60)) : 'sueño';
+    $('#t-sueno').textContent = su; $('#r-sueno').setAttribute('aria-label', su === 'sueño' ? 'Apuntar el sueño en salud' : 'Dormiste ' + su + '; abre salud');
+    pintaRecs(ah, hechos)
   }
-  function pintaTextos() {
-    const ah = new Date(), h = LiosDia.horas(ah), q = LiosDia.quedan(H.L, h), cab = LiosDia.cabecera(ah, q.length);
-    $('#fecha').textContent = cab.fecha; rueda('#quedan', cab.quedan);
-    const lq = $('#l-queda'); lq.textContent = '';
-    q.forEach(c => { const f = fila('button', 'c-pap', c.k === 'rec' ? 'campana' : 'cal', c.t, c.m, hhmm(c.h)); f.type = 'button'; f.classList.add('toca'); f.onclick = () => { hoySel(H.L.indexOf(c)); P[0].scrollTo({ top: 0, behavior: QUIETO ? 'auto' : 'smooth' }) }; lq.append(f) });
-    $('#n-queda').textContent = H.L.length ? q.length + ' de ' + H.L.length : '0'; $('#v-queda').hidden = q.length > 0;
-    const ap = LiosDia.apuntado({ ahora: ah, cola: H.cola, apuntes: H.apuntes, destino }), ul = $('#apuntes'); ul.textContent = '';
-    const ICO = { cal: ['c-pap', 'calendario'], not: ['c-not', 'notas'], yo: ['osc', 'candado'] };
-    ap.forEach(a => { const k = ICO[a.k] || ICO.not, f = fila('li', k[0], k[1], a.t, a.s, a.hora); if (a.espera) f.classList.add('espera'); ul.append(f) });
-    $('#cuenta').textContent = ap.length; $('#v-apuntes').hidden = ap.length > 0;
-    hoySel(H.sel, true)
+  /* marcas sobre el arco (posición por CSSOM: la CSP no deja atributos style) y el sol en la hora de ahora */
+  function pintaArco(r, ms, h) {
+    const base = $('#arco-base'), L = base.getTotalLength ? base.getTotalLength() : 0, caja = $('#arco-marcas'), f = x => Math.max(0, Math.min(1, (x - r.de) / (r.a - r.de)));
+    const COL = { rec: 'c-pap', cal: 'c-pap', comida: 'c-not', entreno: 'c-ent' };
+    const pon = (x, cls, ic, txt) => { const s = el('span', 'mk ' + cls); s.append(icono(ic)); if (txt) s.title = txt; if (L) { const p = base.getPointAtLength(f(x) * L); s.style.left = (p.x / 326 * 100).toFixed(2) + '%'; s.style.top = (p.y / 108 * 100).toFixed(2) + '%' } caja.append(s) };
+    caja.textContent = '';
+    ms.forEach(m => pon(m.h, (m.pend ? 'pend ' : '') + COL[m.k], m.ic, m.t));
+    if (h >= r.de && h <= r.a) pon(h, 'sol', 'sol');
+    const hc = $('#arco-hecho'), v = (LiosDia.hecho(r, h) * 100).toFixed(1) + ' 100';
+    if (hc.style.strokeDasharray !== v) hc.style.strokeDasharray = v
   }
-  /* centro del aro: la cuenta elegida o, sin elegir, la hora y lo que toca ahora */
-  function hoySel(i, mudo) {
-    const c = H.L[i]; H.sel = c ? i : -1; if (!mudo) aro.sel(H.sel); $('#c-sello').hidden = !(c && c.sellada);
-    const z = c ? { hora: hhmm(c.h), que: c.t, mas: c.m } : LiosDia.centro(H.L, ahoraH());
-    rueda('#c-hora', z.hora); rueda('#c-que', z.que); rueda('#c-mas', z.mas)
+  /* recordatorios de hoy: tocar = hecho (el de una vez se desactiva; el que se repite pasa al siguiente); otro toque lo deshace */
+  function pintaRecs(ah, hechos) {
+    const todos = LiosDia.recsHoy(H.recs, hechos, ah), vis = LiosDia.recsVisibles(todos, 4), ul = $('#recs'), h = LiosDia.horas(ah);
+    $('#c-rec').textContent = todos.length ? todos.filter(x => x.hecho).length + ' de ' + todos.length : '0'; $('#v-recs').hidden = todos.length > 0;
+    ul.textContent = '';
+    vis.forEach(x => {
+      const b = el('button', 'rfila'), tic = el('span', 'tic'); b.type = 'button'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', String(x.hecho)); tic.append(icono('ok'));
+      b.append(tic, el('span', 't', x.t), el('span', 'd' + (!x.hecho && x.h < h ? ' tarde' : ''), hhmm(x.h)));
+      if (x.rep && x.rep !== 'ninguna') b.setAttribute('aria-label', x.t + ', ' + LiosDia.REP[x.rep]);
+      b.onclick = async () => {
+        if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true');
+        try { if (x.hecho) await LiosNube.desmarcar(x.id, new Date()); else { await LiosNube.marcar(x, new Date()); if (navigator.vibrate) navigator.vibrate(20) } await carga() }
+        catch (e) { b.removeAttribute('aria-busy'); aviso('sin red: no se ha podido marcar') }
+      };
+      const li = el('li'); li.append(b); ul.append(li)
+    })
   }
+  /* acciones de un toque */
+  $('#r-apuntar').onclick = () => abre('#h-apunta');
+  $('#b-empezar').onclick = () => ve('kai');
+  $('#r-comida').onclick = async () => {
+    const ah = new Date(), fr = franja(ah), sh = saludHoy();
+    if (!srv || sh.comidas.some(c => c.franja === fr)) return ve('salud');
+    try { await srv.apuntaComida(fr, 2, null); bota($('#r-comida')); aviso(fr + ' apuntada · ración normal'); if (navigator.vibrate) navigator.vibrate(20) } catch (e) { aviso('no se ha guardado la comida') }
+  };
+  $('#r-agua').onclick = async () => {
+    if (!srv) return ve('salud');
+    const a = srv.alDia().agua || 0; if (a >= 6) return ve('salud');
+    try { await srv.ponAgua(a + 1); bota($('#r-agua')) } catch (e) { aviso('no se ha guardado el agua') }
+  };
 
   /* ── hojas que suben ── */
   let hoja = null;
-  function abre(id) { if (hoja) cierra(); hoja = $(id); hoja.inert = false; hoja.classList.add('si'); $('#velo').classList.add('si'); app.classList.add('fuera'); if (id === '#hoja') $('#bPronto').setAttribute('aria-expanded', 'true'); if (id === '#h-apunta') setTimeout(() => t.focus({ preventScroll: true }), QUIETO ? 0 : 80) }
-  function cierra() { if (!hoja) return; hoja.classList.remove('si'); hoja.inert = true; if (hoja.id === 'hoja') $('#bPronto').setAttribute('aria-expanded', 'false'); hoja = null; $('#velo').classList.remove('si'); app.classList.remove('fuera'); if (location.hash === '#pronto' || location.hash === '#apunta') ruta('hoy') }
+  function abre(id) { if (hoja) cierra(); hoja = $(id); hoja.inert = false; hoja.classList.add('si'); $('#velo').classList.add('si'); app.classList.add('fuera'); if (id === '#h-apunta') { modo = 'auto'; pintaVa(); setTimeout(() => t.focus({ preventScroll: true }), QUIETO ? 0 : 80) } }
+  function cierra() { if (!hoja) return; hoja.classList.remove('si'); hoja.inert = true; hoja = null; $('#velo').classList.remove('si'); app.classList.remove('fuera'); if (location.hash === '#apunta') ruta('hoy') }
   $('#velo').onclick = cierra; addEventListener('keydown', e => { if (e.key === 'Escape') cierra() });
   $$('.hojaf').forEach(h => { let y0 = null; h.addEventListener('pointerdown', e => { if (e.target.closest('button,input,textarea,select,a')) return; y0 = e.clientY }); h.addEventListener('pointermove', e => { if (y0 != null) h.style.translate = '0 ' + Math.max(0, e.clientY - y0) + 'px' }); const f = e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; h.style.translate = ''; if (d > 80) cierra() }; h.addEventListener('pointerup', f); h.addEventListener('pointercancel', f) });
-  $('#b-apunta').onclick = () => abre('#h-apunta');
-  $('#bPronto').onclick = () => abre('#hoja');
-  /* la campana lleva al formulario de recordatorios de la hoja de HOY (la agenda nueva llega en otra tarea) */
-  $('#b-rec0').onclick = () => { $('#h-rec').scrollIntoView({ behavior: QUIETO ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => $('#recTexto').focus({ preventScroll: true }), QUIETO ? 0 : 400) };
+  /* hoja de información (kingdom): título, texto y botón */
+  function abreInfo(titulo, texto, extra) { const c = $('#h-info-c'); c.textContent = ''; const h3 = el('h3', null, titulo); h3.id = 'h-info-t'; c.append(h3); if (texto) c.append(el('p', null, texto)); if (extra) c.append(extra); abre('#h-info') }
 
-  /* ── suéltalo aquí: a dónde va lo escrito, mientras se escribe ── */
+  /* ── apuntar: lios decide si va a la agenda o a notas; «recordatorio» lo convierte en aviso con hora ── */
+  let modo = 'auto';
   const esYo = () => $('#solo').getAttribute('aria-pressed') === 'true' || t.value.includes('#solo-yo');
-  function pintaVa() {
-    t.style.height = 'auto'; t.style.height = Math.max(56, t.scrollHeight) + 'px';
-    const ls = LiosTexto.lineas(t.value), v = ls[0], ch = $('#chapa');
-    if (!v) { $('#va-txt').textContent = 'Escribe lo que sea: lios decide dónde va.'; ch.hidden = true; return }
-    const d = destino(v), yo = esYo(); $('#va-txt').textContent = ls.length > 1 ? ls.length + ' apuntes, el primero va a' : 'va a';
-    ch.className = 'chapa ' + (yo ? 'yo' : d.k === 'cal' ? 'c-pap' : 'c-not'); ch.textContent = yo ? 'solo yo · cifrado' : d.k === 'cal' ? 'calendario · ' + d.cuando : 'notas'; ch.hidden = false
+  const local = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  /* cuándo avisar a partir del texto («dentista mañana 17:00»): su hora y su día; si no hay hora, dentro de una hora */
+  function cuandoDe(v, ah) {
+    const d = v ? destino(v) : null, m = d && d.k === 'cal' ? /(\S+) (\d{2}):(\d{2})$/.exec(d.cuando) : null;
+    if (!m) { const x = new Date(ah.getTime() + 3600000); x.setMinutes(Math.ceil(x.getMinutes() / 5) * 5, 0, 0); return x }
+    const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], x = new Date(ah.getFullYear(), ah.getMonth(), ah.getDate(), +m[2], +m[3]);
+    if (m[1] === 'mañana') x.setDate(x.getDate() + 1); else if (DIAS.includes(m[1])) x.setDate(x.getDate() + ((DIAS.indexOf(m[1]) - ah.getDay() + 7) % 7 || 7));
+    if (x <= ah) x.setDate(x.getDate() + 1);
+    return x
   }
-  t.oninput = pintaVa;
+  function pintaVa() {
+    t.style.height = 'auto'; t.style.height = Math.max(48, t.scrollHeight) + 'px';
+    const ls = LiosTexto.lineas(t.value), v = ls[0], yo = esYo(), d = v ? destino(v) : null, va = $('#va-a');
+    if (yo && modo === 'rec') modo = 'auto';
+    $('#d-rec').setAttribute('aria-pressed', String(modo === 'rec')); $('#d-cal').setAttribute('aria-pressed', String(modo === 'auto' && !!d && !yo && d.k === 'cal')); $('#d-not').setAttribute('aria-pressed', String(modo === 'auto' && !!d && !yo && d.k === 'not'));
+    $('#rec-campos').hidden = modo !== 'rec'; va.textContent = '';
+    if (!v) return va.append('Lo guardo donde toca: lo ves aquí antes de enviar.');
+    const varios = ls.length > 1 ? ls.length + ' apuntes; el primero ' : '';
+    if (yo) return va.append(varios + 'Solo para ti: ', el('b', null, 'cifrado'), ' en este móvil.');
+    if (modo === 'rec') { const c = new Date($('#recCuando').value); return va.append('Va a tus ', el('b', null, 'recordatorios'), isNaN(c) ? '' : ' · ' + c.toLocaleString('es-ES', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/[.,]/g, '').toLowerCase() + ' · te aviso aquí') }
+    va.append(varios + 'Va a tu ', el('b', null, d.k === 'cal' ? 'agenda' : 'notas'), d.k === 'cal' ? ' · ' + d.cuando : '')
+  }
+  t.oninput = pintaVa; $('#recCuando').oninput = pintaVa;
   t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !/\n/.test(t.value)) { e.preventDefault(); $('#h-apunta').requestSubmit() } };
   $('#solo').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); pintaVa() };
+  $('#d-rec').onclick = () => { if (esYo()) { aviso('lo «solo yo» no va a recordatorios'); return } modo = modo === 'rec' ? 'auto' : 'rec'; if (modo === 'rec') $('#recCuando').value = local(cuandoDe(LiosTexto.lineas(t.value)[0], new Date())); pintaVa() };
+  $('#d-cal').onclick = $('#d-not').onclick = () => { modo = 'auto'; pintaVa() };
 
   /* frase de «solo yo»: se pide una vez por sesión y no sale del móvil */
   let enviando = false, frase = null, esperaFrase = null;
@@ -164,61 +187,26 @@
   $('#formFrase').onsubmit = e => { e.preventDefault(); frase = $('#frase').value; $('#frase').value = ''; $('#fraseCaja').hidden = true; esperaFrase && esperaFrase(frase); esperaFrase = null };
   $('#fraseNo').onclick = () => { $('#fraseCaja').hidden = true; esperaFrase && esperaFrase(null); esperaFrase = null };
 
-  /* envío real: primero a la cola local y a Supabase (datos.js); el vuelo solo enseña lo que ya está guardado */
+  /* envío real: primero a la cola local y a Supabase (datos.js); un recordatorio va directo a lios.recordatorios (necesita red, como antes) */
   $('#h-apunta').onsubmit = async ev => {
     ev.preventDefault(); const v = t.value.trim(), err = $('#err'); err.textContent = '';
-    if (!v) { niega(t); t.focus(); return } if (enviando || H.vuelo) return;
+    if (!v) { niega(t); t.focus(); return } if (enviando) return;
     const privado = esYo(), ls = LiosTexto.lineas(v); if (!ls.length) { niega(t); return }
     if (ls.some(l => l.length > 2000)) { err.textContent = 'Demasiado largo. Máximo 2000 letras por apunte.'; return }
     enviando = true;
-    try { let f = null; if (privado) { f = await pideFrase(); if (!f) return } const filas = await LiosNube.apuntar(v, privado, f); suelta(ls, privado, filas); estado() }
-    catch (e) { err.textContent = 'No se ha podido guardar aquí. Prueba otra vez.' }
+    try {
+      if (modo === 'rec' && !privado) {
+        const c = $('#recCuando').value; if (!c || new Date(c) <= new Date()) { err.textContent = 'Elige una hora futura.'; return }
+        const d = destino(ls[0]); await LiosNube.recordar(String(d.k === 'cal' ? d.titulo : ls[0]).slice(0, 500), c, $('#recRep').value); aviso('te lo recuerdo')
+      } else {
+        let f = null; if (privado) { f = await pideFrase(); if (!f) return }
+        const filas = await LiosNube.apuntar(v, privado, f), d = destino(ls[0]); H.cola = H.cola.concat(filas);
+        aviso(privado ? 'apuntado solo para ti' : ls.length > 1 ? ls.length + ' apuntes guardados' : d.k === 'cal' ? 'apuntado en agenda · ' + d.cuando : 'apuntado en notas')
+      }
+      t.value = ''; $('#solo').setAttribute('aria-pressed', 'false'); modo = 'auto'; cierra(); estado(); LiosNube.subir().catch(() => {}).then(() => { estado(); carga() })
+    } catch (e) { err.textContent = modo === 'rec' ? 'No se pudo guardar el recordatorio (¿sin red?).' : 'No se ha podido guardar aquí. Prueba otra vez.' }
     finally { enviando = false }
   };
-  function suelta(ls, privado, filas) {
-    const d = privado ? { k: 'yo' } : destino(ls[0]), conHora = !privado && ls.length === 1 && d.k === 'cal' && d.h != null, ch = $('#chapa');
-    H.cola = H.cola.concat(filas); H.vuelo = true;
-    const limpia = () => { t.value = ''; $('#solo').setAttribute('aria-pressed', 'false'); pintaVa(); ch.style.visibility = '' };
-    const fin = () => { H.vuelo = false; limpia(); LiosNube.subir().catch(() => {}).then(() => { estado(); carga() }) };
-    const visible = ch.getBoundingClientRect().width > 0 && !ch.hidden;
-    if (conHora) {
-      const c = { h: d.h, d: 1, col: '--papel', t: String(d.titulo).toLowerCase(), m: 'calendario · hoy', k: 'cal', id: filas[0].id };
-      if (esc && visible && ch.animate) { ch.classList.add('cuenta'); ch.textContent = ''; ch.append(el('span', 'q', c.t + ' '), el('span', 'h', hhmm(c.h))); transforma(ch, esc.aro.caja(c.h, 1), () => aterriza(c, fin)); ch.style.visibility = 'hidden' }
-      else aterriza(c, fin);
-    } else {
-      const txt = privado ? 'apuntado solo para ti' : ls.length > 1 ? ls.length + ' apuntes guardados' : d.k === 'cal' ? 'apuntado en calendario · ' + d.cuando : 'apuntado en notas';
-      if (!QUIETO && visible && ch.animate) { vuela(ch, app.offsetWidth / 2, app.offsetHeight - 150, () => { aviso(txt); fin() }, true); ch.style.visibility = 'hidden' } else { aviso(txt); fin() }
-    }
-    cierra()
-  }
-  /* la cuenta cae en el aro con su hora, el aro da la vuelta y el sello «apuntado» se lee y se aparta al centro (lección #1839) */
-  function aterriza(c, fin) {
-    H.L.push(c); const i = H.L.length - 1, cs = $('#c-sello'), sella = () => { c.sellada = 1; H.selladas[c.id] = 1; if (H.sel === i) cs.hidden = false; const p = H.pend; H.pend = false; fin(); if (p) pintaHoy() };
-    pintaTextos(); hoySel(i, true);
-    if (esc) { cs.hidden = false; cs.style.visibility = 'hidden'; const a = cs.getBoundingClientRect(), r = app.getBoundingClientRect(), w = cs.offsetWidth; cs.hidden = true; cs.style.visibility = ''; esc.aro.pon(c, 0, { x: a.left - r.left + a.width / 2, y: a.top - r.top + a.height / 2, w }, sella) }
-    else { plano.pon(c); sella() }
-    if (navigator.vibrate) navigator.vibrate(30)
-  }
-  /* momento estrella (diseno/lios-app.js): la chapa blanca viaja entera, encoge el nombre como letra y llega a la cuenta con «16:30» a lo ancho del tubo.
-     Ronda 5, pendiente 4: del 30 al 70 % rodea el aro por fuera (por debajo y por el lado de su hora), así nunca tapa las cifras del centro */
-  const T_ESTRELLA = 620;
-  function transforma(e, b, al) {
-    const a = e.getBoundingClientRect(), r = app.getBoundingClientRect(), c = e.cloneNode(true); c.removeAttribute('id'); c.classList.add('vuela'); Object.assign(c.style, { width: a.width + 'px', height: a.height + 'px', left: 0, top: 0, margin: 0, padding: 0, transformOrigin: '0 0' }); app.append(c);
-    const sq = c.querySelector('.q'), sh = c.querySelector('.h'), f0 = parseFloat(getComputedStyle(sh).fontSize), hw = sh.getBoundingClientRect().width || 40, f1 = Math.max(12, Math.min(f0, f0 * (b.ancho - 8) / hw)), W7 = Math.ceil(hw + 24);
-    let g = b.ang; while (g > Math.PI / 2) g -= Math.PI; while (g < -Math.PI / 2) g += Math.PI;
-    const x0 = a.left - r.left + a.width / 2, y0 = a.top - r.top + a.height / 2, W = a.width + 'px', Hh = a.height + 'px', p = LiosDia.vuelo(esc.aro.centro(), b, { w: a.width, h: a.height, w7: W7 * .86 }, r.width);
-    const M = (x, y, q, u) => `translate(${x}px,${y}px) rotate(${q}rad) scale(${u}) translate(-50%,-50%)`, fin0 = { transform: M(b.x, b.y, g, 1), width: b.ancho + 'px', height: b.largo + 'px', borderRadius: '5px' };
-    const k = [{ transform: M(x0, y0, 0, 1), width: W, height: Hh, borderRadius: '12px', easing: 'cubic-bezier(.3,0,.4,1)' }, { transform: M(p[0].x, p[0].y, g * .2, 1.12), width: W, height: Hh, borderRadius: '12px', offset: .38, easing: 'cubic-bezier(.4,0,.6,1)' }, { transform: M(p[1].x, p[1].y, g * .7, .86), width: W7 + 'px', height: Hh, borderRadius: '12px', offset: .7, easing: 'cubic-bezier(.3,0,.2,1)' }, { ...fin0, offset: .9 }, fin0];
-    const op = { duration: T_ESTRELLA, easing: 'linear', fill: 'forwards' }, an = c.animate(k, op);
-    sq.animate([{ fontSize: f0 + 'px' }, { fontSize: f0 + 'px', offset: .38, easing: 'cubic-bezier(.4,0,.6,1)' }, { fontSize: '0px', offset: .7 }, { fontSize: '0px' }], op); sh.animate([{ fontSize: f0 + 'px' }, { fontSize: f0 + 'px', offset: .7, easing: 'cubic-bezier(.3,0,.2,1)' }, { fontSize: f1 + 'px', offset: .9 }, { fontSize: f1 + 'px' }], op);
-    let ya = false; const fin = () => { if (ya) return; ya = true; c.remove(); al() }; an.onfinish = fin; setTimeout(fin, T_ESTRELLA + 80) /* si el navegador cancela la animación, el resultado sale igual */
-  }
-  /* vuelo sin cuenta de destino (notas, solo yo, varias líneas): la copia viaja en arco hacia abajo y se funde */
-  function vuela(e, x, y, al, funde) {
-    const a = e.getBoundingClientRect(), r = app.getBoundingClientRect(), c = e.cloneNode(true); c.removeAttribute('id'); c.classList.add('vuela'); Object.assign(c.style, { width: a.width + 'px', left: 0, top: 0, margin: 0 }); app.append(c);
-    const x0 = a.left - r.left, y0 = a.top - r.top, x1 = x - a.width / 2, y1 = y - a.height / 2, k = [{ transform: `translate(${x0}px,${y0}px) scale(1)` }, { transform: `translate(${x0 + (x1 - x0) * .6}px,${Math.min(y0, y1) - 56}px) scale(1.08)`, offset: .45 }, { transform: `translate(${x1}px,${y1}px) scale(1)`, opacity: 1, offset: .9 }, funde ? { transform: `translate(${x1}px,${y1}px) scale(.86)`, opacity: 0 } : { transform: `translate(${x1}px,${y1}px) scale(1)`, opacity: 1 }];
-    const an = c.animate(k, { duration: 520, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' }); let ya = false; const fin = () => { if (ya) return; ya = true; c.remove(); al && al() }; an.onfinish = fin; setTimeout(fin, 600)
-  }
 
   /* estado de la cola, arriba */
   async function estado() {
@@ -227,37 +215,50 @@
   }
   addEventListener('online', () => LiosNube.subir().then(() => { estado(); carga() }).catch(() => {})); addEventListener('offline', estado);
 
-  /* ── recordatorios: texto, cuándo y repetir; el aviso llega por Web Push aunque el PC esté apagado (Edge Function `avisar`) ── */
-  async function pintaRec() {
-    const ul = $('#recLista'); ul.textContent = ''; $('#recN').textContent = H.recs.length;
-    for (const r of H.recs) {
+  /* ── próximos recordatorios (en la hoja, modo recordatorio): quitar y avisos Web Push (Edge Function `avisar`, aunque el PC esté apagado) ── */
+  async function pintaRecLista() {
+    const ul = $('#recLista'); ul.textContent = '';
+    for (const r of H.recs.slice(0, 5)) {
       const q = el('button', 'quita', 'quitar'); q.type = 'button'; q.setAttribute('aria-label', 'Quitar ' + r.texto);
-      q.onclick = async () => { try { await LiosNube.quitarRecordatorio(r.id); carga() } catch (e) { $('#recErr').textContent = 'No se pudo quitar.' } };
+      q.onclick = async () => { try { await LiosNube.quitarRecordatorio(r.id); carga() } catch (e) { $('#err').textContent = 'No se pudo quitar.' } };
       ul.append(fila('li', 'osc', r.repeticion === 'ninguna' ? 'campana' : 'vuelta', String(r.texto).toLowerCase(), new Date(r.proxima_at).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[.,]/g, '').replace(/\s+/g, ' ').toLowerCase() + ' · ' + (LiosDia.REP[r.repeticion] || 'una vez'), q))
     }
     const b = $('#recAvisos'); b.hidden = !LiosNube.pushPosible() || await LiosNube.avisosActivos().catch(() => false)
   }
-  $('#formRec').onsubmit = async e => {
-    e.preventDefault(); const er = $('#recErr'); er.textContent = '';
-    const c = $('#recCuando').value; if (!c || new Date(c) <= new Date()) { er.textContent = 'Elige una hora futura.'; return }
-    try { await LiosNube.recordar($('#recTexto').value.trim(), c, $('#recRep').value); $('#recTexto').value = ''; aviso('te lo recuerdo'); carga() }
-    catch (x) { er.textContent = 'No se pudo guardar el recordatorio.' }
-  };
   $('#recAvisos').onclick = async () => {
-    const er = $('#recErr'); er.textContent = '';
-    try { await LiosNube.activarAvisos(); pintaRec() }
+    const er = $('#err'); er.textContent = '';
+    try { await LiosNube.activarAvisos(); pintaRecLista() }
     catch (x) { er.textContent = x && x.message === 'permiso' ? 'Sin permiso de notificaciones: no podré avisarte.' : 'No se pudieron activar los avisos en este móvil (' + String((x && (x.name || x.code)) || 'error') + ': ' + String((x && x.message) || '').slice(0, 80) + ').' }
   };
 
-  /* ── kingdom: solo lectura (tabla kingdom_vista que sube el PC) ── */
+  /* ── kingdom: la vista que sube el PC (lios.kingdom_vista), dicha en frases; solo lectura ── */
   async function kingdom() {
-    const est = $('#kinEstado'), lista = $('#kinLista');
-    try {
-      const d = await LiosNube.vista(); if (!d) throw 0; const v = d.vista; lista.textContent = '';
-      const desde = new Date(d.actualizado).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/[.,]/g, '');
-      est.textContent = 'visto el ' + desde + ' · en cola: ' + v.cola + (v.gasto && v.gasto.semana_usd != null ? ' · gasto semana: ' + v.gasto.semana_usd + ' / ' + v.gasto.limite_semana_usd + ' USD' : '') + ' · avisos sin leer: ' + v.pendientes_dueno;
-      for (const x of v.tareas) lista.append(fila('li', 'osc', 'reino', '#' + x.n + ' · ' + x.rol, String(x.edificio + ' · ' + x.estado).toLowerCase()))
-    } catch (e) { lista.textContent = ''; est.textContent = 'Sin noticias del Kingdom (el PC no ha subido nada o no hay cobertura).' }
+    const c = $('#k-cuerpo'), k = LiosDia.kingdom(await LiosNube.vista().catch(() => null), new Date());
+    c.textContent = '';
+    if (!k) { $('#kinMeta').textContent = 'tu equipo'; const d = el('div', 'calma-d'), l = el('span', 'lunaza'); l.append(icono('luna')); d.append(l, el('p', 'dato', 'sin noticias'), el('p', null, 'El PC aún no ha subido nada o no hay cobertura.')); c.append(d); return }
+    $('#kinMeta').textContent = k.ante;
+    const es = el('p', 'k-estado'); es.append(el('span', 'pulso' + (k.calma ? ' calma' : '')), k.estado); c.append(es);
+    if (k.esperan.length) {
+      const b = el('div', 'esperan'), h2 = el('h2'), ul = el('ul'); h2.append(icono('campana'), 'te ' + (k.esperan.length === 1 ? 'espera 1' : 'esperan ' + k.esperan.length));
+      k.esperan.forEach(a => { const f = el('button', 'kfila'), tt = el('span', 'tt'); f.type = 'button'; tt.append(el('b', null, a.t), el('span', 's', a.s)); f.append(tt, icono('chev')); f.onclick = () => abreInfo(a.t, a.d || a.s, null); const li = el('li'); li.append(f); ul.append(li) });
+      b.append(h2, ul); c.append(b)
+    }
+    if (k.calma) { const d = el('div', 'calma-d'), l = el('span', 'lunaza'); l.append(icono('luna')); d.append(l, el('p', 'dato', 'nadie trabajando'), el('p', null, k.calmaTxt)); c.append(d) }
+    else {
+      const ti = el('div', 'tit'); ti.append(el('h2', null, 'ahora mismo'));
+      if (k.hechas) { const b = el('button', null, k.hechas + (k.hechas === 1 ? ' terminada hoy' : ' terminadas hoy')); b.type = 'button'; b.append(icono('chev')); b.onclick = hechoHoy; ti.append(b) }
+      const ul = el('ul'); k.ahora.forEach(a => { const li = el('li', 'kfila'), av = el('span', 'av ' + ({ lapiz: 'c-des', pesa: 'c-ent', escudo: 'c-fin' }[a.ic] || 'c-hab')), tt = el('span', 'tt'); av.append(icono(['lapiz', 'pesa', 'escudo', 'reino', 'notas'].includes(a.ic) ? a.ic : 'lapiz')); tt.append(el('b', null, a.t), el('span', 's', a.s)); li.append(av, tt); ul.append(li) });
+      c.append(ti, ul)
+    }
+    if (k.calma && k.hechas) { const b = el('button', 'plana-k', 'ver lo terminado hoy'); b.type = 'button'; b.onclick = hechoHoy; c.append(b) }
+    if (k.gasto) {
+      const g = k.gasto, l = el('div', 'losa gasto'), ti = el('div', 'tit dentro'), ci = el('p', 'cifra'), pi = el('div', 'pista'), s = el('p', 's');
+      ti.append(el('h2', null, 'gasto'), el('span', null, g.pct)); ci.append(el('b', null, g.cifra), el('span', null, g.tope)); pi.append(el('i')); if (g.h != null) { pi.append(el('em')); pi.style.setProperty('--h', g.h.toFixed(1) + '%') }
+      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(ti, ci, pi, s); c.append(l);
+      requestAnimationFrame(() => pi.style.setProperty('--g', g.g.toFixed(1) + '%'))
+    }
+    if (k.visto) c.append(el('p', 'k-visto', k.visto));
+    function hechoHoy() { const ul = el('ul', 'hecho-l'); k.hecho.forEach(x => { const li = el('li', 'rfila'), tic = el('span', 'tic'); tic.append(icono('ok')); li.append(tic, el('span', 't', x.t), el('span', 'd', x.h)); ul.append(li) }); abreInfo('hecho hoy', k.hecho.length ? '' : 'Sin detalle: el PC aún no sube la lista.', ul) }
   }
 
   /* ── acceso: enlace mágico o código por correo; la sesión queda guardada en la PWA ── */
@@ -274,8 +275,6 @@
     $('#formCodigo').onsubmit = async e => { e.preventDefault(); $('#accesoErr').textContent = ''; try { await LiosNube.codigo(correo, $('#codigo').value.trim()) } catch (x) { $('#accesoErr').textContent = 'Código no válido o caducado.' } }
   }
 
-  /* el rótulo (Anybody) se pinta también en las texturas 3D: se espera a la fuente (máx. 600 ms) antes de montar la escena */
-  let ya = 0; const va = () => { if (ya++) return; inicia() };
-  try { document.fonts.load('italic 900 40px Anybody').then(va, va) } catch (e) { va() } setTimeout(va, 600);
+  inicia();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
