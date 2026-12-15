@@ -20,13 +20,14 @@ var LiosSecciones = (function () {
       return carga.estilo(reg[id].css).then(function () { return reg[id] })
     }).catch(function (e) { delete cargando[id]; throw e }))
   }
-  /* abre una sección en el panel `el`: la monta la primera vez y deja visible solo esa. Las propias no se montan. */
+  /* abre una sección en el panel `el`: la monta la primera vez y deja visible solo esa dentro de ese panel (cada pestaña tiene el suyo desde #1882:
+     ocultar las de otros paneles vaciaría la página que sale mientras se desliza). Las propias no se montan. */
   function abre(id, el) {
     return cargar(id).then(function (s) {
       if (info(id).propia || !el) return s;
       var d = el.ownerDocument;
       if (!vistas[id]) { vistas[id] = d.createElement('div'); vistas[id].className = 'sec-vista'; vistas[id].setAttribute('data-seccion', id); el.appendChild(vistas[id]); s.monta(vistas[id], s) }
-      Object.keys(vistas).forEach(function (k) { vistas[k].hidden = k !== id });
+      Object.keys(vistas).forEach(function (k) { if (vistas[k].parentNode === el) vistas[k].hidden = k !== id });
       return s
     })
   }

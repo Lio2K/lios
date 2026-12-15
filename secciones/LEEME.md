@@ -6,7 +6,8 @@ Cada apartado vive en `app/secciones/<id>.js` y `<id>.css`, para que varios agen
 - `LiosSecciones.registra({id, titulo, icono, monta(el, s), css})`: `id` en minúsculas sin acentos; `icono` es un `#i-<icono>` de index.html; `css` por defecto `secciones/<id>.css`. `monta` recibe su `div.sec-vista[data-seccion=id]` y se llama una sola vez.
 - Se carga bajo demanda (`LiosSecciones.abre(id, panel)`): script y css la primera vez, luego solo se muestra/oculta. Sin código aún = placeholder `LiosSecciones.enConstruccion(el, s)` («En construcción»).
 - Solo estilos bajo `.sec-vista[data-seccion=<id>]` en su `.css`. No redefinir `--mov-*`.
-- `hoy` y `kingdom` son *propias* (`propia:true`): su pantalla sigue en index.html/app.js/hoy.css; su .js solo las registra.
+- `hoy` y `kingdom` son *propias* (`propia:true`): su pantalla está en index.html/app.js/lios.css; su .js solo las registra.
+- Desde #1882 cada pestaña tiene su panel (`#panel-kai`, `#panel-habitos`, `#panel-agenda`; salud y recordatorios en `#panel-extra`): `abre` solo oculta las vistas de **ese** panel, para que la página que sale no se vacíe mientras se desliza.
 
 ## Rutas por apartado (cada agente toca solo las suyas)
 | Apartado | Ficheros | Estado |
@@ -20,11 +21,19 @@ Cada apartado vive en `app/secciones/<id>.js` y `<id>.css`, para que varios agen
 | kingdom | secciones/kingdom.js, kingdom.css | propia (solo lectura) |
 
 ## Fichas comunes (solo el armazón las toca)
-- `lista.js`: **único** sitio donde se da de alta una sección (id, `propia`). De ahí salen la caché del `sw.js` (`importScripts`) y las pestañas; añadir un apartado no obliga a editar `sw.js`. Subir `V` en sw.js solo si cambia la base (subió a `lios-v6` en #1809 por index.html y app.js; a `lios-v7` en #1834 por index.html y lista.js).
+- `lista.js`: **único** sitio donde se da de alta una sección (id, `propia`). De ahí salen la caché del `sw.js` (`importScripts`) y las pestañas; añadir un apartado no obliga a editar `sw.js`. Subir `V` en sw.js solo si cambia la base (subió a `lios-v6` en #1809 por index.html y app.js; a `lios-v7` en #1834 por index.html y lista.js; a `lios-v8` en #1882 por el armazón 3D).
 - `registro.js`: el registro. `base.css`: estilos comunes y **variables de movimiento** (`--mov-pagina`, `--mov-salida`, `--mov-curva`, `--mov-desplaza`), único sitio para que #1762 (`diseno/MOVIMIENTO.md`) las ajuste. Con `prefers-reduced-motion` valen 0 y no hay animación.
 
-## Navegación
-Barra inferior (5, máximo a 390 px): Hoy, Hábitos (`#habitos`), Entreno (`#entrenador`, icono `kai`), Kingdom (`#kingdom`) y la hoja «Pronto». **Calendario salió de la barra** (era un placeholder vacío) y está en la hoja «Pronto» (fila que abre `#calendario`). **Salud** (#1834) está en la hoja «Pronto» (fila `#proxSal` → `#salud`; la barra ya tiene 5). `lista.js` cierra la hoja al tocar cualquier enlace `#…` de ella. `#recordatorios` se abre por URL hasta que el diseño decida su acceso. El cambio de pestaña anima `.pantalla.cambia` (fundido + desplazamiento corto).
+## Navegación y armazón 3D (#1882)
+Rediseño aprobado (#1871, `diseno/lios.html`, `diseno/REDISENO.md`) pasado a la app. Ficheros: `lios.css` (piel; sustituye a `hoy.css`), `escena.js` (sale de `diseno/lios-escena.js`, sin datos inventados: cada estación solo monta su objeto si le llegan datos), `plano.js` (plan B en 2D), `dia.js` (lógica pura de HOY, prueba `node prueba_dia.js`), `vendor/three.min.js` (r170, MIT, `LICENSE-three`) y `vendor/anybody.woff2` (OFL, `LICENSE-anybody`). `aro.js` y `hoy.css` se borraron. `sw.js` subió a `lios-v8`.
+- **Barra de 5 pestañas** como la maqueta: hoy · kai (`entrenador`) · hábitos (`habitos`) · agenda (`calendario`) · kingdom. Las páginas se empujan de lado mientras la cámara vuela por el mismo suelo (una estación por pestaña). Rutas: `#hoy #kai #habitos #agenda #kingdom`; las viejas `#entrenador` y `#calendario` llevan a su pestaña; `#salud` y `#recordatorios` abren la página extra (con «‹ hoy»); `#pronto` y `#apunta` abren su hoja sobre HOY.
+- **Kai, hábitos, agenda y kingdom** siguen siendo las pantallas de antes, en una hoja opaca bajo la cabecera nueva (sus estaciones 3D quedan vacías hasta su tarea).
+- **HOY**: aro del día con datos reales: cuentas = recordatorios cuya próxima vez cae hoy + apuntes de hoy con hora de hoy (subidos o aún en la cola, sin repetir); «solo yo» no cuenta ni enseña texto. Tocar una cuenta la pone en el centro; tocar fuera vuelve a «ahora». Hoja con «lo que queda», «apuntado hoy» (lo que espera en la cola sale con «· sin subir»), recordatorios (formulario, quitar, avisos Web Push) y las filas Salud y Pronto. La hora y el antetítulo se ponen al día cada minuto; al cambiar de día se recargan los datos.
+- **Suéltalo aquí**: hoja con el campo, la chapa «va a …» mientras se escribe, «solo yo» (frase una vez por sesión) y «soltar». Primero se guarda en la cola/Supabase y luego vuela: con hora de hoy, la chapa se convierte en la cuenta 3D, el aro da la vuelta y el sello «apuntado» se aparta al centro; sin hora, «solo yo» o varias líneas, vuela y se funde con un aviso.
+- **Plan B**: sin WebGL, `?sinwebgl` o con `prefers-reduced-motion`, el aro se pinta en 2D (`plano.js`, como `diseno/capturas/lios/sinwebgl-hoy-664.png`) con los mismos datos, sin animación.
+- **Ronda 5 del Crítico, lo que cae en HOY**: pendiente 2 (una sola grafía: filas, avisos y estado en minúscula, «lios» siempre así) y pendiente 4 (el vuelo de soltar rodea el aro por fuera, primero por debajo y luego por el lado de su hora: `LiosDia.vuelo`, probado en `prueba_dia.js`). Los pendientes 1, 3 y 5 son de agenda y kingdom.
+- CSP sin cambios (`style-src 'self'`, sin scripts de fuera): los colores de fila van por clase `.c-*`; lo que se mueve usa CSSOM o Web Animations, nunca el atributo `style`. `prueba_dia.js` lo comprueba sobre index.html.
+- **Probado** (Edge sin pantalla, copia temporal con datos de ejemplo): HOY con el aro 3D, plano 2D, Kai dentro del armazón y el vuelo de soltar hasta el sello, sin errores de JavaScript. **Sin probar**: móvil real (fps, arrastre con el dedo, vibración, teclado sobre la hoja), Supabase real con sesión, instalación del sw v8. La campana lleva al formulario de recordatorios de la hoja (la hoja «¿qué te recuerdo?» de la maqueta va con agenda). El consejo de Kai en HOY sigue pendiente.
 
 ## Entrenador (#1791, ampliado #1809)
 Forma de uso tomada de Symmetry (GUSTO G10). Vistas: **inicio** (rutina del día con «Empezar <rutina>», «Empezar entreno» libre y «Mis rutinas» con Editar / + Nueva rutina) · **catálogo** (búsqueda sin acentos, chips por grupo muscular, marcar varios, «+ Crear ejercicio propio» con `propio=true`; si el nombre ya existe lo marca en vez de duplicar) · **entreno** (serie en 2 toques con peso y reps de la última vez, huecos de serie, «+ Ejercicio» en caliente, «Deshacer última serie», «Terminar entreno») · **editor de rutina** (nombre, ejercicios con series × reps objetivo, subir/bajar/quitar, archivar) · **fin** («Guardar como rutina» si fue libre).
@@ -47,4 +56,4 @@ Diseño: `diseno/SALUD_REGISTRO.md`; claves y formato: `salud/FICHA_MEDICA.md`. 
 - **`prueba_secciones.js` debe actualizar su lista de ids** (`…, 'entrenador', 'salud', 'kingdom'`): no era una ruta de esta tarea y hoy falla solo por eso.
 
 ## QA
-Probado con node (lógica, caché del sw, orden de scripts). QA a 390 px en navegador: **pendiente**, no hay navegador en este entorno.
+Probado con node (lógica, caché del sw, orden de scripts; desde #1882 también `prueba_dia.js`: HOY, CSP y vendor). QA a 390 px en navegador: **pendiente**, no hay navegador en este entorno.

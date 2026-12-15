@@ -95,6 +95,13 @@ const LiosNube = (() => {
     subir().catch(() => {});
     return filas;
   }
+  /* Apuntes de hoy (desde las 00:00 locales) para el aro y «apuntado hoy» (#1882). «Solo yo» llega cifrado y así se queda. */
+  async function apuntesHoy() {
+    if (!sb || !(await sesion())) return [];
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    const { data, error } = await sb.from('apuntes').select('id,creado,texto,solo_yo').gte('creado', d.toISOString()).order('creado', { ascending: false }).limit(200);
+    if (error) throw error; return data || [];
+  }
   async function vista() {
     if (!sb) return null;
     const { data, error } = await sb.from('kingdom_vista').select('vista,actualizado').eq('id', 1).maybeSingle();
@@ -125,5 +132,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, recordatorios, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, apuntesHoy, recordatorios, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

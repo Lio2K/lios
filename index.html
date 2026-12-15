@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="es" class="sin-dia">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#09090B">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://qxvitfnomtvugawzryna.supabase.co wss://qxvitfnomtvugawzryna.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>LiOS · Hoy</title>
-<!-- LiOS · PWA estática de HOY con Supabase (IDEA_19, sin PC). Cara heredada de web/hoy.html; Origen: diseno/lios-hoy.html (8,0 del Crítico). Sin datos inventados. -->
-<link rel="stylesheet" href="hoy.css">
+<title>lios · hoy</title>
+<!-- LiOS · PWA con Supabase (IDEA_19, sin PC). Armazón 3D del rediseño aprobado (#1871, diseno/lios.html) pasado a la app en #1882:
+     escena compartida (escena.js), cinco pestañas y HOY con el aro del día. Kai, hábitos, agenda y kingdom siguen siendo las pantallas de antes. Sin datos inventados. -->
+<link rel="stylesheet" href="lios.css">
 <link rel="stylesheet" href="secciones/base.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
@@ -16,7 +17,14 @@
 </head>
 <body>
 <svg class="svg-oculto" width="0" height="0" aria-hidden="true"><defs id="iconos">
-  <symbol id="i-hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="20" r="2.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v3"/></symbol>
+  <symbol id="i-pesa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 9.500v5M6 6.500v11M18 6.500v11M21.500 9.500v5M6 12h12"/></symbol>
+  <symbol id="i-hab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.400 2.400 4.600-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></symbol>
+  <symbol id="i-king" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8.500l3 2 2-5.500 3 3.500 3-3.500 2 5.500 3-2V20zM4 16h16"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 2H5zM10 20.500a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-vuelta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 0 1 12-4.900L19 9M19 4.500V9h-4.500M19 12a7 7 0 0 1-12 4.900L5 15M5 19.500V15h4.500"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-habitos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-4-6.9"/><path d="M8.5 11.5l3.2 3.2L20 6"/></symbol>
   <symbol id="i-calendario" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="15.5" cy="15" r="1.4" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-reino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5h3v3h3.5V5h3v3H17V5h3v15z"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/></symbol>
@@ -29,163 +37,124 @@
   <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-corona" viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/></symbol>
   <symbol id="i-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
-  <symbol id="i-ojo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
-  <symbol id="i-sube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11.5L12 5.5l6 6"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
-  <symbol id="i-llama" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2c.6 3.6 5.5 6 5.500 11.200A6 6 0 0 1 6 13.500c0-2.300 1.100-3.900 2.400-5 .2 1.700.9 2.700 1.900 3C9.800 8 10.600 4.500 12.500 2z"/></symbol>
-  <symbol id="i-pincel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4M4 20c0-3 1.500-4.500 4-4.500L18.500 4.500a2 2 0 0 1 3 3L10.500 18c0 2-2 3-6.500 2z"/></symbol>
 </defs></svg>
 
 <div class="app" id="app">
-  <section class="acceso" id="acceso" hidden>
-    <h2>Entrar a LiOS</h2>
-    <p id="accesoTexto">Tu correo y te mando un enlace. Una vez; la sesión se queda guardada.</p>
-    <form id="formAcceso" autocomplete="on">
-      <label class="sr" for="correo">Correo</label>
-      <input id="correo" type="email" autocomplete="email" required placeholder="tu correo">
-      <button class="boton" type="submit">Mandar enlace</button>
-    </form>
-    <form id="formCodigo" autocomplete="off" hidden>
-      <label class="sr" for="codigo">Código del correo</label>
-      <input id="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="o pega el código">
-      <button class="boton" type="submit">Entrar</button>
-    </form>
-    <p class="error" id="accesoErr" role="alert"></p>
-  </section>
-  <section class="acceso" id="fraseCaja" hidden>
-    <h2>Tu frase</h2>
-    <p>Cifra lo «Solo yo» en este móvil. No se guarda ni sale de aquí; se pide una vez por sesión.</p>
-    <form id="formFrase" autocomplete="off">
-      <label class="sr" for="frase">Frase</label>
-      <input id="frase" type="password" autocomplete="off" required placeholder="tu frase">
-      <button class="boton" type="submit">Usar</button>
-    </form>
-    <button type="button" class="pildora" id="fraseNo">Cancelar</button>
-  </section>
-  <p class="estado" id="estado" role="status"></p>
+<canvas id="escena" aria-hidden="true"></canvas><canvas id="plano" aria-hidden="true"></canvas>
 
-  <main class="pantalla">
-    <header class="cab">
-      <div>
-        <p class="fecha" id="fecha"></p>
-        <h1 class="rotulo" id="titulo">Hoy</h1>
-      </div>
-      <span class="lios">LiOS</span>
-    </header>
+<section class="pagina" id="p-hoy" role="tabpanel" aria-label="Hoy">
+ <header class="cab"><p class="fecha"><span id="fecha"></span> · quedan <b class="rueda" id="quedan">0</b></p><h1>hoy</h1></header><span class="marca">lios</span>
+ <div class="heroe" id="heroe">
+  <div class="centro" id="centro" aria-live="polite"><p class="hora rueda" id="c-hora"></p><p class="que rueda" id="c-que"></p><p class="mas rueda" id="c-mas"></p><span class="sello" id="c-sello" hidden>apuntado</span></div>
+  <div class="pie"><div class="acc"><button type="button" class="boton" id="b-apunta">suéltalo aquí <svg class="i"><use href="#i-flecha"/></svg></button><button type="button" class="redondo" id="b-rec0" aria-label="Recordatorio nuevo"><svg class="i"><use href="#i-campana"/></svg></button></div></div>
+ </div>
+ <div class="hoja-pag"><i class="tirador"></i>
+  <h2>lo que queda <small id="n-queda">0</small></h2><div id="l-queda"></div><p class="vacia" id="v-queda">Nada más con hora hoy.</p>
+  <h2>apuntado hoy <small id="cuenta">0</small></h2><ul id="apuntes"></ul><p class="vacia" id="v-apuntes">Aún nada. Lo que sueltes sale aquí.</p>
+  <h2 id="h-rec">recordatorios <small id="recN">0</small></h2>
+  <form class="rec-form" id="formRec" autocomplete="off">
+   <label class="sr" for="recTexto">Qué recordar</label>
+   <input class="campo" id="recTexto" maxlength="500" required placeholder="Qué recordar">
+   <div class="rec-fila">
+    <label class="sr" for="recCuando">Cuándo</label>
+    <input class="campo" id="recCuando" type="datetime-local" required>
+    <label class="sr" for="recRep">Repetir</label>
+    <select class="campo" id="recRep"><option value="ninguna">una vez</option><option value="diaria">cada día</option><option value="semanal">cada semana</option><option value="mensual">cada mes</option></select>
+   </div>
+   <button class="boton calma" type="submit">recordar <svg class="i"><use href="#i-mas"/></svg></button>
+  </form>
+  <p class="error" id="recErr" role="alert"></p>
+  <ul id="recLista"></ul>
+  <button type="button" class="pildora" id="recAvisos" hidden><svg class="i"><use href="#i-ok"/></svg>Avisarme en este móvil</button>
+  <h2>más</h2>
+  <a class="fila toca" href="#salud" id="aSalud"><span class="ch c-des"><svg class="i"><use href="#i-salud"/></svg></span><div><p class="t">Salud</p><p class="s">comida, sueño y tu ficha médica, cifrada</p></div><svg class="i d"><use href="#i-ir"/></svg></a>
+  <button type="button" class="fila toca" id="bPronto" aria-expanded="false" aria-controls="hoja"><span class="ch osc"><svg class="i"><use href="#i-pronto"/></svg></span><div><p class="t">Pronto</p><p class="s">finanzas y deseos</p></div><svg class="i d"><use href="#i-ir"/></svg></button>
+ </div>
+</section>
 
-    <div class="campo">
-      <form class="apunta" id="apunta" autocomplete="off">
-        <div class="vinilo">
-          <div class="escribe vacia" id="escribe">
-            <label class="sr" for="t">Apuntar</label>
-            <textarea id="t" rows="1" maxlength="2000" placeholder="Suéltalo aquí"></textarea>
-          </div>
-          <p class="error" id="err" role="alert"></p>
-          <p class="va">va a <span class="chapa" id="chapa"></span></p>
-          <div class="apunta-pie">
-            <button type="button" class="solo" id="solo" aria-pressed="false"><svg><use href="#i-candado"/></svg>Solo yo</button>
-            <button class="boton">Apuntar<svg><use href="#i-sube"/></svg></button>
-          </div>
-        </div>
-      </form>
-      <i class="pliegue" aria-hidden="true"></i><i class="cinta" aria-hidden="true"></i>
-      <span class="apuntado" role="status"><svg><use href="#i-ok"/></svg><span id="apuntadoHora">Apuntado</span></span>
-    </div>
+<section class="pagina lista" id="p-kai" role="tabpanel" aria-label="Kai">
+ <header class="cab"><p class="fecha">entrenador</p><h1>kai</h1></header>
+ <div class="cuerpo"><div class="panel" id="panel-kai"></div></div>
+</section>
+<section class="pagina lista" id="p-habitos" role="tabpanel" aria-label="Hábitos">
+ <header class="cab"><p class="fecha">rutinas del día</p><h1>hábitos</h1></header>
+ <div class="cuerpo"><div class="panel" id="panel-habitos"></div></div>
+</section>
+<section class="pagina lista" id="p-agenda" role="tabpanel" aria-label="Agenda">
+ <header class="cab"><p class="fecha">calendario</p><h1>agenda</h1></header>
+ <div class="cuerpo"><div class="panel" id="panel-agenda"></div></div>
+</section>
+<section class="pagina lista" id="p-kingdom" role="tabpanel" aria-label="Kingdom">
+ <header class="cab"><p class="fecha" id="kinMeta">solo lectura</p><h1>kingdom</h1></header>
+ <div class="cuerpo kin"><p class="t-vacio" id="kinEstado">Cargando…</p><ul id="kinLista"></ul></div>
+</section>
+<section class="pagina lista" id="p-extra" role="tabpanel" aria-label="Sección">
+ <header class="cab"><p class="fecha"><a href="#hoy" class="volver">‹ hoy</a></p><h1 id="t-extra">salud</h1></header>
+ <div class="cuerpo"><div class="panel" id="panel-extra"></div></div>
+</section>
 
-    <section aria-labelledby="h-res">
-      <div class="sec"><h2 id="h-res">Resumen</h2><span class="meta lleno">quedan <b id="quedan">0</b> hoy</span></div>
-      <div class="resumen">
-        <div class="aro" id="aro" role="slider" tabindex="0" aria-label="Anillo del día: gíralo para recorrer las horas" aria-valuemin="0" aria-valuemax="24" aria-valuenow="12.42">
-          <canvas></canvas>
-          <div class="aro-centro"><b class="num" id="aHora">12:25</b><span id="aQue">libre 1 h 05</span></div>
-          <i class="aro-marca"></i>
-        </div>
-        <div class="loi">
-          <p class="firma"><span class="sello"><svg><use href="#i-corona"/></svg></span>Loi · 08:00</p>
-          <div class="vacio">
-            <p class="t-vacio">Aún sin resumen.</p>
-            <p>Loi lo escribe a las 08:00 con lo que apuntes.</p>
-            <button type="button" class="pildora" data-foco><svg><use href="#i-mas"/></svg>Apuntar lo primero</button>
-          </div>
-        </div>
-      </div>
-      <div class="lleno" id="bloque">
-        <h3 class="sub">Apuntado hoy · <span id="cuenta">0</span></h3>
-        <ul id="apuntes">
-        </ul>
-      </div>
-    </section>
+<i class="suelo"></i>
+<nav class="barra" role="tablist" aria-label="Apartados"><i class="luz"></i>
+ <button type="button" role="tab" aria-selected="true" data-r="hoy"><svg class="i"><use href="#i-hoy"/></svg>hoy</button>
+ <button type="button" role="tab" aria-selected="false" data-r="kai"><svg class="i"><use href="#i-pesa"/></svg>kai</button>
+ <button type="button" role="tab" aria-selected="false" data-r="habitos"><svg class="i"><use href="#i-hab"/></svg>hábitos</button>
+ <button type="button" role="tab" aria-selected="false" data-r="agenda"><svg class="i"><use href="#i-cal"/></svg>agenda</button>
+ <button type="button" role="tab" aria-selected="false" data-r="kingdom"><svg class="i"><use href="#i-king"/></svg>kingdom</button>
+</nav>
 
-    <section class="solo-hoy" aria-labelledby="h-hab">
-      <div class="sec"><h2 id="h-hab">Hábitos</h2><span class="meta"><b id="hechos">0</b> de 4 hoy</span></div>
-      <div class="lleno">
-        <div class="tramos" id="tramos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      </div>
-      <div class="vacio">
-        <span class="pieza holo"><svg><use href="#i-habitos"/></svg></span>
-        <div><b>Sin hábitos todavía</b><p>Elige una cosa pequeña para repetir cada día.</p>
-          <a class="pildora" href="#pronto"><svg><use href="#i-mas"/></svg>Crear un hábito</a></div>
-      </div>
-    </section>
+<div class="velo" id="velo"></div>
+<form class="hojaf" id="h-apunta" role="dialog" aria-label="Apuntar" autocomplete="off" inert><i class="tirador"></i><h3>suéltalo aquí</h3>
+ <label class="sr" for="t">Qué apuntas</label>
+ <textarea class="campo" id="t" rows="1" maxlength="2000" placeholder="Peluquería hoy a las 16:30"></textarea>
+ <div class="va-a" id="va-a"><span id="va-txt">Escribe lo que sea: lios decide dónde va.</span><span class="chapa" id="chapa" hidden></span></div>
+ <p class="error" id="err" role="alert"></p>
+ <div class="acc"><button type="button" class="solo" id="solo" aria-pressed="false"><svg class="i"><use href="#i-candado"/></svg>solo yo</button><button class="boton" id="b-soltar" type="submit">soltar <svg class="i"><use href="#i-flecha"/></svg></button></div>
+</form>
+<section class="hojaf" id="hoja" role="dialog" aria-labelledby="h-pronto" inert><i class="tirador"></i>
+ <h3 id="h-pronto">pronto</h3>
+ <p class="s">Piezas que llegan cuando hoy esté rodado. No hay que hacer nada.</p>
+ <div class="fila"><span class="ch c-fin"><svg class="i"><use href="#i-finanzas"/></svg></span><div><p class="t">Finanzas</p><p class="s">un número: cuánto puedes gastar hoy</p></div></div>
+ <div class="fila"><span class="ch c-des"><svg class="i"><use href="#i-deseos"/></svg></span><div><p class="t">Deseos</p><p class="s">avisa solo cuando la oferta es buena de verdad</p></div></div>
+</section>
+<div class="aviso" id="aviso" role="status"></div>
 
-    <section class="solo-hoy" aria-labelledby="h-pro">
-      <div class="sec"><h2 id="h-pro">Próximo</h2><a class="meta lleno" href="#pronto">Calendario<svg><use href="#i-ir"/></svg></a></div>
-      <div class="lleno">
-      </div>
-      <div class="vacio">
-        <span class="pieza papel"><svg><use href="#i-calendario"/></svg></span>
-        <div><b>Día libre</b><p>Nada en el calendario hoy ni mañana.</p>
-          <button type="button" class="pildora" data-foco><svg><use href="#i-mas"/></svg>Apuntar un evento</button></div>
-      </div>
-    </section>
-    <section class="solo-hoy" aria-labelledby="h-rec">
-      <div class="sec"><h2 id="h-rec">Recordatorios</h2><span class="meta"><b id="recN">0</b> activos</span></div>
-      <form class="rec-form" id="formRec" autocomplete="off">
-        <label class="sr" for="recTexto">Qué recordar</label>
-        <input id="recTexto" maxlength="500" required placeholder="Qué recordar">
-        <label class="sr" for="recCuando">Cuándo</label>
-        <input id="recCuando" type="datetime-local" required>
-        <label class="sr" for="recRep">Repetir</label>
-        <select id="recRep"><option value="ninguna">No repetir</option><option value="diaria">Cada día</option><option value="semanal">Cada semana</option><option value="mensual">Cada mes</option></select>
-        <button class="boton" type="submit">Recordar<svg><use href="#i-mas"/></svg></button>
-      </form>
-      <p class="error" id="recErr" role="alert"></p>
-      <ul id="recLista"></ul>
-      <button type="button" class="pildora" id="recAvisos" hidden><svg><use href="#i-ok"/></svg>Avisarme en este móvil</button>
-    </section>
-    <section class="seccion" id="seccion" aria-label="Sección"></section>
-    <section class="kin" aria-labelledby="h-kin">
-      <div class="sec"><h2 id="h-kin">Kingdom</h2><span class="meta" id="kinMeta"></span></div>
-      <p class="t-vacio" id="kinEstado">Cargando…</p>
-      <ul id="kinLista"></ul>
-    </section>
-  </main>
-
-  <nav class="barra" aria-label="Pestañas">
-    <a href="#hoy" id="bHoy" aria-current="page"><svg><use href="#i-hoy"/></svg>Hoy</a>
-    <a href="#habitos" id="bHab"><svg><use href="#i-habitos"/></svg>Hábitos</a>
-    <a href="#entrenador" id="bEnt"><svg><use href="#i-kai"/></svg>Entreno</a>
-    <a href="#kingdom" id="bKing"><svg><use href="#i-reino"/></svg>Kingdom</a>
-    <button type="button" id="bPronto" aria-expanded="false" aria-controls="hoja"><svg><use href="#i-pronto"/></svg>Pronto</button>
-  </nav>
-
-  <div class="velo" id="velo"></div>
-  <section class="hoja" id="hoja" aria-labelledby="h-pronto" inert>
-    <div class="tirador"></div>
-    <h2 id="h-pronto">Pronto</h2>
-    <p>Piezas que llegan cuando Hoy esté rodado. No hay que hacer nada.</p>
-    <div class="prox"><span class="pieza moneda"><svg><use href="#i-finanzas"/></svg></span><div><b>Finanzas</b><small>Un número: cuánto puedes gastar hoy.</small></div></div>
-    <div class="prox"><span class="pieza etiq"><svg><use href="#i-deseos"/></svg></span><div><b>Deseos</b><small>Avisa solo cuando la oferta es buena de verdad.</small></div></div>
-    <a class="prox" href="#salud" id="proxSal"><span class="pieza holo"><svg><use href="#i-salud"/></svg></span><div><b>Salud</b><small>Comida, sueño y tu ficha médica, cifrada en el móvil.</small></div></a>
-    <a class="prox" href="#calendario" id="proxCal"><span class="pieza vinilo"><svg><use href="#i-calendario"/></svg></span><div><b>Calendario</b><small>En construcción: se abre vacío.</small></div></a>
-  </section>
+<section class="acceso" id="acceso" hidden>
+ <h2>entrar a lios</h2>
+ <p id="accesoTexto">Tu correo y te mando un enlace. Una vez; la sesión se queda guardada.</p>
+ <form id="formAcceso" autocomplete="on">
+  <label class="sr" for="correo">Correo</label>
+  <input id="correo" type="email" autocomplete="email" required placeholder="tu correo">
+  <button class="boton" type="submit">mandar enlace</button>
+ </form>
+ <form id="formCodigo" autocomplete="off" hidden>
+  <label class="sr" for="codigo">Código del correo</label>
+  <input id="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="o pega el código">
+  <button class="boton" type="submit">entrar</button>
+ </form>
+ <p class="error" id="accesoErr" role="alert"></p>
+</section>
+<section class="acceso" id="fraseCaja" hidden>
+ <h2>tu frase</h2>
+ <p>Cifra lo «solo yo» en este móvil. No se guarda ni sale de aquí; se pide una vez por sesión.</p>
+ <form id="formFrase" autocomplete="off">
+  <label class="sr" for="frase">Frase</label>
+  <input id="frase" type="password" autocomplete="off" required placeholder="tu frase">
+  <button class="boton" type="submit">usar</button>
+ </form>
+ <button type="button" class="pildora" id="fraseNo">cancelar</button>
+</section>
+<p class="estado" id="estado" role="status"></p>
 </div>
 
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="aro.js"></script>
 <script src="datos.js"></script>
+<script src="dia.js"></script>
+<script src="plano.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="escena.js"></script>
 <script src="secciones/lista.js"></script>
 <script src="secciones/registro.js"></script>
 <script src="app.js"></script>
