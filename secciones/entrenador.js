@@ -1,6 +1,7 @@
 /* LiOS · sección Entrenador (IDEA_19). Datos: lios.ejercicios/rutinas/rutina_ejercicios/sesiones/series (entrenador/DATOS.md).
    Serie en 2 toques (elegir ejercicio → «Registrar», ya con el peso y las reps de la última vez), rutina del día,
-   descanso con cuenta atrás y cola sin red en IndexedDB propia. Sin GIFs: texto y huecos de serie (plan B).
+   descanso con cuenta atrás y cola sin red en IndexedDB propia. Imagen del ejercicio (#1905): 2 fotos del bucket privado
+   alternas (URL firmada), si no la de wger del repo, si no el pictograma del grupo (ver imagenDe).
    La lógica pura cuelga de LiosEntrenador y se prueba con node (prueba_entrenador.js). */
 var LiosEntrenador = (function () {
   var PASO_PESO = 2.5, DESCANSO = 90;
@@ -143,7 +144,34 @@ var LiosEntrenador = (function () {
   }
   /* Archivar rutina (activa=false): no se borra, como dice DATOS.md. */
   function archivaRutina(cola, ahora, id) { return encola(cola, ahora || function () { return new Date() }, 'rutinas', 'update', { id: id, cambios: { activa: false } }) }
-  return { hoyISO: hoyISO, mm: mm, kg: kg, rutinaDelDia: rutinaDelDia, propuesta: propuesta, ajusta: ajusta, restante: restante, memoria: memoria, indexedDb: indexedDb, subir: subir, entreno: entreno,
+
+  /* Imagen del ejercicio (#1905), por orden: 1) sus 2 fotos del bucket PRIVADO `ejercicios` (columna foto = carpeta;
+     las sube sync/fotos_ejercicios.py), con URL firmada de 1 día guardada en caché, alternando 0 y 1 cada 0,8 s;
+     2) la de wger del repo (ejercicios/indice.json); 3) el pictograma de su grupo. Con prefers-reduced-motion, quieta en la 0. */
+  var FOTO_MS = 800, FIRMA_S = 86400, FIRMA_MARGEN = 3600000;
+  var GRUPO_SVG = { pecho: 'pecho', espalda: 'espalda', dorsal: 'espalda', hombro: 'hombro', hombros: 'hombro', trapecio: 'trapecio', biceps: 'biceps', triceps: 'triceps', brazos: 'biceps',
+    pierna: 'pierna', piernas: 'pierna', cuadriceps: 'pierna', femoral: 'pierna', isquios: 'pierna', gluteo: 'gluteo', gluteos: 'gluteo', gemelo: 'gemelo', gemelos: 'gemelo',
+    core: 'core', abdomen: 'core', abdominales: 'core', cardio: 'cardio' };
+  var rutasFoto = function (e) { var f = e && e.foto; return typeof f === 'string' && f.length <= 80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(f) ? [f + '/0.webp', f + '/1.webp'] : null };
+  var urlValida = function (u) { return typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) };
+  function firmadas(cache, e, ahora) { var c = rutasFoto(e) && cache && cache[e.foto]; return c && c.hasta > ahora && c.u && c.u.length === 2 && c.u.every(urlValida) ? c.u.slice() : null }
+  /* Guarda las 2 URLs firmadas hasta 1 h antes de que caduquen y tira las caducadas. */
+  function guardaFirma(cache, foto, urls, ahora) {
+    cache = cache || {}; Object.keys(cache).forEach(function (k) { if (!(cache[k] && cache[k].hasta > ahora)) delete cache[k] });
+    if (urls && urls.length === 2 && urls.every(urlValida)) cache[foto] = { u: urls.slice(), hasta: ahora + FIRMA_S * 1000 - FIRMA_MARGEN };
+    return cache;
+  }
+  function imagenDe(e, indice, cache, ahora) {
+    if (!e) return null;
+    var u = firmadas(cache, e, ahora); if (u) return { tipo: 'foto', src: u };
+    var f = null; Object.keys(indice || {}).forEach(function (k) { if (!f && norm(k) === norm(e.nombre)) f = indice[k] });
+    f = typeof f === 'string' && /^[a-z0-9-]+\.(webp|svg)$/.test(f) ? f : null;
+    if (f && /\.webp$/.test(f)) return { tipo: 'wger', src: ['ejercicios/' + f] };
+    var g = GRUPO_SVG[norm(e.grupo_muscular)];
+    return f ? { tipo: 'grupo', src: ['ejercicios/' + f] } : g ? { tipo: 'grupo', src: ['ejercicios/grupo-' + g + '.svg'] } : null;
+  }
+  var fotograma = function (t0, ahora, quieto) { return quieto ? 0 : Math.floor(Math.max(0, ahora - t0) / FOTO_MS) % 2 };
+  return { rutasFoto: rutasFoto, firmadas: firmadas, guardaFirma: guardaFirma, imagenDe: imagenDe, fotograma: fotograma, FOTO_MS: FOTO_MS, FIRMA_S: FIRMA_S, hoyISO: hoyISO, mm: mm, kg: kg, rutinaDelDia: rutinaDelDia, propuesta: propuesta, ajusta: ajusta, restante: restante, memoria: memoria, indexedDb: indexedDb, subir: subir, entreno: entreno,
     filtraEjercicios: filtraEjercicios, grupos: grupos, discos: discos, esBarra: esBarra, propuestaKai: propuestaKai, seriesDe: seriesDe, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
 })();
 
@@ -169,6 +197,7 @@ LiosSecciones.registra({
     var K = W.LiosKai || null, foco = false, kaiTxt = '', ultPeso = null, ultForma = '';
     /* ✕ de la sesión: sale de la pantalla entera sin terminar el entreno (terminar sigue en la hoja) */
     if (K && K.cierra && K.cierra.addEventListener) K.cierra.addEventListener('click', function () { foco = false; dibuja() });
+    var fotos = (LS && leeLS('lios-ent-fotos')) || {}, indice = null, pidiendo = {}, anim = 0;   // #1905: URLs firmadas e índice de wger
     var vista = 'inicio', sel = null, pesoV = 0, repsV = 8, fin = 0, finIni = 0, reloj = 0, pendientes = 0, aviso = '', pk = null, ed = null, rpeV = null, resumen = null;
 
     var h = function (tag, cls, txt, hijos) { var n = d.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; (hijos || []).forEach(function (x) { n.appendChild(x) }); return n };
@@ -233,7 +262,9 @@ LiosSecciones.registra({
     function carga() {
       if (!sb || pendientes) return;
       var q = function (t, s) { return sb.from(t).select(s) };
-      Promise.all([q('ejercicios', 'id,nombre,grupo_muscular,equipo,propio').eq('activo', true).limit(1000), q('rutinas', 'id,nombre,creado').eq('activa', true), q('rutina_ejercicios', 'rutina_id,ejercicio_id,orden,series_obj,reps_obj'),
+      /* con foto (#1905); si la columna aún no existe (migración sin aplicar), sin ella */
+      var ejs = function (cols) { return q('ejercicios', cols).eq('activo', true).limit(1000) };
+      Promise.all([ejs('id,nombre,grupo_muscular,equipo,propio,foto').then(function (x) { return x.error ? ejs('id,nombre,grupo_muscular,equipo,propio') : x }), q('rutinas', 'id,nombre,creado').eq('activa', true), q('rutina_ejercicios', 'rutina_id,ejercicio_id,orden,series_obj,reps_obj'),
         q('sesiones', 'rutina_id,fecha').order('fecha', { ascending: false }).limit(10), q('series', 'ejercicio_id,peso_kg,reps').order('creado', { ascending: false }).limit(300)]).then(function (r) {
         if (r.some(function (x) { return x.error })) return;
         cola.todos().then(function (t) {
@@ -260,7 +291,7 @@ LiosSecciones.registra({
     }
 
     function dibuja() {
-      el.innerHTML = '';
+      el.innerHTML = ''; if (anim) { clearInterval(anim); anim = 0 }
       if (!(vista === 'picker' && pk) && !(vista === 'editor' && ed) && !(vista === 'fin' && resumen)) vista = plan ? 'entreno' : 'inicio';
       var r = K && K.pie; if (r) r.innerHTML = ''; else r = el.appendChild(h('div', 'ent-heroe'));
       heroe(r);
@@ -282,7 +313,7 @@ LiosSecciones.registra({
         if (r0 && its.length) {
           var it = its[0], u = datos.ultima[it.ejercicio_id], p = E.propuestaKai(u, it); e = ej(it.ejercicio_id); kgv = p.peso_kg;
           fecha('hoy toca ' + r0.nombre.toLowerCase() + ' · ' + its.length + (its.length === 1 ? ' ejercicio' : ' ejercicios'));
-          plano(r, e, kgv); linea(e.nombre.toLowerCase(), (it.series_obj || 3) + ' × ' + (it.reps_obj || 8) + (u ? ' · la última vez ' + E.kg(u.peso_kg) + ' kg' : ''));
+          plano(r, e, kgv); foto(r, e); linea(e.nombre.toLowerCase(), (it.series_obj || 3) + ' × ' + (it.reps_obj || 8) + (u ? ' · la última vez ' + E.kg(u.peso_kg) + ' kg' : ''));
           pesas(r, e, kgv);
           acc([boton('boton', 'empezar', function () { empiezaPlan(planDe(r0)) }, 'Empezar ' + r0.nombre), redondo('', '≡', verHoja, 'Ver rutinas')]);
         } else {
@@ -297,7 +328,7 @@ LiosSecciones.registra({
         e = ej(sel); kgv = pesoV;
         var it2 = plan.items.filter(function (i) { return i.ejercicio_id === sel })[0] || {}, obj = it2.series_obj || 3, n = hechas(sel), hs = E.seriesDe(s, sel);
         fecha(e.nombre.toLowerCase() + ' · serie ', h('b', null, String(quedan ? n : n + 1)), ' de ' + Math.max(obj, quedan ? n : n + 1) + (quedan ? ' · hecha' : ''));
-        if (!quedan) { plano(r, e, kgv); linea(e.nombre.toLowerCase(), kaiTxt || 'ajusta el peso'); pesas(r, e, kgv) }
+        if (!quedan) { plano(r, e, kgv); foto(r, e); linea(e.nombre.toLowerCase(), kaiTxt || 'ajusta el peso'); pesas(r, e, kgv) }
         var cs = h('div', 'series'); for (var k = 0; k < Math.max(obj, n + 1); k++) cs.appendChild(h('span', k < n ? 'ok' : k === n ? 'va' : '', k < n ? (hs[k] || '✓') : String(k + 1))); r.appendChild(cs);
         if (quedan) {
           var c = h('b', null, E.mm(quedan)); c.setAttribute('role', 'timer');
@@ -333,6 +364,30 @@ LiosSecciones.registra({
       } else if (e.equipo && E.norm(e.equipo) !== 'ninguno') r.appendChild(h('div', 'discos', null, [h('span', 'linea', 'con ' + String(e.equipo).toLowerCase())]));
     }
     var clase = function (p) { return 'd' + String(p).replace('.', '-') };
+    /* foto del ejercicio (#1905): la firmada del bucket privado si la hay (si no, la pide y redibuja), la de wger o el pictograma.
+       Estilo en línea a propósito: entrenador.css no entraba en la tarea (pendiente moverlo allí). */
+    var quieto = function () { return !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) };
+    function pideFirma(e) {
+      var rutas = E.rutasFoto(e); if (!rutas || !sb || !sb.storage || pidiendo[e.foto] || E.firmadas(fotos, e, Date.now())) return;
+      pidiendo[e.foto] = 1;   // una vez por montaje: sin sesión o sin red no se reintenta en bucle
+      Promise.resolve(sb.storage.from('ejercicios').createSignedUrls(rutas, E.FIRMA_S)).then(function (x) {
+        var u = !x || x.error || !x.data ? [] : x.data.map(function (d) { return d && d.signedUrl });
+        fotos = E.guardaFirma(fotos, e.foto, u, Date.now()); ponLS('lios-ent-fotos', fotos);
+        if (E.firmadas(fotos, e, Date.now()) && (vista === 'inicio' || vista === 'entreno')) dibuja();
+      }).catch(function () {});
+    }
+    function foto(r, e) {
+      var im = E.imagenDe(e, indice, fotos, Date.now()); if (!im || im.tipo !== 'foto') pideFirma(e);
+      if (!im) return;
+      var img = h('img', 'ent-foto ent-foto-' + im.tipo); img.setAttribute('src', im.src[0]); img.setAttribute('alt', e.nombre || 'Ejercicio');
+      img.setAttribute('width', '240'); img.setAttribute('height', '180'); img.setAttribute('decoding', 'async');
+      img.setAttribute('style', 'display:block;margin:8px auto;width:240px;max-width:60%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:12px;background:#fff');
+      r.appendChild(img);
+      if (im.src.length === 2 && !quieto()) {
+        if (W.Image) { var pre = new W.Image(); pre.src = im.src[1] }
+        var t0 = Date.now(); anim = setInterval(function () { img.setAttribute('src', im.src[E.fotograma(t0, Date.now(), quieto())]) }, E.FOTO_MS);
+      }
+    }
     /* plan B sin WebGL (lios.css lo enseña solo con .sin3d): el peso grande y la barra en plano con sus discos */
     function plano(r, e, kgv) {
       var b = h('div', 'k-barra2d'), l = E.esBarra(e) ? E.discos(kgv) : [];
@@ -485,6 +540,7 @@ LiosSecciones.registra({
     if (!plan && ent.estado()) { var s0 = ent.estado(), r0 = datos.rutinas.filter(function (x) { return x.id === s0.rutina_id })[0]; plan = r0 ? planDe(r0) : { rutina_id: s0.rutina_id, nombre: 'Entreno libre', items: Object.keys(s0.hechas).map(function (id) { return { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }) }; guardaPlan() }
     if (plan && plan.items[0]) { var pend0 = plan.items.filter(function (i) { return hechas(i.ejercicio_id) < (i.series_obj || 3) })[0]; sel = (pend0 || plan.items[0]).ejercicio_id }
     if (W.addEventListener) W.addEventListener('online', sube);
+    if (W.fetch) W.fetch('ejercicios/indice.json').then(function (x) { return x.ok ? x.json() : null }).then(function (j) { if (j && typeof j === 'object') { indice = j; if (vista === 'inicio' || vista === 'entreno') dibuja() } }).catch(function () {});
     if (sel) elige(sel); else dibuja();
     Promise.resolve(sube()).then(carga);
   }
