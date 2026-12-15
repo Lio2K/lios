@@ -158,7 +158,7 @@
 [data-seccion=entrenador] .r-t span{font-size:12px;font-weight:700;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-seccion=entrenador] .resto .plana{height:44px;padding:0 12px;border-radius:14px;font-size:14px;background:rgba(255,255,255,.1);flex:none}
 /* hoja: ajuste de la serie (discos por lado en plano) y cambiar por una alternativa */
-[data-seccion=entrenador] .velo{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.6);animation:k-aparece var(--t-base);width:100%}
+[data-seccion=entrenador] .velo{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.6);animation:k-aparece var(--t-base);width:100%;opacity:1;pointer-events:auto}   /* #2047: el .velo de lios.css nace con opacity:0 (sin .si); aquí siempre se ve */
 [data-seccion=entrenador] .hoja{position:absolute;left:0;right:0;bottom:0;z-index:31;max-height:86%;overflow-y:auto;display:flex;flex-direction:column;gap:16px;background:var(--capa);border-radius:32px 32px 0 0;padding:28px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 rgba(255,255,255,.1),0 -24px 60px rgba(0,0,0,.6);animation:k-hoja var(--t-hoja) var(--c-muelle)}
 [data-seccion=entrenador] .tirador{position:absolute;top:10px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--capa3)}
 [data-seccion=entrenador] .h-cab{display:flex;align-items:center;gap:14px}
@@ -304,3 +304,56 @@
 [data-seccion=entrenador] .ent-acc .ent-reg{flex:1;width:auto}
 [data-seccion=entrenador] .ent-fila[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--texto)}
 [data-seccion=entrenador] button:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
+[data-seccion=entrenador] .ent-dias-t{margin:12px 0 8px;font-size:13px;font-weight:700;color:var(--tenue)}
+[data-seccion=entrenador] .ent-dias{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:4px;margin-bottom:16px}
+[data-seccion=entrenador] .ent-dia{height:44px;border-radius:999px;background:rgba(var(--luz),.08);font:italic 900 15px/1 var(--rotulo);transition:transform .15s var(--mov-curva)}
+[data-seccion=entrenador] .ent-dia.on{background:var(--g-acento);color:var(--tinta)}
+[data-seccion=entrenador] .ent-dia:active{transform:scale(.92)}
+/* «mi semana» (#2047): 7 días en fila (pesas naranja, correr azul, descanso violeta como la tarjeta en calma), hoja para elegir y deshacer */
+[data-seccion=entrenador] .msem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px;border-radius:var(--kr2);background:var(--capa);box-shadow:var(--kfilo);flex:none}
+[data-seccion=entrenador] .md{--c:var(--m-ent);display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;min-height:92px;padding:10px 0 8px;border-radius:16px;text-align:center;color:var(--texto);transition:scale var(--t-vuelve) var(--c-muelle),background var(--t-base)}
+[data-seccion=entrenador] .md:active{scale:.92;transition-duration:var(--t-toque)}
+[data-seccion=entrenador] .md-correr{--c:var(--m-fin)}
+[data-seccion=entrenador] .md-descanso{--c:var(--m-hab)}
+[data-seccion=entrenador] .md-turno{--c:var(--tenue)}
+[data-seccion=entrenador] .md-d{font-size:12px;font-weight:700;line-height:14px;color:var(--tenue)}
+[data-seccion=entrenador] .md-i{position:relative;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+[data-seccion=entrenador] .md-i svg{width:20px;height:20px}
+[data-seccion=entrenador] .md-n{max-width:100%;padding:0 1px;font-size:11px;letter-spacing:-.01em;font-weight:700;line-height:16px;min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-seccion=entrenador] .md.hoy{background:var(--capa2)}
+[data-seccion=entrenador] .md.hoy .md-d{color:var(--m-ent)}
+[data-seccion=entrenador] .md.antes .md-d,[data-seccion=entrenador] .md.antes .md-n{opacity:.5}
+[data-seccion=entrenador] .md.antes .md-i{color:color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 10%,transparent)}
+[data-seccion=entrenador] .md-descanso .md-n{font-size:10px;letter-spacing:-.03em}
+[data-seccion=entrenador] .md-hecho{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--ok,#34D399);color:var(--tinta);box-shadow:0 0 0 2px var(--capa)}
+[data-seccion=entrenador] .md-hecho svg{width:12px;height:12px;stroke-width:3.5}
+[data-seccion=entrenador] .md.hoy .md-i{background:var(--c);color:var(--tinta);box-shadow:0 0 0 3px var(--capa2),0 0 0 5px var(--m-ent)}
+[data-seccion=entrenador] .md.recien .md-i{animation:k-salta 460ms var(--c-muelle)}
+@keyframes k-salta{0%{scale:.4;opacity:.2}60%{scale:1.18}100%{scale:1}}
+[data-seccion=entrenador] .deshaz{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:700;color:var(--tinta);background:var(--papel);flex:none}
+[data-seccion=entrenador] .deshaz svg{width:18px;height:18px}
+[data-seccion=entrenador] .msem-red{font-size:12px;font-weight:700;color:var(--m-not);padding:0 6px}
+[data-seccion=entrenador].msem-capa{position:fixed;inset:0;z-index:90;font:inherit;color:var(--texto)}
+[data-seccion=entrenador].msem-capa .velo{position:absolute}
+[data-seccion=entrenador].msem-capa .hoja{gap:8px;max-width:520px;margin:0 auto}
+[data-seccion=entrenador].msem-capa .h-tit{font-size:32px;padding:0 4px 6px}
+[data-seccion=entrenador] .msem-ops .fila{padding:6px 8px;border-radius:20px}
+[data-seccion=entrenador] .msem-ops .fila.on{background:var(--capa2);box-shadow:var(--kfilo)}
+[data-seccion=entrenador].msem-capa .hoja:focus{outline:none}
+[data-seccion=entrenador] .md-c{--c:var(--m-ent);width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 18%,var(--capa2));color:var(--c)}
+[data-seccion=entrenador] .md-c.md-correr{--c:var(--m-fin)}
+[data-seccion=entrenador] .md-c.md-descanso{--c:var(--m-hab)}
+[data-seccion=entrenador] .msem-ops [aria-pressed=true] .t{color:var(--texto)}
+[data-seccion=entrenador] .md-ok{width:32px;height:32px;border-radius:50%;background:var(--acento);color:var(--tinta)}
+[data-seccion=entrenador] .md-ok svg{width:18px;height:18px;stroke-width:3}
+[data-seccion=entrenador] .hoycard.corre{background:linear-gradient(150deg,color-mix(in srgb,var(--m-fin) 18%,var(--capa)),var(--capa) 58%)}
+[data-seccion=entrenador] .hoycard.corre .etq{background:var(--m-fin)}
+[data-seccion=entrenador] .hoycard.corre .s{max-width:none;margin-bottom:16px}
+[data-seccion=entrenador] .hc-corre{position:absolute;right:18px;top:18px;width:88px;height:88px;border-radius:50%;background:color-mix(in srgb,var(--m-fin) 16%,transparent);color:var(--m-fin)}
+[data-seccion=entrenador] .hc-corre svg{width:52px;height:52px;stroke-width:1.8}
+[data-seccion=entrenador].msem-aviso{position:fixed;left:16px;right:16px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:85;max-width:488px;margin:0 auto;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 8px 8px 18px;border-radius:20px;overflow:hidden;color:var(--texto);background:rgba(39,39,42,.92);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 32px rgba(0,0,0,.5);animation:k-hoja 380ms var(--c-muelle) backwards;animation-delay:var(--ma-pasado,0ms)}
+[data-seccion=entrenador] .ma-t{flex:1;min-width:0;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-seccion=entrenador] .ma-t span{color:var(--tenue)}
+[data-seccion=entrenador] .ma-barra{position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:2px;background:var(--acento);transform-origin:left;animation:k-cuenta 5s linear forwards;animation-delay:var(--ma-pasado,0ms)}
+@keyframes k-cuenta{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .md.recien .md-i,[data-seccion=entrenador].msem-aviso{animation:none}[data-seccion=entrenador] .ma-barra{animation-duration:5s}}

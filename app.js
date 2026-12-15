@@ -28,6 +28,7 @@
     LiosSecciones.cargar('salud').then(() => { srv = LiosSalud.servicio(window); srv.oye(pintaHoy); pintaHoy(); return srv.sube().then(srv.refresca) }).catch(() => {});
     setInterval(() => { if (new Date().toDateString() !== H.dia) { H.dia = new Date().toDateString(); carga() } else pintaHoy() }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pintaHoy() });
+    addEventListener('lios-semana', () => { const c = leeLS('lios-ent-cache'); if (c && Array.isArray(c.rutinas)) { H.ent = Object.assign({}, H.ent, { rutinas: c.rutinas }); pintaHoy() } });   // «mi semana» en Kai (#2047): HOY al momento, también sin red
   }
 
   /* ── pestañas: las páginas se empujan de lado; salud cuelga de hoy ── */
@@ -99,7 +100,8 @@
     if (sig) q.append(el('b', null, sig.t), el('span', null, sig.falta)); else q.textContent = h >= r.a ? 'hora de descansar' : 'nada más con hora hoy';
     $('#arco-de').textContent = hm(r.de); $('#arco-a').textContent = hm(r.a);
     const et = LiosDia.entrenoTxt(e, h); $('#e-ante').textContent = et.ante; $('#e-dato').textContent = et.dato; $('#e-s').textContent = et.s;
-    $('#b-empezar').setAttribute('aria-label', e && !e.descanso ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
+    $('#e-ico').setAttribute('href', e && e.correr ? '#i-correr' : '#i-pesa'); $('#e-ficha').classList.toggle('c-fin', !!(e && e.correr)); $('#e-ficha').classList.toggle('c-ent', !(e && e.correr));   // #2047
+    $('#b-empezar').setAttribute('aria-label', e && !e.descanso && !e.correr ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
     /* acciones de un toque */
     const fr = franja(ah), hecha = (sh.comidas || []).some(c => c.franja === fr && sh.dia === LiosDia.iso(ah));
     $('#t-comida').textContent = fr; $('#r-comida-i').setAttribute('href', '#i-' + LiosDia.ICONO[fr]); $('#r-plato').classList.toggle('si', hecha);

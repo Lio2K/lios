@@ -20,10 +20,13 @@ var LiosEntrenador = (function () {
   }
   var activas = function (rutinas) { return (rutinas || []).filter(function (r) { return r.activa !== false }).sort(function (a, b) { return String(a.creado || a.nombre).localeCompare(String(b.creado || b.nombre)) }) };
   var esDescanso = function (rutinas, d) { return porDias(activas(rutinas), d) === null };
+  /* «Correr» (#2047): una rutina sin ejercicios con tipo = 'correr' (migración lios_correr); o la que se llama «Correr» (sin la migración, o si la aplicó un rol que no salta la RLS). */
+  var esCorrer = function (r) { return !!r && (r.tipo === 'correr' || (String(r.nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() === 'correr')) };
   function rutinaDelDia(rutinas, sesiones, d) {
     var act = activas(rutinas);
     if (!act.length) return null;
     var pd = porDias(act, d); if (pd !== undefined) return pd;
+    act = act.filter(function (r) { return !esCorrer(r) }); if (!act.length) return null;   // por turnos solo van las de pesas
     var ult = (sesiones || []).slice().sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)) }).filter(function (s) { return s.rutina_id })[0];
     var i = ult ? act.map(function (r) { return r.id }).indexOf(ult.rutina_id) : -1;
     return act[(i + 1) % act.length];
@@ -146,12 +149,15 @@ var LiosEntrenador = (function () {
     var nombre = limpia(o.nombre).slice(0, 120), ahora = o.ahora || function () { return new Date() };
     if (!nombre) return Promise.reject(new Error('Pon un nombre a la rutina.'));
     if (!(o.items || []).length) return Promise.reject(new Error('Añade al menos un ejercicio.'));
-    var id = o.id || o.uuid(), pasos = [];
-    pasos.push(o.id ? function () { return encola(o.cola, ahora, 'rutinas', 'update', { id: id, cambios: { nombre: nombre } }) } : function () { return encola(o.cola, ahora, 'rutinas', 'insert', { id: id, nombre: nombre, activa: true }) });
+    var id = o.id || o.uuid(), pasos = [], cambios = { nombre: nombre }, fila = { id: id, nombre: nombre, activa: true };
+    /* días (#1941): solo si el editor los manda; 0..6 sin repetir, como lios.rutinas.dias (0 = domingo) */
+    var dias = Array.isArray(o.dias) ? [0, 1, 2, 3, 4, 5, 6].filter(function (x) { return o.dias.map(Number).indexOf(x) >= 0 }) : null;
+    if (dias) cambios.dias = fila.dias = dias;
+    pasos.push(o.id ? function () { return encola(o.cola, ahora, 'rutinas', 'update', { id: id, cambios: cambios }) } : function () { return encola(o.cola, ahora, 'rutinas', 'insert', fila) });
     if (o.id) pasos.push(function () { return encola(o.cola, ahora, 'rutina_ejercicios', 'delete', { filtro: { rutina_id: id } }, 'rehace-' + id) });
     var items = o.items.map(function (it, i) { return { id: o.uuid(), rutina_id: id, ejercicio_id: it.ejercicio_id, orden: i + 1, series_obj: ajusta(it.series_obj || 3, 0, 1, 20), reps_obj: ajusta(it.reps_obj || 8, 0, 1, 200) } });
     items.forEach(function (f) { pasos.push(function () { return encola(o.cola, ahora, 'rutina_ejercicios', 'insert', f) }) });
-    return pasos.reduce(function (p, f) { return p.then(f) }, Promise.resolve()).then(function () { return { rutina: { id: id, nombre: nombre, activa: true, creado: o.creado || ahora().toISOString() }, items: items } });
+    return pasos.reduce(function (p, f) { return p.then(f) }, Promise.resolve()).then(function () { var ru = { id: id, nombre: nombre, activa: true, creado: o.creado || ahora().toISOString() }; if (dias) ru.dias = dias; return { rutina: ru, items: items } });
   }
   /* Archivar rutina (activa=false): no se borra, como dice DATOS.md. */
   function archivaRutina(cola, ahora, id) { return encola(cola, ahora || function () { return new Date() }, 'rutinas', 'update', { id: id, cambios: { activa: false } }) }
@@ -269,9 +275,55 @@ var LiosEntrenador = (function () {
   /* Zonas que trabaja una lista de ejercicios (nivel 3 en todas: la tabla solo dice el grupo principal). */
   function zonas(ids, ejercicios) { var r = {}; (ids || []).forEach(function (id) { var e = (ejercicios || []).filter(function (x) { return x.id === id })[0], m = e && musculo(e.grupo_muscular); if (m) r[m] = 3 }); return r }
   /* Días de entreno del plan (unión de lios.rutinas.dias), lunes primero. */
-  function diasPlan(rutinas) { var v = {}; activas(rutinas).forEach(function (r) { (r.dias || []).forEach(function (x) { v[+x] = r }) }); return [1, 2, 3, 4, 5, 6, 0].filter(function (x) { return v[x] }).map(function (x) { return { dia: x, rutina: v[x] } }) }
+  function diasPlan(rutinas) { var v = {}; activas(rutinas).forEach(function (r) { if (esCorrer(r)) return; (r.dias || []).forEach(function (x) { v[+x] = r }) }); return [1, 2, 3, 4, 5, 6, 0].filter(function (x) { return v[x] }).map(function (x) { return { dia: x, rutina: v[x] } }) }   // solo pesas: correr no deja sesión
 
-  return { porDias: porDias, esDescanso: esDescanso, musculo: musculo, NOMBRE_M: NOMBRE_M, DETRAS: DETRAS, supera: supera, previas: previas, alternativasDe: alternativasDe, cambia: cambia, records: records, constancia: constancia, semanaMusculos: semanaMusculos, nivel: nivel, zonas: zonas, diasPlan: diasPlan,
+  /* ---------- «Mi semana» (#2047): qué toca cada día, editable desde la app (lios.rutinas.dias, 0 = domingo) ---------- */
+  /* Los 7 días, lunes primero: {dia, tipo: 'rutina'|'correr'|'descanso'|'turno', rutina}. 'turno' = ninguna rutina tiene días (van por turnos). */
+  function semana(rutinas) {
+    var act = activas(rutinas);
+    return [1, 2, 3, 4, 5, 6, 0].map(function (x) {
+      var d = new Date(2026, 11, 13 + x), r = porDias(act, d);   // 13/12/2026 fue domingo: 13 + x cae en el día x
+      return { dia: x, tipo: r === undefined ? 'turno' : r === null ? 'descanso' : esCorrer(r) ? 'correr' : 'rutina', rutina: r || null };
+    });
+  }
+  var diasDe = function (r) { return [0, 1, 2, 3, 4, 5, 6].filter(function (x) { return (r.dias || []).map(Number).indexOf(x) >= 0 }) };
+  /* Pone el día `dia` a `destino` (id de rutina, 'correr' o 'descanso'): lo quita de las demás y lo añade a la elegida.
+     Sin rutina de correr, crea una («Correr», sin ejercicios; tipo solo si la columna existe: o.conTipo). Devuelve
+     {cambios:[{id, dias}], nueva, antes:[{id, dias}]} (antes = lo que había, para deshacer) o null si no cambia nada. */
+  function asignaDia(rutinas, dia, destino, o) {
+    o = o || {}; dia = +dia; if (!(dia >= 0 && dia <= 6)) return null;
+    var act = activas(rutinas), meta = null, nueva = null;
+    if (destino === 'correr') meta = act.filter(esCorrer)[0] || null;
+    else if (destino !== 'descanso') { meta = act.filter(function (r) { return r.id === destino && !esCorrer(r) })[0] || null; if (!meta) return null }
+    if (destino === 'correr' && !meta) {
+      nueva = { id: o.uuid(), nombre: 'Correr', activa: true, dias: [dia], creado: (o.ahora ? o.ahora() : new Date()).toISOString() };
+      if (o.conTipo) nueva.tipo = 'correr';
+    }
+    var cambios = [], antes = [];
+    act.forEach(function (r) {
+      var v = diasDe(r), n = v.filter(function (x) { return x !== dia });
+      if (r === meta) n = diasDe({ dias: n.concat([dia]) });
+      if (n.join() !== v.join()) { cambios.push({ id: r.id, dias: n }); antes.push({ id: r.id, dias: v }) }
+    });
+    if (nueva) antes.push({ id: nueva.id, dias: [] });
+    return cambios.length || nueva ? { cambios: cambios, nueva: nueva, antes: antes } : null;
+  }
+  /* A la cola (sin red espera; con red sube): primero el insert de la rutina nueva, después los updates de dias. */
+  function encolaSemana(cola, ahora, c) {
+    ahora = ahora || function () { return new Date() };
+    var pasos = []; if (c.nueva) pasos.push(function () { var f = {}; Object.keys(c.nueva).forEach(function (k) { if (k !== 'creado') f[k] = c.nueva[k] }); return encola(cola, ahora, 'rutinas', 'insert', f) });
+    c.cambios.forEach(function (x) { pasos.push(function () { return encola(cola, ahora, 'rutinas', 'update', { id: x.id, cambios: { dias: x.dias } }) }) });
+    return pasos.reduce(function (p, f) { return p.then(f) }, Promise.resolve());
+  }
+  /* Deshacer = volver a poner los días de antes (también a la rutina de correr recién creada: queda sin días). */
+  var deshazSemana = function (antes) { return { cambios: antes.map(function (x) { return { id: x.id, dias: x.dias.slice() } }), nueva: null, antes: [] } };
+  /* La copia local, al momento (lo que se pinta y lo que lee HOY en lios-ent-cache). */
+  function aplicaSemana(rutinas, c) {
+    var l = (rutinas || []).slice(); if (c.nueva) l.push(Object.assign({}, c.nueva));
+    return l.map(function (r) { var x = c.cambios.filter(function (y) { return y.id === r.id })[0]; return x ? Object.assign({}, r, { dias: x.dias.slice() }) : r });
+  }
+
+  return { esCorrer: esCorrer, semana: semana, asignaDia: asignaDia, encolaSemana: encolaSemana, deshazSemana: deshazSemana, aplicaSemana: aplicaSemana, porDias: porDias, esDescanso: esDescanso, musculo: musculo, NOMBRE_M: NOMBRE_M, DETRAS: DETRAS, supera: supera, previas: previas, alternativasDe: alternativasDe, cambia: cambia, records: records, constancia: constancia, semanaMusculos: semanaMusculos, nivel: nivel, zonas: zonas, diasPlan: diasPlan,
     rutasFoto: rutasFoto, firmadas: firmadas, guardaFirma: guardaFirma, imagenDe: imagenDe, fotograma: fotograma, FOTO_MS: FOTO_MS, FIRMA_S: FIRMA_S, hoyISO: hoyISO, mm: mm, kg: kg, rutinaDelDia: rutinaDelDia, propuesta: propuesta, ajusta: ajusta, restante: restante, memoria: memoria, indexedDb: indexedDb, subir: subir, entreno: entreno,
     filtraEjercicios: filtraEjercicios, grupos: grupos, discos: discos, esBarra: esBarra, propuestaKai: propuestaKai, seriesDe: seriesDe, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
 })();
@@ -300,7 +352,7 @@ LiosSecciones.registra({
     var desc = E.descansoValido(LS && leeLS('lios-ent-desc'));
     var K = W.LiosKai || null, kc = d.getElementById ? d.getElementById('kai-ent') : null;   // consejo de Kai de index.html (lo pinta app.js)
     var fotos = (LS && leeLS('lios-ent-fotos')) || {}, indice = null, pidiendo = {}, firmar = [], fase = 0;
-    var vista = 'hoy', sesion = false, finV = false, hoja = null, fin = 0, finIni = 0, reloj = 0, pendientes = 0, aviso = '', pk = null, ed = null, verDibujo = false, recien = null, kcPuesto = false;
+    var vista = 'hoy', sesion = false, finV = false, hoja = null, fin = 0, finIni = 0, reloj = 0, pendientes = 0, aviso = '', pk = null, ed = null, verDibujo = false, recien = null, kcPuesto = false, semH = null, semUndo = null, semRecien = null, semFuera = [];
     var P = { v: 'f', m: '' }, cat = { texto: '', filtro: '', n: 40 }, tReloj = null, tResto = null;
     var buscaQuieto = /[?&]quieto/.test((W.location && W.location.search) || '');
     var quieto = function () { return buscaQuieto || !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) };
@@ -382,6 +434,7 @@ LiosSecciones.registra({
     function dibuja() {
       var ec = R.querySelector ? R.querySelector('.e-cuerpo') : null, sy = ec ? ec.scrollTop : 0;
       R.innerHTML = ''; firmar = []; tReloj = tResto = null; kcPuesto = false;
+      semFuera.forEach(function (n) { if (n.parentNode && n.parentNode !== R) n.parentNode.removeChild(n) }); semFuera = [];   // hoja y aviso de «mi semana» viven en <body>
       var defs = h('span', 'k-defs'); defs.innerHTML = '<svg width="0" height="0" aria-hidden="true"><defs><pattern id="k-poco" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#3B3B43"/><rect width="2.4" height="10" fill="#FB923C"/></pattern></defs></svg>'; R.appendChild(defs);
       var guarda = h('div', 'k-guarda'); guarda.hidden = true;
       if (pk) dibujaPicker(); else if (ed) dibujaEditor(); else { cabecera(); ({ hoy: vHoy, progreso: vProgreso, catalogo: vCatalogo })[vista]() }
@@ -415,30 +468,86 @@ LiosSecciones.registra({
       }
       R.appendChild(tarjetaHoy(ahora, hoy));
       if (kc) { R.appendChild(h('div', 'k-consejo', null, [kc])); kcPuesto = true }
-      if (dp.length) {
-        var lunes = new Date(ahora); lunes.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
-        var hechas = 0, sem = h('div', 'semana');
-        dp.forEach(function (x) {
-          var f = new Date(lunes); f.setDate(lunes.getDate() + ((x.dia + 6) % 7)); var i = E.hoyISO(f), ya = !!hechos[i], esHoy = i === hoy; if (ya) hechas++;
-          var z = E.zonas(itemsDe(x.rutina.id).map(function (q) { return q.ejercicio_id }), datos.ejercicios);
-          var c = h('div', 'dia-e' + (ya ? ' ya' : esHoy ? ' hoy' : ''), null, [h('p', 'd', null, [h('span', null, DC[x.dia]), ya ? ico('ok') : null]), cuerpo('mini', lado(z), z), h('p', 'n', minus(x.rutina.nombre)), h('p', 'p', ya ? 'hecho' : esHoy ? 'hoy' : i < hoy ? 'no fue' : 'pendiente')]);
-          sem.appendChild(c);
-        });
-        estilo(sem, '--n', String(dp.length));
-        R.appendChild(tit('esta semana', hechas + ' de ' + dp.length)); R.appendChild(sem);
-      }
+      miSemana(ahora, hoy, hechos, dp);   // #2047: una sola tira de 7 días (antes «esta semana» + «mi semana»)
       R.appendChild(tit('tus rutinas', null));
       var l = h('ul', 'lista k-ruts');
-      datos.rutinas.filter(function (x) { return x.activa !== false }).forEach(function (x) {
+      datos.rutinas.filter(function (x) { return x.activa !== false && !E.esCorrer(x) }).forEach(function (x) {
         var ds = (x.dias || []).slice().sort(function (a, b) { return ((a + 6) % 7) - ((b + 6) % 7) }).map(function (q) { return DC[q] }).join(' · ');
         var b = boton('fila', null, function () { abreEditor(x) }, 'Editar ' + x.nombre);
         b.appendChild(h('span', 'eje-t', null, [h('span', 't', x.nombre), h('span', 's', (ds || 'sin día') + ' · ' + itemsDe(x.id).length + ' ejercicios')])); b.appendChild(ico('lapiz', 'tenue'));
         l.appendChild(h('li', null, null, [b]));
       });
-      if (!datos.rutinas.some(function (x) { return x.activa !== false })) l.appendChild(h('li', 'vacio', 'Aún no tienes rutinas: crea una o entrena libre.'));
+      if (!datos.rutinas.some(function (x) { return x.activa !== false && !E.esCorrer(x) })) l.appendChild(h('li', 'vacio', 'Aún no tienes rutinas: crea una o entrena libre.'));
       R.appendChild(l);
       R.appendChild(h('div', 'k-dos', null, [conIco('plana', 'mas', 'nueva rutina', function () { abreEditor(null) }), conIco('plana', 'play', 'entreno libre', libre)]));
     }
+    /* «mi semana» (#2047): 7 días en fila; tocar uno abre la hoja con sus rutinas, correr y descanso. Se guarda al momento
+       (copia local + cola: sin red espera y sube sola) y HOY se repinta. «deshacer» vuelve atrás el último cambio. */
+    function miSemana(ahora, hoy, hechos, dp) {
+      var sem = E.semana(datos.rutinas), sin = typeof navigator !== 'undefined' && navigator.onLine === false;
+      var lunes = new Date(ahora); lunes.setDate(ahora.getDate() - ((ahora.getDay() + 6) % 7));
+      var hechas = dp.filter(function (x) { var f = new Date(lunes); f.setDate(lunes.getDate() + ((x.dia + 6) % 7)); return hechos[E.hoyISO(f)] }).length;
+      R.appendChild(tit('esta semana', dp.length ? hechas + ' de ' + dp.length : null));
+      var fila = h('div', 'msem');
+      sem.forEach(function (x) {
+        var f = new Date(lunes); f.setDate(lunes.getDate() + ((x.dia + 6) % 7)); var i = E.hoyISO(f), ya = !!hechos[i], esHoy = i === hoy, antes = i < hoy;
+        var corto = x.tipo === 'rutina' ? minus(x.rutina.nombre).split(/[\s,]+/)[0] : x.tipo === 'correr' ? 'correr' : x.tipo === 'turno' ? 'turno' : 'descanso';
+        var nuevo = semRecien && semRecien.dia === x.dia && Date.now() - semRecien.t < 500;
+        var b = boton('md md-' + x.tipo + (esHoy ? ' hoy' : '') + (ya ? ' ya' : '') + (antes ? ' antes' : '') + (nuevo ? ' recien' : ''), null, function () { semH = { dia: x.dia }; dibuja() },
+          DIAS[x.dia] + ': ' + (x.tipo === 'rutina' ? minus(x.rutina.nombre) : x.tipo === 'turno' ? 'por turnos' : x.tipo) + (ya ? ', hecho' : esHoy ? ', hoy' : '') + '. Cambiar');
+        var ic = ico(x.tipo === 'correr' ? 'correr' : x.tipo === 'descanso' ? 'luna' : 'pesa', 'md-i'); if (ya) ic.appendChild(h('span', 'md-hecho', null, [ico('ok')]));
+        b.appendChild(h('span', 'md-d', DC[x.dia])); b.appendChild(ic); b.appendChild(h('span', 'md-n', corto));
+        if (nuevo) estilo(b, 'animation-delay', -(Date.now() - semRecien.t) + 'ms');   // un repintado (al subir) no repite el salto
+        fila.appendChild(b);
+      });
+      R.appendChild(fila);
+      if (pendientes && (sin || aviso)) R.appendChild(h('p', 'msem-red', sin ? 'sin red · se sube sola al volver' : 'sin subir · inicia sesión en hoy'));
+      if (semUndo) avisoDeshacer();
+      if (semH) hojaSemana(sem.filter(function (x) { return x.dia === semH.dia })[0]);
+    }
+    /* «deshacer» flotante sobre la barra, 5 s con su cuenta atrás (en <body>, como la hoja) */
+    function avisoDeshacer() {
+      var u = semUndo, pasado = Date.now() - u.t, av = h('div', 'msem-aviso', null, [h('span', 'ma-t', null, [h('b', null, DIAS[u.dia]), h('span', null, ' → ' + u.txt)]), conIco('deshaz', 'vuelta', 'deshacer', deshazSemana, 'Deshacer el último cambio'), h('i', 'ma-barra')]);
+      av.setAttribute('data-seccion', 'entrenador'); av.setAttribute('role', 'status'); estilo(av, '--ma-pasado', -pasado + 'ms');
+      semFuera.push(av); (d.body || R).appendChild(av);
+    }
+    function hojaSemana(x) {
+      /* en <body>: la página de Kai se desliza (transform) y un `fixed` dentro no llegaría a la pantalla; data-seccion para que sus estilos apliquen */
+      var ov = h('div', 'msem-capa'); semFuera.push(ov); ov.setAttribute('data-seccion', 'entrenador'); ov.appendChild(boton('velo', null, function () { semH = null; dibuja() }, 'Cerrar'));
+      var hj = h('div', 'hoja', null, [h('span', 'tirador'), h('h3', 'h-tit', DIAS[x.dia])]);
+      hj.setAttribute('role', 'dialog'); hj.setAttribute('aria-label', 'Qué toca el ' + DIAS[x.dia]);
+      var l = h('ul', 'lista msem-ops');
+      var op = function (destino, icono, cls, t, s, on) {
+        var b = boton('fila' + (on ? ' on' : ''), null, function () { eligeDia(x.dia, destino) }, t + (on ? ', elegido' : ''));
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.appendChild(h('span', 'md-c ' + cls, null, [ico(icono)])); b.appendChild(h('span', 'eje-t', null, [h('span', 't', t), s ? h('span', 's', s) : null]));
+        if (on) b.appendChild(ico('ok', 'md-ok')); l.appendChild(h('li', null, null, [b]));
+      };
+      datos.rutinas.filter(function (r) { return r.activa !== false && !E.esCorrer(r) }).sort(function (a, b) { return String(a.creado || a.nombre).localeCompare(String(b.creado || b.nombre)) }).forEach(function (r) {
+        var ids = itemsDe(r.id).map(function (q) { return q.ejercicio_id }), zs = nombresZonas(E.zonas(ids, datos.ejercicios));
+        op(r.id, 'pesa', 'md-rutina', minus(r.nombre), zs || (ids.length ? ids.length + (ids.length === 1 ? ' ejercicio' : ' ejercicios') : 'sin ejercicios'), x.tipo === 'rutina' && x.rutina.id === r.id);
+      });
+      op('correr', 'correr', 'md-correr', 'correr', null, x.tipo === 'correr');
+      op('descanso', 'luna', 'md-descanso', 'descanso', null, x.tipo === 'descanso');
+      hj.appendChild(l); ov.appendChild(hj); (d.body || R).appendChild(ov);
+      if (ov.addEventListener) ov.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { semH = null; dibuja() } });
+      hj.setAttribute('tabindex', '-1'); if (hj.focus) hj.focus({ preventScroll: true });   // el foco entra en la hoja (sin marco sobre una fila)
+    }
+    function cambiaSemana(c, dia, undo) {
+      datos.rutinas = E.aplicaSemana(datos.rutinas, c); guardaCache();
+      semUndo = undo; semRecien = { dia: dia, t: Date.now() }; semH = null;
+      if (undo) { undo.t = Date.now(); if (typeof setTimeout === 'function') setTimeout(function () { if (semUndo === undo) { semUndo = null; dibuja() } }, 5000) }
+      if (typeof navigator !== 'undefined' && navigator.vibrate && !quieto()) navigator.vibrate(8);   // toque corto, como al acabar el descanso
+      if (W.dispatchEvent && typeof CustomEvent === 'function') W.dispatchEvent(new CustomEvent('lios-semana'));   // HOY lo lee de lios-ent-cache
+      dibuja();
+      return E.encolaSemana(cola, null, c).then(sube);
+    }
+    function eligeDia(dia, destino) {
+      var c = E.asignaDia(datos.rutinas, dia, destino, { uuid: uuid, conTipo: datos.conTipo === true });
+      if (!c) { semH = null; dibuja(); return Promise.resolve() }
+      return cambiaSemana(c, dia, { antes: c.antes, dia: dia, txt: destino === 'correr' || destino === 'descanso' ? destino : minus((datos.rutinas.filter(function (r) { return r.id === destino })[0] || {}).nombre) });
+    }
+    function deshazSemana() { var u = semUndo; if (!u) return Promise.resolve(); return cambiaSemana(E.deshazSemana(u.antes), u.dia, null) }
     function tarjetaHoy(ahora, hoy) {
       var c = h('article', 'hoycard'), s = ent.estado(), r0 = rutinaHoy(), its = r0 ? itemsDe(r0.id) : [], dia = DIAS[ahora.getDay()];
       if (plan) {
@@ -447,6 +556,12 @@ LiosSecciones.registra({
         c.appendChild(h('span', 'etq', 'en marcha')); c.appendChild(h('h3', null, minus(plan.nombre))); c.appendChild(h('p', 's', hs + (hs === 1 ? ' serie hecha' : ' series hechas') + (Object.keys(z).length ? ' · ' + nombresZonas(z) : '')));
         c.appendChild(mosaico(plan.items.map(function (q) { return q.ejercicio_id })));
         c.appendChild(conIco('lima ancha', 'play', 'seguir · ' + E.mm((Date.now() - (plan.t0 || Date.now())) / 1000), function () { sesion = true; dibuja() }, 'Seguir el entreno'));
+        return c;
+      }
+      if (r0 && E.esCorrer(r0)) {   // #2047: día de correr (sin pesas)
+        c.classList ? c.classList.add('corre') : (c.className += ' corre');
+        c.appendChild(ico('correr', 'hc-corre')); c.appendChild(h('span', 'etq', 'hoy · ' + dia)); c.appendChild(h('h3', null, 'correr'));
+        c.appendChild(h('p', 's', 'Hoy toca correr.')); c.appendChild(conIco('plana ancha', 'play', 'entreno libre', libre));
         return c;
       }
       if (r0 && its.length) {
@@ -718,16 +833,16 @@ LiosSecciones.registra({
        Columnas nuevas (foto #1905, dias): si aún no existen, se piden sin ellas. */
     function carga() {
       if (!sb || pendientes) return;
-      var q = function (t, s) { return sb.from(t).select(s) }, o = function (p, b) { return p.then(function (x) { return x.error && b ? b() : x }) };
+      var tipoOk = false, q = function (t, s) { return sb.from(t).select(s) }, o = function (p, b) { return p.then(function (x) { return x.error && b ? b() : x }) };
       var ejs = function (c) { return q('ejercicios', c).eq('activo', true).limit(1000) }, rts = function (c) { return q('rutinas', c).eq('activa', true) };
-      Promise.all([o(ejs('id,nombre,grupo_muscular,equipo,propio,foto'), function () { return ejs('id,nombre,grupo_muscular,equipo,propio') }), o(rts('id,nombre,creado,dias'), function () { return rts('id,nombre,creado') }),
+      Promise.all([o(ejs('id,nombre,grupo_muscular,equipo,propio,foto'), function () { return ejs('id,nombre,grupo_muscular,equipo,propio') }), o(rts('id,nombre,creado,dias,tipo').then(function (x) { tipoOk = !x.error; return x }), function () { return o(rts('id,nombre,creado,dias'), function () { return rts('id,nombre,creado') }) }),
         q('rutina_ejercicios', 'rutina_id,ejercicio_id,orden,series_obj,reps_obj'), q('sesiones', 'id,rutina_id,fecha').order('fecha', { ascending: false }).limit(400),
         q('series', 'id,sesion_id,ejercicio_id,orden,peso_kg,reps,creado').order('creado', { ascending: false }).limit(1500), o(q('ejercicio_alternativas', 'ejercicio_id,alternativa_id,orden'), function () { return Promise.resolve({ data: [] }) })]).then(function (r) {
         if (r.slice(0, 5).some(function (x) { return x.error })) return;
         cola.todos().then(function (t) {
           if (t.length) return;
           var ult = {}; r[4].data.forEach(function (s) { if (!ult[s.ejercicio_id]) ult[s.ejercicio_id] = { peso_kg: s.peso_kg, reps: s.reps } });
-          datos = { ejercicios: r[0].data, rutinas: r[1].data, items: r[2].data, sesiones: r[3].data, series: r[4].data.slice().reverse(), alternativas: r[5].data || [], ultima: ult }; guardaCache(); dibuja();
+          datos = { ejercicios: r[0].data, rutinas: r[1].data, items: r[2].data, sesiones: r[3].data, series: r[4].data.slice().reverse(), alternativas: r[5].data || [], ultima: ult, conTipo: tipoOk }; guardaCache(); dibuja();
         });
       }).catch(function () {});
     }
@@ -797,12 +912,17 @@ LiosSecciones.registra({
       E.encola(cola, function () { return new Date() }, 'ejercicios', 'insert', r.fila).then(function () { sube(); dibuja() });
     }
     function abreEditor(r, items) {
-      ed = { id: r ? r.id : null, nombre: r ? r.nombre : '', creado: r && r.creado, msg: '', items: (r ? itemsDe(r.id) : items || []).map(function (i) { return { ejercicio_id: i.ejercicio_id, series_obj: i.series_obj || 3, reps_obj: i.reps_obj || 8 } }) };
+      ed = { id: r ? r.id : null, nombre: r ? r.nombre : '', creado: r && r.creado, dias: (r && r.dias || []).map(Number), msg: '', items: (r ? itemsDe(r.id) : items || []).map(function (i) { return { ejercicio_id: i.ejercicio_id, series_obj: i.series_obj || 3, reps_obj: i.reps_obj || 8 } }) };
       dibuja(); arriba();
     }
     function dibujaEditor() {
       cabV(ed.id ? 'Editar rutina' : 'Nueva rutina', function () { ed = null; dibuja() });
       R.appendChild(campo('ent-in', ed.nombre, 'Nombre de la rutina', function (v) { ed.nombre = v }));
+      /* días de la rutina (#1941), lunes primero; sin ninguno, va por turnos */
+      R.appendChild(h('p', 'ent-dias-t', ed.dias.length ? 'Días de entreno' : 'Días de entreno · sin días, va por turnos'));
+      R.appendChild(h('div', 'ent-dias', null, [1, 2, 3, 4, 5, 6, 0].map(function (x) {
+        var on = ed.dias.indexOf(x) >= 0, b = boton('ent-dia' + (on ? ' on' : ''), 'DLMXJVS'[x], function () { ed.dias = on ? ed.dias.filter(function (y) { return y !== x }) : ed.dias.concat([x]); dibuja() }, 'Entrena el ' + DIAS[x]);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false'); return b })));
       var lista = h('ul', 'ent-lista'), its = ed.items;
       if (!its.length) R.appendChild(h('p', 'ent-vacio', 'Añade ejercicios del catálogo.'));
       its.forEach(function (it, k) {
@@ -826,9 +946,7 @@ LiosSecciones.registra({
         var id = ed.id; E.archivaRutina(cola, null, id).then(function () { datos.rutinas = datos.rutinas.filter(function (x) { return x.id !== id }); guardaCache(); ed = null; sube(); dibuja() }) }));
     }
     function guardaEditor() {
-      E.guardaRutina({ cola: cola, uuid: uuid, id: ed.id, nombre: ed.nombre, items: ed.items, creado: ed.creado }).then(function (r) {
-        var viejo = datos.rutinas.filter(function (x) { return x.id === r.rutina.id })[0];
-        if (viejo && viejo.dias) r.rutina.dias = viejo.dias;
+      E.guardaRutina({ cola: cola, uuid: uuid, id: ed.id, nombre: ed.nombre, items: ed.items, creado: ed.creado, dias: ed.dias }).then(function (r) {
         datos.rutinas = datos.rutinas.filter(function (x) { return x.id !== r.rutina.id }).concat([r.rutina]);
         datos.items = datos.items.filter(function (i) { return i.rutina_id !== r.rutina.id }).concat(r.items); guardaCache();
         ed = null; vista = 'hoy'; sube(); dibuja();
