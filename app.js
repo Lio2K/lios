@@ -411,7 +411,7 @@
       ci.append(ledEl('brilla', String(Math.round(parseFloat(g.cifra))), g.cifra), el('span', 'mono', '$ ' + g.tope.replace(/\s*\$$/, '')));
       const on = Math.round(g.g / 5), hh = g.h == null ? -1 : Math.min(19, Math.floor(g.h / 5));
       for (let i = 0; i < 20; i++) pi.append(el('i', (i < on ? 'on' : '') + (i === hh ? ' hoy' : '')));
-      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(kph(el('i', 'pip'), 'gasto', g.pct), ci, pi, s); c.append(l)
+      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(kph(el('i', 'pip'), 'gasto del Kingdom', g.pct), ci, pi, s); c.append(l)
     }
   }
   function vEquipo(c, k) {
@@ -456,7 +456,7 @@
     const resto = q.entregas.filter(x => x !== e0);
     if (resto.length) {
       const b = el('section', 'kpanel k-entregas'), ul = el('ul');
-      b.append(kph(el('i', 'pip blanco'), 'entregas de hoy'));
+      b.append(kph(el('i', 'pip blanco'), 'otras entregas de hoy', resto.length + ' de ' + q.entregas.length));
       resto.forEach(x => { const li = el('li', 'ent'), t = el('span', 't'), s = el('span', 'qcm' + (x.ok === false ? ' no' : x.ok ? '' : ' sin')); t.append(el('b', null, x.t), el('span', 's', x.rol));
         s.append(x.ok === false ? 'no pasa' : x.ok ? 'QC' : 'sin nota'); li.append(el('span', 'hm', x.h), t, el('span', 'n', x.nota != null ? String(x.nota.toFixed(1)).replace('.', ',') : '–'), s); ul.append(li) });
       b.append(ul); c.append(b)
