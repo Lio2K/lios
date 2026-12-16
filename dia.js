@@ -195,7 +195,53 @@ var LiosDia = (function () {
       r.gasto = { cifra: usd(gs), tope: 'de ' + usd(tope), pct: 'esta semana · ' + Math.round(gs / tope * 100) + ' % del tope', g: Math.min(100, gs / tope * 100), h: frac == null ? null : frac * 100,
         fuerte: bien ? 'Vas bien,' : 'Vas por encima,', frase: (normal == null ? 'sin saber aún lo normal a hoy.' : bien ? 'por debajo de lo normal.' : 'más que lo normal a hoy.') + (frac > .05 ? ' A este ritmo cierras la semana en unos ' + usd(Math.round(gs / frac / 10) * 10) + '.' : '') };
     }
+    salaDeControl(r, v, tareas, act, ahora);
     return r;
+  }
+
+  /* v23 (#2208), sala de control: tablero de salidas, rack del equipo y calidad. Lee los campos nuevos si el PC ya los sube
+     (salidas, equipo, calidad: ver diseno/KINGDOM_SALA.md) y, si no, saca lo que puede de los de siempre (ahora, tareas, hecho).
+     Nunca inventa: lo que falta se queda en null y la pantalla lo dice. */
+  var ROL = { disenador: 'diseño', 'critico-diseno': 'crítico', mejora: 'mejora', guardia: 'guardia', 'guardia-jefe': 'guardia jefe', 'guardia-desempate': 'desempate',
+    lider: 'líder', director: 'Loi', calidad: 'calidad', qa: 'QA', investigador: 'investigación', bibliotecario: 'biblioteca', 'verificador-biblioteca': 'biblioteca',
+    cronista: 'cronista', auditor: 'auditor', finanzas: 'finanzas', marketing: 'marketing', tribunal: 'tribunal', tester: 'tester', revisor: 'revisor', evaluador: 'evaluador', claude: 'general' };
+  var rolTxt = function (x) { x = String(x || ''); return ROL[x] || (/^[a-z-]{1,24}$/.test(x) ? x.replace(/-/g, ' ') : 'equipo') };
+  function salaDeControl(r, v, tareas, act, ahora) {
+    var min = isNaN(act) ? null : Math.max(0, Math.round((ahora - act) / 60000));
+    r.minutos = min; r.viejo = min == null || min > 15;
+    r.desde = isNaN(act) ? '' : mismoDia(act, ahora) ? 'las ' + hhmm(horas(act)) : (mismoDia(act, new Date(ahora - 864e5)) ? 'ayer a las ' + hhmm(horas(act)) : 'el ' + act.getDate() + '/' + (act.getMonth() + 1));
+    var hm = function (s) { var t = new Date(s); return isNaN(t) ? '' : hhmm(horas(t)) };
+    var cola = +v.cola || 0;
+    r.cola = cola;
+    /* tablero: en curso, en cola y hechas, como un panel de salidas */
+    if (Array.isArray(v.salidas)) r.salidas = v.salidas.filter(function (x) { return x && x.t }).slice(0, 8).map(function (x) {
+      var e = ['curso', 'cola', 'hecha'].indexOf(x.estado) >= 0 ? x.estado : 'cola'; return { h: String(x.h || ''), t: String(x.t).slice(0, 48), rol: rolTxt(x.rol), e: e } });
+    else {
+      var s = (Array.isArray(v.ahora) ? v.ahora : []).map(function (x) { return { h: hm(x.desde), t: String(x.t || ''), rol: String(x.s || '').split(' · ')[0] || 'equipo', e: 'curso' } });
+      tareas.filter(function (x) { return x.estado === 'pendiente' }).slice(-3).reverse().forEach(function (x) { s.push({ h: '', t: 'Siguiente en ' + (x.edificio && x.edificio !== '?' ? x.edificio : 'el Kingdom'), rol: rolTxt(x.rol), e: 'cola' }) });
+      (Array.isArray(v.hecho) ? v.hecho : []).slice(0, 3).forEach(function (x) { s.push({ h: String(x.h || ''), t: String(x.t || ''), rol: '', e: 'hecha' }) });
+      r.salidas = s.filter(function (x) { return x.t }).slice(0, 8);
+    }
+    /* equipo: un módulo por rol con lo que lleva hoy; sin el campo nuevo, se cuenta en las últimas tareas que sube el PC */
+    var eq = {};
+    if (Array.isArray(v.equipo)) { v.equipo.forEach(function (x) { if (x && x.rol) eq[x.rol] = { curso: +x.curso || 0, cola: +x.cola || 0, hechas: +x.hoy || 0 } }); r.equipoDe = 'hoy' }
+    else { tareas.forEach(function (x) { var q = eq[x.rol] = eq[x.rol] || { curso: 0, cola: 0, hechas: 0 }; if (x.estado === 'en_curso') q.curso++; else if (x.estado === 'pendiente') q.cola++; else if (x.estado === 'hecha') q.hechas++ });
+      r.equipoDe = tareas.length ? (tareas.length === 1 ? 'última tarea' : 'últimas ' + tareas.length + ' tareas') : '' }
+    var nombres = {};
+    r.equipo = Object.keys(eq).filter(function (k) { return k && k !== '?' }).map(function (k) { var q = eq[k], n = rolTxt(k); return { rol: n, curso: q.curso, cola: q.cola, hechas: q.hechas } })
+      .filter(function (x) { if (nombres[x.rol]) { var o = nombres[x.rol]; o.curso += x.curso; o.cola += x.cola; o.hechas += x.hechas; return false } nombres[x.rol] = x; return true })
+      .sort(function (a, b) { return b.curso - a.curso || b.cola - a.cola || b.hechas - a.hechas }).slice(0, 10);
+    /* Crítico #2208 r1: el módulo activo dice en qué trabaja (la primera salida en curso de su rol), no «trabajando ahora» */
+    r.equipo.forEach(function (m) { var s = m.curso ? r.salidas.filter(function (x) { return x.e === 'curso' && x.rol === m.rol })[0] : null; m.tarea = s ? s.t : '' });
+    /* calidad: nota del Crítico frente al listón y frenos de hoy. Sin el campo, null (la pantalla dice que el PC aún no lo sube) */
+    var c = v.calidad && typeof v.calidad === 'object' ? v.calidad : null;
+    r.calidad = c ? {
+      entregas: (Array.isArray(c.entregas) ? c.entregas : []).filter(function (x) { return x && x.t }).slice(0, 5).map(function (x) {
+        var n = +x.nota, l = +x.liston; return { t: String(x.t).slice(0, 48), h: String(x.h || ''), rol: rolTxt(x.rol), nota: isFinite(n) && x.nota != null ? n : null, liston: isFinite(l) && l > 0 ? l : null,
+          ok: x.ok === true ? true : x.ok === false ? false : (isFinite(n) && isFinite(l) && x.nota != null ? n >= l : null) } }),
+      frenosHoy: +c.frenos_hoy || 0,
+      frenos: (Array.isArray(c.frenos) ? c.frenos : []).filter(function (x) { return x && x.tipo }).slice(0, 3).map(function (x) { return { h: String(x.h || ''), rol: rolTxt(x.rol), tipo: String(x.tipo).slice(0, 32) } })
+    } : null;
   }
 
   /* «lun, mar, jue y vie» para los recordatorios con días */

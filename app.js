@@ -339,44 +339,134 @@
   $('#b-ajustes').onclick = () => { pintaHorario(); abre('#h-horario') };
   $('#hor-lab').onclick = () => { horTipo = 'laborable'; pintaHorario() }; $('#hor-fin').onclick = () => { horTipo = 'finde'; pintaHorario() };
 
-  /* ── kingdom: la vista que sube el PC (lios.kingdom_vista), dicha en frases; solo lectura ── */
-  /* v3 (#2070): Loi en LED (biblioteca/marca/loi, copiado como loi.svg) preside el canal rojo con tres contadores en LED;
-     lo que te espera en una placa con borde rojo, lo que está en marcha con su piloto latiendo y el gasto en una regleta de 20 segmentos */
+  /* ── kingdom v23 (#2208): SALA DE CONTROL, como la simulación que le gustó al dueño (IDEA_17/v3/arte/kingdom/ui/sala.html), en tres vistas
+     con sub-pestañas: sala (Loi director, contadores LED, te espera y tablero de salidas), equipo (rack: un módulo por rol con piloto, Dymo y LED)
+     y calidad (nota del Crítico frente al listón con sello QC, entregas y frenos). Lee lios.kingdom_vista vía LiosDia.kingdom; solo lectura:
+     nada manda órdenes. Con la vista vieja (>15 min) o vacía lo dice («el PC no ha subido nada desde las 14:02»). Decisiones: diseno/KINGDOM_SALA.md ── */
   const tit3 = (txt, dato) => { const t = el('div', 'tit3'); t.append(el('i', 'pip'), el('span', 'mono', txt)); if (dato != null) t.append(typeof dato === 'string' ? el('span', 'mono d', dato) : dato); return t };
   const ledEl = (cls, v, et) => LiosLed.pon(el('span', 'led ' + cls), v, null, et);
+  const dos = n => String(Math.max(0, Math.min(99, n | 0))).padStart(2, '0');
+  const mtx = (t, et) => { const s = el('span', 'kmtx'); LiosLed.matrizEn(s, t, et); s.setAttribute('role', 'img'); return s };
+  const kph = (izq, txt, der) => { const p = el('div', 'kph'); if (izq) p.append(izq); if (txt) p.append(el('span', 'mono', txt)); if (der) p.append(el('span', 'mono d', der)); return p };
+  const dymo = t => el('span', 'dymo', t.toUpperCase());
+  let kv = 'sala', kD = null;
+  $$('.kseg [role=tab]').forEach(b => { b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true' || kv === b.dataset.kv) return; kv = b.dataset.kv; pintaKingdom(true) } });
   async function kingdom() {
-    const c = $('#k-cuerpo'), v = await LiosNube.vista().catch(() => null), k = LiosDia.kingdom(v, new Date());
+    const v = await LiosNube.vista().catch(() => null);
     if (v) { H.kin = v; pintaHoy() }
-    c.textContent = '';
-    const loi = el('img', 'loi'); loi.src = 'loi.svg'; loi.alt = 'Loi'; loi.width = 120; loi.height = 140;
-    const cont = (n, txt, rojo) => { const d = el('div', 'cont' + (rojo ? ' rojo' : '')); d.append(el('span', 'mono', txt), ledEl('brilla', String(n).padStart(2, '0'), n + ' ' + txt)); return d };
-    const heroe = el('div', 'kin-hero'), cs = el('div', 'conts');
-    if (!k) { $('#kinMeta').textContent = 'tu equipo'; cs.append(el('p', 'dice', 'El PC está apagado o sin cobertura.'), el('p', 's', 'Cuando se encienda, verás aquí qué hace tu equipo. Mientras, pídeselo a Loi.')); heroe.append(loi, cs); c.append(heroe); return }
-    const km = $('#kinMeta'); km.textContent = ''; km.append(el('b', null, 'tu equipo'), k.ante.replace(/^tu equipo( · )?/, '').replace(' más esperando turno', ' en cola') || 'al día');
-    cs.append(cont(k.ahora.length, k.ahora.length === 1 ? 'en marcha' : 'en marcha', true), cont(k.esperan.length, k.esperan.length === 1 ? 'te espera' : 'te esperan'), cont(k.hechas, 'hechas hoy'));
-    heroe.append(loi, cs); c.append(heroe);
+    kD = LiosDia.kingdom(v, new Date()); pintaKingdom(false)
+  }
+  function pintaKingdom(anima) {
+    const c = $('#k-cuerpo'), k = kD, km = $('#kinMeta');
+    if (!k) kv = 'sala';
+    $$('.kseg [role=tab]').forEach(b => { b.setAttribute('aria-selected', b.dataset.kv === kv); b.setAttribute('aria-disabled', !k && b.dataset.kv !== 'sala') });
+    c.textContent = ''; c.className = 'k-cuerpo v-' + kv + (k && k.viejo ? ' viejo' : '');
+    if (anima) { c.classList.add('entra'); setTimeout(() => c.classList.remove('entra'), 300) }
+    km.textContent = ''; const b = el('b', k && !k.viejo ? 'vivo' : 'off'); b.append(el('i', 'pip' + (k && !k.viejo ? ' late' : ' off')), k && !k.viejo ? 'en directo' : 'sin señal');
+    km.append(b, k && k.desde ? 'datos de ' + k.desde : 'sin datos del PC');
+    if (!k) return vacio(c);
+    if (k.viejo) { const a = el('div', 'k-aviso'); a.setAttribute('role', 'status'); a.append(el('i', 'pip off'), el('p', null, 'El PC no ha subido nada desde ' + (k.desde || 'hace rato') + '.'), el('span', 's', 'Lo de abajo es lo último que llegó: puede haber cambiado.')); c.append(a) }
+    (kv === 'equipo' ? vEquipo : kv === 'calidad' ? vCalidad : vSala)(c, k);
+  }
+  function director(k) {
+    const d = el('section', 'kpanel k-dir'), loi = el('img', 'loi'); loi.src = 'loi.svg'; loi.alt = 'Loi'; loi.width = 96; loi.height = 112;
+    d.append(kph(el('i', 'pip' + (k && !k.viejo ? '' : ' off')), 'director'), loi, dymo('Loi')); return d
+  }
+  function vacio(c) {
+    const a = el('div', 'k-arriba k-sin'), p = el('div', 'kpanel k-nada');
+    p.append(el('p', 'dice', 'Sin señal del PC.'), el('p', 's', 'Todavía no ha llegado nada de tu equipo. Cuando el PC esté encendido y con red, verás aquí quién trabaja, la cola y lo hecho hoy.'));
+    a.append(director(null), p); c.append(a);
+    const fila = el('div', 'k-apagados'), tb = el('section', 'kpanel k-tablero fantasma'), ol = el('ol', 'tb');   // los contadores de la sala, apagados: se reconoce la sala sin inventar cifras
+    ['trabajando', 'en cola', 'hechas hoy'].forEach(t => { const d = el('div', 'kpanel kstat'); d.append(el('span', 'mono', t), ledEl('apagado', '--', t + ': sin datos')); fila.append(d) });
+    tb.append(kph(mtx('SALIDAS', 'salidas'), 'cola de tareas', 'sin datos'));   // esqueleto apagado del tablero (Crítico #2208 r1)
+    for (let i = 0; i < 3; i++) { const li = el('li', 'sal'), t = el('span', 't'); li.setAttribute('aria-hidden', 'true'); t.append(el('i', 'barra-f'), el('i', 'barra-f corta')); li.append(el('b', 'hm', '--:--'), t, el('i', 'pip off')); ol.append(li) }
+    tb.append(ol); c.append(fila, tb)
+  }
+  function vSala(c, k) {
+    const a = el('div', 'k-arriba'), st = el('div', 'k-stats'), n = k.ahora.length;
+    const stat = (txt, v, sub, rojo) => { const s = el('div', 'kpanel kstat'); s.append(el('span', 'mono', txt), el('span', 'sub', sub), ledEl(rojo && v ? 'rojo brilla' : '', dos(v), v + ' ' + txt)); return s };
+    st.append(stat('trabajando', n, n ? (n === 1 ? 'un agente ahora' : 'agentes ahora') : 'nadie ahora', true),
+      stat('en cola', k.cola, k.cola ? 'esperan turno' : 'cola vacía'),
+      stat('hechas hoy', k.hechas, k.hecho.length && k.hecho[0].h ? 'la última, ' + k.hecho[0].h : k.hechas ? 'hoy' : 'aún ninguna'));
+    a.append(director(k), st); c.append(a);
     if (k.esperan.length) {
-      const b = el('div', 'placa espera'), ul = el('ul');
-      b.append(tit3('te ' + (k.esperan.length === 1 ? 'espera' : 'esperan')));   // la cifra ya está en su contador LED (un dato, una vez)
-      k.esperan.forEach(a => { const f = el('button', 'kfila'), tt = el('span', 'tt'); f.type = 'button'; tt.append(el('b', null, a.t), el('span', 's', a.s)); f.append(tt, icono('chev')); f.onclick = () => abreInfo(a.t, a.d || a.s, null); const li = el('li'); li.append(f); ul.append(li) });
+      const b = el('div', 'kpanel espera'), ul = el('ul');
+      b.append(kph(el('i', 'pip late'), 'te ' + (k.esperan.length === 1 ? 'espera' : 'esperan'), String(k.esperan.length)));
+      k.esperan.forEach(x => { const f = el('button', 'kfila'), tt = el('span', 'tt'); f.type = 'button'; tt.append(el('b', null, x.t), el('span', 's', x.s)); f.append(tt, icono('chev')); f.onclick = () => abreInfo(x.t, x.d || x.s, null); const li = el('li'); li.append(f); ul.append(li) });
       b.append(ul); c.append(b)
     }
-    if (k.calma) { const d = el('div', 'placa calma3'); d.append(tit3('ahora mismo'), el('p', 'dice', 'Nadie trabajando.'), el('p', 's', k.calmaTxt)); c.append(d) }
-    else {
-      const bt = k.hechas ? el('button', 'mono d enlace', k.hechas + (k.hechas === 1 ? ' terminada' : ' terminadas') + ' ›') : null; if (bt) { bt.type = 'button'; bt.onclick = hechoHoy }
-      const ul = el('ul', 'trabajos'); k.ahora.forEach(a => { const li = el('li', 'trab'); li.append(el('i', 'pip late'), el('b', null, a.t), el('span', 'mono s', a.s)); ul.append(li) });
-      c.append(tit3('ahora mismo', bt), ul)
-    }
-    if (k.calma && k.hechas) { const b = el('button', 'tecla ancha', 'ver lo terminado hoy'); b.type = 'button'; b.onclick = hechoHoy; c.append(b) }
+    const tb = el('section', 'kpanel k-tablero'), ol = el('ol', 'tb');
+    tb.append(kph(mtx('SALIDAS', 'salidas'), 'cola de tareas'));
+    const EST = { curso: 'en curso', cola: 'en cola', hecha: 'hecha' };
+    k.salidas.forEach((x, i) => {
+      const li = el('li', 'sal ' + x.e), t = el('span', 't'); li.style.setProperty('--i', i);
+      t.append(el('b', 'tm', x.t), el('span', 'rol', [x.rol, EST[x.e]].filter(Boolean).join(' · ')));
+      const p = el('i', 'pip' + (x.e === 'curso' ? ' late' : x.e === 'cola' ? ' off' : ' blanco'));
+      li.append(el('b', 'hm', x.h || '--:--'), t, p); ol.append(li)
+    });
+    if (!k.salidas.length) ol.append(el('li', 'sal nada', 'Tablero vacío: no hay tareas en marcha ni en cola.'));
+    tb.append(ol); c.append(tb);
     if (k.gasto) {
-      const g = k.gasto, l = el('div', 'placa gasto'), ci = el('div', 'cifra'), pi = el('div', 'regla'), s = el('p', 's');
+      const g = k.gasto, l = el('div', 'kpanel gasto'), ci = el('div', 'cifra'), pi = el('div', 'regla'), s = el('p', 's');
       ci.append(ledEl('brilla', String(Math.round(parseFloat(g.cifra))), g.cifra), el('span', 'mono', '$ ' + g.tope.replace(/\s*\$$/, '')));
       const on = Math.round(g.g / 5), hh = g.h == null ? -1 : Math.min(19, Math.floor(g.h / 5));
       for (let i = 0; i < 20; i++) pi.append(el('i', (i < on ? 'on' : '') + (i === hh ? ' hoy' : '')));
-      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(tit3('gasto', g.pct), ci, pi, s); c.append(l)
+      s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(kph(el('i', 'pip'), 'gasto', g.pct), ci, pi, s); c.append(l)
     }
-    if (k.visto) c.append(el('p', 'mono k-visto', k.visto));
-    function hechoHoy() { const ul = el('ul', 'hecho-l'); k.hecho.forEach(x => { const li = el('li', 'rfila'), tic = el('span', 'tic'); tic.append(icono('ok')); li.append(tic, el('span', 't', x.t), el('span', 'd', x.h)); ul.append(li) }); abreInfo('hecho hoy', k.hecho.length ? '' : 'Sin detalle: el PC aún no sube la lista.', ul) }
+  }
+  function vEquipo(c, k) {
+    const r = el('section', 'kpanel rack'), ul = el('ul', 'mods');
+    r.append(kph(mtx('EQUIPO', 'equipo'), null, k.equipoDe ? (k.equipoDe === 'hoy' ? 'hechas hoy' : k.equipoDe) : ''));
+    /* Crítico #2208 r1: los activos dicen su tarea (o cuántas llevan); los de cola, cuántas esperan; el reposo va abajo, atenuado, bajo un solo rótulo */
+    const activos = k.equipo.filter(m => m.curso || m.cola), reposo = k.equipo.filter(m => !m.curso && !m.cola);
+    activos.concat(reposo).forEach((m, i) => {
+      const li = el('li', 'mod' + (m.curso ? ' on' : m.cola ? '' : ' reposo')), nom = el('div', 'nom'), cnt = el('div', 'cnt');
+      li.style.setProperty('--i', i);
+      if (i === activos.length && reposo.length) ul.append(el('li', 'mods-sep mono', 'en reposo · ' + reposo.length));
+      nom.append(dymo(m.rol)); if (m.curso || m.cola) nom.append(el('span', 's', m.curso ? (m.tarea && m.curso === 1 ? m.tarea : m.curso + ' en curso') + (m.cola ? ' · +' + m.cola : '') : m.cola + ' en cola'));
+      cnt.append(ledEl(m.hechas ? '' : 'apagado', dos(m.hechas), m.hechas + (k.equipoDe === 'hoy' ? ' hechas hoy' : ' hechas')));   // el rótulo va una vez, en la cabecera del rack
+      li.append(el('i', 'pip' + (m.curso ? ' late' : m.cola ? ' blanco' : ' off')), nom, cnt); ul.append(li)
+    });
+    if (!k.equipo.length) ul.append(el('li', 'mod nada', 'El PC aún no ha subido tareas con su rol.'));
+    r.append(ul); c.append(r)
+  }
+  function vCalidad(c, k) {
+    const q = k.calidad;
+    if (!q) {
+      /* un solo bloque: el aviso arriba y debajo el esqueleto apagado de lo que saldrá (Crítico #2208 r1) */
+      const p = el('section', 'kpanel k-critico fantasma'), nota = el('div', 'nota'), rg = el('div', 'regla2'), ul = el('ul', 'fant');
+      nota.append(ledEl('apagado', '-.-', 'nota: sin datos'));
+      p.append(kph(mtx('CALIDAD', 'calidad'), 'control de calidad'), el('p', 'dice', 'Aún no llegan las notas del Crítico.'),
+        el('p', 's', 'Tu PC todavía no las envía. Cuando lo haga, verás aquí cada entrega con su nota frente al listón, su sello y los frenos del día.'), nota, rg);
+      for (let i = 0; i < 2; i++) { const li = el('li', 'ent'), t = el('span', 't'); li.setAttribute('aria-hidden', 'true'); t.append(el('i', 'barra-f'), el('i', 'barra-f corta')); li.append(el('span', 'hm', '--:--'), t); ul.append(li) }
+      p.append(ul); c.append(p); return
+    }
+    const e0 = q.entregas.find(x => x.nota != null), cr = el('section', 'kpanel k-critico');
+    cr.append(kph(el('i', 'pip'), 'crítico', e0 ? e0.h : ''));
+    if (e0) {
+      const nota = el('div', 'nota'), li = el('div', 'liston'), rg = el('div', 'regla2'), fi = el('i'), mk = el('b'), tt = el('div', 'tt');
+      nota.append(ledEl('brilla' + (e0.ok === false ? ' rojo' : ''), e0.nota.toFixed(1), 'nota ' + String(e0.nota.toFixed(1)).replace('.', ',')));
+      if (e0.liston) { li.append(el('span', 'mono', 'listón'), ledEl('', e0.liston.toFixed(1), 'listón ' + String(e0.liston.toFixed(1)).replace('.', ','))); mk.style.setProperty('--p', e0.liston * 10 + '%') } else mk.hidden = true;
+      fi.style.setProperty('--p', Math.min(100, e0.nota * 10) + '%'); rg.append(fi, mk);
+      tt.append(el('b', null, e0.t), el('span', 's', e0.rol));
+      const sello = el('span', 'qc' + (e0.ok === false ? ' no' : '')); sello.append(el('small', null, 'QC'), el('b', null, e0.ok === false ? 'no pasa' : e0.ok ? 'passed' : 'sin listón'));
+      nota.append(li); cr.append(nota, sello, rg, tt)
+    } else cr.append(el('p', 's', 'Hoy aún no hay entregas con nota.'));
+    c.append(cr);
+    const resto = q.entregas.filter(x => x !== e0);
+    if (resto.length) {
+      const b = el('section', 'kpanel k-entregas'), ul = el('ul');
+      b.append(kph(el('i', 'pip blanco'), 'entregas de hoy'));
+      resto.forEach(x => { const li = el('li', 'ent'), t = el('span', 't'), s = el('span', 'qcm' + (x.ok === false ? ' no' : x.ok ? '' : ' sin')); t.append(el('b', null, x.t), el('span', 's', x.rol));
+        s.append(x.ok === false ? 'no pasa' : x.ok ? 'QC' : 'sin nota'); li.append(el('span', 'hm', x.h), t, el('span', 'n', x.nota != null ? String(x.nota.toFixed(1)).replace('.', ',') : '–'), s); ul.append(li) });
+      b.append(ul); c.append(b)
+    }
+    const f = el('section', 'kpanel k-frenos'), cab = el('div', 'fcab'), ol = el('ol');
+    cab.append(ledEl(q.frenosHoy ? 'rojo brilla' : 'apagado', dos(q.frenosHoy), q.frenosHoy + ' frenos hoy'), el('span', 'mono', q.frenos.length && q.frenos[0].h ? 'hoy · el último, ' + q.frenos[0].h : 'hoy'));
+    f.append(kph(mtx('FRENOS', 'frenos'), 'lo que se paró'), cab);
+    q.frenos.forEach(x => { const li = el('li'); li.append(el('span', 'hm', x.h), el('b', null, x.tipo[0].toUpperCase() + x.tipo.slice(1)), el('span', 's', x.rol)); ol.append(li) });
+    if (!q.frenos.length) ol.append(el('li', 'nada', q.frenosHoy ? 'Sin detalle de los frenos.' : 'Ningún freno hoy: nadie se ha saltado una regla.'));
+    f.append(ol); c.append(f)
   }
 
   /* ── acceso: enlace mágico o código por correo; la sesión queda guardada en la PWA ── */
