@@ -77,7 +77,9 @@ const LiosNube = (() => {
   async function enlace(correo) { const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } }); if (error) throw error }
   // vale el código de 6 cifras o el enlace del correo pegado entero (la app de Android no puede abrir el enlace)
   function deEnlace(t) { try { var u = new URL(t); var h = u.searchParams.get('token') || u.searchParams.get('token_hash'); return h ? { token_hash: h, type: u.searchParams.get('type') || 'magiclink' } : null } catch (e) { return null } }
-  async function codigo(correo, token) { const l = deEnlace(token); const { error } = await (l ? sb.auth.verifyOtp(l) : sb.auth.verifyOtp({ email: correo, token, type: 'email' })); if (error) throw error }
+  // pasar la sesión de Chrome a la app de Android: la llave es el refresh token (la app la gasta y Chrome se queda fuera)
+  async function llave() { const s = await sesion(); return s ? 'lios-llave:' + s.refresh_token : '' }
+  async function codigo(correo, token) { if (/^lios-llave:/.test(token)) { const { error } = await sb.auth.refreshSession({ refresh_token: token.slice(11).trim() }); if (error) throw error; return } const l = deEnlace(token); const { error } = await (l ? sb.auth.verifyOtp(l) : sb.auth.verifyOtp({ email: correo, token, type: 'email' })); if (error) throw error }
   /* Sube la cola. Un id repetido (23505) cuenta como subido: reintentar nunca duplica. Devuelve cuántos quedan. */
   async function subir() {
     if (!sb || !navigator.onLine || !(await sesion())) return (await LiosCola.todos()).length;
@@ -228,5 +230,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, garmin, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, correo: async () => { const s = await sesion(); return s && s.user ? s.user.email || '' : '' }, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, garmin, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, correo: async () => { const s = await sesion(); return s && s.user ? s.user.email || '' : '' }, enlace, codigo, llave, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

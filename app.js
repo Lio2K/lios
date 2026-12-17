@@ -421,7 +421,15 @@
   }
   /* app de Android (17/12, nativo.js): solo dentro de la app (window.LiosNativo); versión, permisos y si hay que actualizarla */
   function pintaAndroid() {
-    const g = $('#aj-android'), I = window.LiosNativoWeb && LiosNativoWeb.info(); if (!g) return; if (!I) { g.textContent = ''; return }
+    const g = $('#aj-android'), I = window.LiosNativoWeb && LiosNativoWeb.info(); if (!g) return;
+    if (!I) {   // en Chrome del móvil: pasar la sesión a la app (el enlace del correo no se puede abrir dentro de la app)
+      g.textContent = ''; if (!/Android/i.test(navigator.userAgent)) return;
+      const p = grupo('#aj-android', 'c-kin', 'app de android'), b = ajBoton('copiar llave', 'sec', async () => {
+        const k = await LiosNube.llave(); if (!k) return; await navigator.clipboard.writeText(k).catch(() => {}); b.textContent = 'copiada';
+      });
+      p.append(ajFila('candado', 'entrar en la app', 'copia la llave, abre la app de LiOS y pégala en la casilla de abajo. Aquí, en Chrome, se cerrará la sesión.', b));
+      return
+    }
     const p = grupo('#aj-android', 'c-kin', 'app de android'), v = I.version || {}, q = I.permisos || {};
     const NOM = { avisos: 'avisos', uso: 'tiempo de uso', bloqueo: 'bloqueo', bateria: 'batería', alarmas: 'alarmas' };
     const faltan = Object.keys(NOM).filter(k => q[k] === false).map(k => NOM[k]);
@@ -570,7 +578,7 @@
     LiosNube.alCambiar(() => { entra() }); await entra();
     $('#formAcceso').onsubmit = async e => {
       e.preventDefault(); correo = $('#correo').value.trim(); $('#accesoErr').textContent = '';
-      try { await LiosNube.enlace(correo); $('#accesoTexto').textContent = 'Enlace enviado. Copia el enlace del correo (mantén pulsado el botón) y pégalo aquí.'; $('#formCodigo').hidden = false }
+      try { await LiosNube.enlace(correo); $('#accesoTexto').textContent = 'Enlace enviado. Copia el enlace del correo (mantén pulsado el botón) y pégalo aquí, o pega la llave de Ajustes de LiOS en Chrome.'; $('#formCodigo').hidden = false }
       catch (x) { $('#accesoErr').textContent = /rate|second|segundo/i.test(x && x.message || '') ? 'Espera un minuto antes de pedir otro enlace.' : 'No se pudo mandar el enlace.'; $('#formCodigo').hidden = false }
     };
     $('#formCodigo').onsubmit = async e => { e.preventDefault(); $('#accesoErr').textContent = ''; try { await LiosNube.codigo(correo, $('#codigo').value.trim()) } catch (x) { $('#accesoErr').textContent = 'Código no válido o caducado.' } }
