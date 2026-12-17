@@ -71,7 +71,8 @@ var LiosEntrenador = (function () {
   function propuestaKai(ultima, it, ya, o) {
     var obj = (it && it.reps_obj) || 8; o = o || {};
     if (!ultima) return { peso_kg: 0, reps: obj, txt: 'primera vez: elige el peso', pista: 'Primera vez: elige un peso cómodo', sube: false };
-    if (ya) return { peso_kg: ultima.peso_kg, reps: ultima.reps, txt: 'sigue con ' + kg(ultima.peso_kg) + ' × ' + ultima.reps, pista: 'Sigue con ' + kg(ultima.peso_kg) + ' kg', sube: false };
+    /* 17/12 v26: con 0 kg (sin peso apuntado) no hay «Sigue con 0 kg»: sin pista */
+    if (ya) return { peso_kg: ultima.peso_kg, reps: ultima.reps, txt: 'sigue con ' + kg(ultima.peso_kg) + ' × ' + ultima.reps, pista: +ultima.peso_kg > 0 ? 'Sigue con ' + kg(ultima.peso_kg) + ' kg' : '', sube: false };
     var pv = (o.previas || []).filter(function (p) { return p && p.reps != null }), llega = pv.length ? pv.every(function (p) { return +p.reps >= obj }) : ultima.reps >= obj;
     var s = +o.sensacion || 0;
     if (ultima.peso_kg > 0 && s === 1) { var b = Math.max(0, Math.round(ultima.peso_kg * 0.9 / PASO_PESO) * PASO_PESO); return { peso_kg: b, reps: obj, txt: 'Kai propone bajar a ' + kg(b) + ' kg', pista: 'Hoy vas justo: baja a ' + kg(b) + ' kg', sube: false, baja: true } }
@@ -219,9 +220,12 @@ var LiosEntrenador = (function () {
     if (urls && urls.length === 2 && urls.every(urlValida)) cache[foto] = { u: urls.slice(), hasta: ahora + FIRMA_S * 1000 - FIRMA_MARGEN };
     return cache;
   }
-  function imagenDe(e, indice, cache, ahora) {
+  /* o.espera (v26): el ejercicio tiene fotos en el bucket y aún se están firmando: loseta neutra en vez del dibujo de línea
+     (que solo sale si la firma falla o no hay sesión). */
+  function imagenDe(e, indice, cache, ahora, o) {
     if (!e) return null;
     var u = firmadas(cache, e, ahora); if (u) return { tipo: 'foto', src: u };
+    if (o && o.espera && rutasFoto(e)) return { tipo: 'espera', src: [] };
     var f = null; Object.keys(indice || {}).forEach(function (k) { if (!f && norm(k) === norm(e.nombre)) f = indice[k] });
     f = typeof f === 'string' && /^[a-z0-9-]+\.(webp|svg)$/.test(f) ? f : null;
     if (f && /\.webp$/.test(f)) return { tipo: 'wger', src: ['ejercicios/' + f] };
@@ -513,6 +517,10 @@ LiosSecciones.registra({
     var teclaIco = function (cls, n, txt, f, et) { return conIco('tecla' + (cls ? ' ' + cls : ''), n, txt, f, et) };
     var golpe = function () {};
     var mini = function (e) { return foto(e, 'mini') };
+    /* cara de Kai (kai/cara-*.webp): sonrisa, serio, guino, sorpresa, esceptico */
+    var cara = function (c, cls) { var s = h('span', 'kai-c' + (cls ? ' ' + cls : '')), i = h('img'); i.setAttribute('src', 'kai/cara-' + c + '-96.webp'); i.setAttribute('alt', ''); i.setAttribute('decoding', 'async'); s.setAttribute('aria-hidden', 'true'); s.appendChild(i); return s };
+    var etiqueta = function (n, t) { n.setAttribute('aria-label', t); n.setAttribute('role', 'img'); return n };
+    var recien = null;   // última serie registrada {id, t}: su ✓ hace la animación una vez
     var tit = function (t, s) { return h('div', 'tit', null, [h('h2', null, t), s != null ? h('span', null, s) : null]) };
     var kgTxt = function (p) { return (p && p.peso_kg ? E.kg(p.peso_kg) + ' kg × ' : '× ') + (p ? p.reps : 0) };
     var corto = function (p) { return p ? (p.peso_kg ? E.kg(p.peso_kg) + ' × ' : '× ') + p.reps : '–' };
@@ -532,7 +540,7 @@ LiosSecciones.registra({
     /* gimnasio: punto de su color; en grande (hoja de inicio), su logo (app/gimnasios/<logo>.webp, apaisado: solo sobre fondo oscuro, ver LEEME.md) */
     function marcaGym(g, cls) {
       var s = h('span', 'gym-m g-' + g + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); s.appendChild(h('i', 'gym-dot'));
-      if (cls === 'grande' && E.GIMNASIOS[g]) { var im = h('img', 'gym-logo'); im.setAttribute('alt', ''); im.setAttribute('decoding', 'async');
+      if ((cls === 'grande' || cls === 'medio') && E.GIMNASIOS[g]) { var im = h('img', 'gym-logo'); im.setAttribute('alt', ''); im.setAttribute('decoding', 'async');
         if (im.addEventListener) { im.addEventListener('load', function () { s.className += ' con-logo' }); im.addEventListener('error', function () { if (im.parentNode && im.parentNode.removeChild) im.parentNode.removeChild(im) }) }
         im.setAttribute('src', 'gimnasios/' + E.GIMNASIOS[g].logo + '.webp'); s.appendChild(im) }
       return s;
@@ -565,13 +573,21 @@ LiosSecciones.registra({
     }
 
 
-    /* ---------- foto del ejercicio en loseta clara: sus 2 fotos (URL firmada) alternando, el dibujo de wger o, si no hay, el cuerpo con su zona ---------- */
+    /* ---------- foto del ejercicio (v26): sus 2 fotos reales del bucket (URL firmada) alternando y a sangre (cover).
+       Mientras se firman, loseta oscura con brillo; solo si la firma falla, el dibujo de wger o el cuerpo con su zona. ---------- */
+    var rotas = 0;
     function foto(e, cls) {
-      var im = E.imagenDe(e, indice, fotos, Date.now()); if (!im || im.tipo !== 'foto') firmar.push(e);
+      var espera = !!(sb && sb.storage && E.rutasFoto(e) && pidiendo[e.foto] !== 'mal');
+      var im = E.imagenDe(e, indice, fotos, Date.now(), { espera: espera }); if (!im || im.tipo !== 'foto') firmar.push(e);
       var f = h('span', 'foto ' + (cls || '') + ' t-' + (im ? im.tipo : 'nada') + (im && im.src.length === 2 ? ' dos' : ''));
+      if (im && im.tipo === 'espera') { f.appendChild(ico('pesa')); return f }
       var zg = (!im || im.tipo === 'grupo') ? E.musculo(e.grupo_muscular) : null;
       if (zg) { var nz = {}; nz[zg] = 3; f.className += ' t-cuerpo'; f.innerHTML = cuerpoSvg(E.DETRAS[zg] ? 'b' : 'f', nz); return f }
-      if (im) im.src.forEach(function (u, k) { var i = h('img', 'ent-foto ent-foto-' + im.tipo); i.setAttribute('src', u); i.setAttribute('alt', k ? '' : (e.nombre || 'Ejercicio')); i.setAttribute('decoding', 'async'); i.setAttribute('loading', 'lazy'); f.appendChild(i) });
+      if (im) im.src.forEach(function (u, k) {
+        var i = h('img', 'ent-foto ent-foto-' + im.tipo); i.setAttribute('src', u); i.setAttribute('alt', k ? '' : (e.nombre || 'Ejercicio')); i.setAttribute('decoding', 'async'); i.setAttribute('loading', 'lazy');
+        /* URL firmada que no carga: se olvida y sale el dibujo (un solo repintado aunque fallen varias) */
+        if (im.tipo === 'foto' && i.addEventListener) i.addEventListener('error', function () { if (pidiendo[e.foto] === 'mal') return; pidiendo[e.foto] = 'mal'; delete fotos[e.foto]; ponLS('lios-ent-fotos', fotos); if (!rotas++ && typeof setTimeout === 'function') setTimeout(function () { rotas = 0; repinta() }, 300) });
+        f.appendChild(i) });
       else f.appendChild(ico('pesa'));
       return f;
     }
@@ -599,7 +615,7 @@ LiosSecciones.registra({
       var ante = DIAS[ahora.getDay()] + ' ' + ahora.getDate() + ' de ' + MESES[ahora.getMonth()];
       var seg = h('div', 'seg'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Vista de Kai');
       [['hoy', 'hoy'], ['progreso', 'progreso'], ['catalogo', 'ejercicios']].forEach(function (v) { var b = boton('', v[1], function () { vista = v[0]; dibuja(); arriba() }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', vista === v[0] ? 'true' : 'false'); seg.appendChild(b) });
-      R.appendChild(h('header', 'k-cab', null, [h('div', 'k-t', null, [h('h1', 'k-h1', 'Kai'), h('p', 'ante', mayus(ante) + (plan ? ' · entreno en marcha' : r0 ? ' · día de ' + minus(r0.nombre) : E.esDescanso(datos.rutinas, ahora) ? ' · día de descanso' : ''))]), seg]));
+      R.appendChild(h('header', 'k-cab', null, [h('div', 'k-t', null, [h('div', 'k-h1f', null, [cara('sonrisa', 'cab'), h('h1', 'k-h1', 'Kai')]), h('p', 'ante', mayus(ante) + (plan ? ' · entreno en marcha' : r0 ? ' · día de ' + minus(r0.nombre) : E.esDescanso(datos.rutinas, ahora) ? ' · día de descanso' : ''))]), seg]));
       if (aviso && avisoT && Date.now() > avisoT) { aviso = ''; avisoT = 0 }   // los avisos de «se cerró solo» se van a los 20 s
       if (pendientes || aviso) R.appendChild(h('p', 'k-red', aviso || (pendientes + (pendientes === 1 ? ' cambio sin subir' : ' cambios sin subir') + ' · se suben solos con red')));
     }
@@ -643,7 +659,8 @@ LiosSecciones.registra({
     }
     var ultimaDe = function (id, pv) { var l = pv && pv[id]; return l && l.length ? l[l.length - 1] : datos.ultima[id] || null };
     function tarjetaHoy(ahora, hoy) {
-      var c = h('article', 'hoycard'), s = ent.estado(), r0 = rutinaHoy(), its = r0 ? itemsDe(r0.id) : [], dia = DIAS[ahora.getDay()];
+      var gc = (plan && plan.gimnasio) || leeLS('lios-ent-gym') || E.ultimoGimnasio(datos.sesiones);
+      var c = h('article', 'hoycard' + (gc && E.GIMNASIOS[gc] ? ' g-' + gc : '')), s = ent.estado(), r0 = rutinaHoy(), its = r0 ? itemsDe(r0.id) : [], dia = DIAS[ahora.getDay()];
       var pon = function (n) { c.appendChild(n) }, consejo = function () { if (kc) { pon(h('div', 'k-consejo', null, [kc])); kcPuesto = true } };
       if (plan) {
         var hs = s ? s.orden : 0, g = gym(plan.gimnasio);
@@ -693,9 +710,9 @@ LiosSecciones.registra({
         var rutas = []; l.forEach(function (e) { pidiendo[e.foto] = 1; rutas = rutas.concat(E.rutasFoto(e)) });   // una vez por montaje: sin sesión o sin red no se reintenta en bucle
         Promise.resolve(sb.storage.from('ejercicios').createSignedUrls(rutas, E.FIRMA_S)).then(function (x) {
           var u = !x || x.error || !x.data ? [] : x.data.map(function (q) { return q && q.signedUrl }), ahora = Date.now(), alguna = false;
-          l.forEach(function (e, k) { var par = u.slice(2 * k, 2 * k + 2); fotos = E.guardaFirma(fotos, e.foto, par.length === 2 && par[0] && par[1] ? par : null, ahora); alguna = alguna || !!E.firmadas(fotos, e, ahora) });
-          ponLS('lios-ent-fotos', fotos); if (alguna) dibuja();
-        }).catch(function () {});
+          l.forEach(function (e, k) { var par = u.slice(2 * k, 2 * k + 2); fotos = E.guardaFirma(fotos, e.foto, par.length === 2 && par[0] && par[1] ? par : null, ahora); var ok = !!E.firmadas(fotos, e, ahora); pidiendo[e.foto] = ok ? 1 : 'mal'; alguna = true });
+          ponLS('lios-ent-fotos', fotos); if (alguna) repinta();
+        }).catch(function () { l.forEach(function (e) { pidiendo[e.foto] = 'mal' }); repinta() });   // sin red: el dibujo; al volver a montar se reintenta
       })(faltan.slice(i, i + 100));
     }
 
@@ -832,12 +849,17 @@ LiosSecciones.registra({
       var total = 0, hechas = s ? s.orden : 0; its.forEach(function (q) { total += Math.max(q.series_obj || 3, hechasDe(q.ejercicio_id).length) });
       var ov = h('section', 'entreno' + (plan.gimnasio ? ' g-' + plan.gimnasio : '')); ov.setAttribute('aria-label', 'Entreno en curso');
       tReloj = h('span', 'e-reloj', E.mm((Date.now() - (plan.t0 || Date.now())) / 1000)); tReloj.setAttribute('aria-label', 'Tiempo de entreno');
-      ov.appendChild(h('header', 'e-top', null, [conIco('btn ico-b', 'abajo', null, minimiza, 'Minimizar el entreno'),
-        h('div', 'e-tt', null, [h('span', 'e-gym', null, [plan.gimnasio ? marcaGym(plan.gimnasio, 'chico') : null, h('span', null, g ? g.nombre : 'Entreno')]), h('h2', null, plan.nombre)]),
-        tReloj, boton('btn prin peq', 'Terminar', function () { finV = true; dibuja(); arriba() }, 'terminar')]));
-      var pr = h('div', 'e-prog'), bi = h('i'); pr.appendChild(bi); estilo(bi, 'width', (total ? hechas / total * 100 : 0).toFixed(1) + '%');
+      /* v26: cabecera con el color del gimnasio y el progreso DENTRO (pegajosa: ya no tapa la línea de series) */
+      var pr = h('div', 'e-prog' + (total > 40 ? ' liso' : ''));
+      if (total > 40) { var bi = h('i'); pr.appendChild(bi); estilo(bi, 'width', (hechas / total * 100).toFixed(1) + '%') }
+      else for (var q = 0; q < total; q++) pr.appendChild(h('i', q < hechas ? 'ya' + (recien && q === hechas - 1 && Date.now() - recien.t < 900 ? ' recien' : '') : q === hechas ? 'toca' : null));   // un segmento por serie
       pr.setAttribute('role', 'progressbar'); pr.setAttribute('aria-label', 'Series hechas'); pr.setAttribute('aria-valuemin', '0'); pr.setAttribute('aria-valuemax', String(total)); pr.setAttribute('aria-valuenow', String(hechas));
-      ov.appendChild(h('div', 'e-sub', null, [h('span', null, hechas + ' de ' + total + ' series'), pr]));
+      ov.appendChild(h('header', 'e-top', null, [
+        h('div', 'e-l1', null, [conIco('btn ico-b', 'abajo', null, minimiza, 'Minimizar el entreno'),
+          etiqueta(h('span', 'e-gym', null, [plan.gimnasio ? marcaGym(plan.gimnasio, 'medio') : null, h('span', 'e-gym-n', g ? g.corto : 'Entreno libre')]), g ? g.nombre : 'Entreno libre'),
+          tReloj, boton('btn prin peq', 'Terminar', function () { finV = true; dibuja(); arriba() }, 'terminar')]),
+        h('div', 'e-l2', null, [h('h2', null, plan.nombre), h('span', 'e-cuenta', null, [h('b', null, String(hechas)), h('span', null, ' de ' + total + ' series')])]),
+        pr]));
       if (plan.sensacion && plan.sensacion <= 2) ov.appendChild(h('p', 'e-fatiga', plan.sensacion === 1 ? 'Vas justo hoy: Kai baja un 10 % y no busca récords.' : 'Vas cansado: Kai mantiene los pesos hoy.'));
       if (!its.length) ov.appendChild(h('p', 'vacio', 'Este entreno aún no tiene ejercicios.'));
       var l = h('ol', 'e-lista');
@@ -851,7 +873,7 @@ LiosSecciones.registra({
       var e = ej(it.ejercicio_id), P = pv[it.ejercicio_id] || [], F = filas(it, P), n = F.filas.length, ok = F.hechas >= (it.series_obj || 3);
       var li = h('li', 'e-ej' + (abierto ? ' on' : '') + (ok ? ' hecho' : ''));
       var cab = boton('e-ej-cab', null, function () { plan.ej = k; guardaPlan(); dibuja() }, e.nombre + ': ' + F.hechas + ' de ' + n + ' series' + (abierto ? ', abierto' : '. Abrir'));
-      cab.appendChild(mini(e));
+      cab.appendChild(foto(e, abierto ? 'mini grande-ej' : 'mini'));
       cab.appendChild(h('span', 'n', null, [h('span', 'so', (it.series_obj || 3) + ' series × ' + (it.reps_obj || 8) + (it.orig ? ' · cambiado' : '')), h('b', null, e.nombre),
         h('span', 's' + (ok ? ' ok' : ''), ok ? 'hecho · ' + F.hechas + ' de ' + n : F.hechas + ' de ' + n + ' hechas')]));
       if (ok) cab.appendChild(ico('ok', 'e-ok'));
@@ -860,19 +882,22 @@ LiosSecciones.registra({
         if (F.hechas) li.appendChild(h('p', 'e-hechas', F.filas.filter(function (f) { return f.hecha }).map(corto).join(' · ')));
         return li;
       }
-      var pista = F.hechas ? (ok ? 'Series hechas. Puedes añadir otra o pasar al siguiente.' : F.prop.pista) : F.prop.pista;
-      li.appendChild(h('p', 'e-pista' + (F.prop.sube && !F.hechas ? ' sube' : F.prop.baja && !F.hechas ? ' baja' : ''), null, [ico(F.prop.sube && !F.hechas ? 'flecha' : 'kai'), h('span', null, pista)]));
+      /* pista de Kai con su cara: guiño si la última serie supera a la de la vez anterior */
+      var hechasF = F.filas.filter(function (f) { return f.hecha }), gana = hechasF.length && hechasF[hechasF.length - 1].pr;
+      var pista = gana ? '¡Mejor que la última vez! Sigue así.' : F.hechas ? (ok ? 'Series hechas. Puedes añadir otra o pasar al siguiente.' : F.prop.pista) : F.prop.pista;
+      var tono = gana ? 'guino' : F.prop.baja && !F.hechas ? 'serio' : F.prop.sube && !F.hechas ? 'sorpresa' : 'sonrisa';
+      if (pista) li.appendChild(h('p', 'e-pista' + (gana ? ' gana' : F.prop.sube && !F.hechas ? ' sube' : F.prop.baja && !F.hechas ? ' baja' : ''), null, [cara(tono), h('span', null, pista), F.prop.sube && !F.hechas && !gana ? ico('flecha', 'e-sube') : null]));
       var tb = h('div', 'e-tabla'); tb.setAttribute('role', 'group'); tb.setAttribute('aria-label', 'Series de ' + e.nombre);
       tb.appendChild(h('div', 'e-fila e-th', null, [h('span', null, 'Serie'), h('span', null, 'Anterior'), h('span', null, 'kg'), h('span', null, 'Repes'), h('span', null, '')]));
       var s = ent.estado(), ultima = s && s.ultimas && s.ultimas.length ? s.ultimas[s.ultimas.length - 1].id : null, toca = F.filas.filter(function (f) { return !f.hecha })[0];
       F.filas.forEach(function (f, q) {
-        var fila = h('div', 'e-fila' + (f.hecha ? ' hecha' : '') + (f === toca ? ' toca' : ''));
+        var fila = h('div', 'e-fila' + (f.hecha ? ' hecha' : '') + (f === toca ? ' toca' : '') + (f.hecha && recien && recien.id === f.id && Date.now() - recien.t < 900 ? ' recien' : ''));
         fila.appendChild(h('span', 'e-n', null, [h('b', null, String(q + 1)), f.pr ? ico('copa', 'copa') : null]));
         fila.appendChild(h('span', 'e-ant', corto(f.previa)));
         if (f.hecha) {
           fila.appendChild(h('span', 'e-v', f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '–')); fila.appendChild(h('span', 'e-v', String(f.reps)));
           var et = f.id === ultima ? 'Deshacer la serie ' + (q + 1) : 'Serie ' + (q + 1) + ' hecha: ' + corto(f);
-          var bk = conIco('e-check on', 'ok', null, function () { if (f.id === ultima) deshace() }, et); if (f.id !== ultima) bk.setAttribute('aria-disabled', 'true');
+          var bk = conIco('e-check on' + (recien && recien.id === f.id && Date.now() - recien.t < 900 ? ' recien' : ''), 'ok', null, function () { if (f.id === ultima) deshace() }, et); if (f.id !== ultima) bk.setAttribute('aria-disabled', 'true');
           if (f.pr) fila.setAttribute('aria-label', 'Serie ' + (q + 1) + ', récord: supera la anterior');
           fila.appendChild(bk);
         } else {
@@ -905,7 +930,7 @@ LiosSecciones.registra({
     function registra(it, f) {
       var id = it.ejercicio_id, kgv = f.peso_kg, rp = f.reps;
       return ent.empieza(plan.rutina_id, { gimnasio: plan.gimnasio, sensacion: plan.sensacion }).then(function () { return ent.serie(id, kgv, rp) }).then(function (x) {
-        var s = ent.estado();
+        var s = ent.estado(); recien = { id: x.id, t: Date.now() };
         datos.ultima[id] = { peso_kg: kgv, reps: rp };
         datos.series.push({ id: x.id, sesion_id: x.sesion_id, ejercicio_id: id, orden: x.orden, peso_kg: kgv, reps: rp, creado: new Date().toISOString() });
         if (!datos.sesiones.some(function (q) { return q.id === s.id })) datos.sesiones.unshift({ id: s.id, rutina_id: s.rutina_id, fecha: s.fecha, gimnasio: s.gimnasio || null, sensacion: s.sensacion || null });
@@ -987,10 +1012,11 @@ LiosSecciones.registra({
       if (m === 'resto') {
         n.setAttribute('role', 'timer'); n.setAttribute('aria-label', 'Descanso');
         fl.t = h('b', 'f-t', E.mm(E.restante(fin, Date.now())));
-        var dur = boton('f-dur', desc + ' s', function () { var l = E.DESCANSOS, v = l[(l.indexOf(desc) + 1) % l.length]; desc = v; ponLS('lios-ent-desc', v); ponResto(Date.now() + v * 1000); dur.textContent = v + ' s'; dur.setAttribute('aria-label', 'Descanso de ' + v + ' s: cambiar'); pintaFlota() }, 'Descanso de ' + desc + ' s: cambiar');
-        n.appendChild(h('div', 'f-fila', null, [h('span', 'f-l', null, [ico('crono'), h('span', null, 'Descanso')]), fl.t,
+        var dur = boton('f-dur', 'descanso · ' + desc + ' s', function () { var l = E.DESCANSOS, v = l[(l.indexOf(desc) + 1) % l.length]; desc = v; ponLS('lios-ent-desc', v); ponResto(Date.now() + v * 1000); dur.textContent = 'descanso · ' + v + ' s'; dur.setAttribute('aria-label', 'Descanso de ' + v + ' s: cambiar'); pintaFlota() }, 'Descanso de ' + desc + ' s: cambiar');
+        /* v26: «descanso · 90 s» encima del reloj grande; a la derecha −15, +15 y Saltar (cabe de 360 a 430 px) */
+        n.appendChild(h('div', 'f-fila', null, [h('div', 'f-iz', null, [dur, fl.t]),
           boton('f-b', '−15', function () { ponResto(Math.max(Date.now(), fin - 15000)); pintaFlota() }, 'Quitar 15 segundos'),
-          boton('f-b', '+15', function () { ponResto(fin + 15000); pintaFlota() }, 'Sumar 15 segundos'), dur,
+          boton('f-b', '+15', function () { ponResto(fin + 15000); pintaFlota() }, 'Sumar 15 segundos'),
           boton('f-b f-salta', 'Saltar', finResto, 'Saltar el descanso')]));
         fl.barra = h('i'); n.appendChild(h('div', 'f-prog', null, [fl.barra]));
       } else {
@@ -1043,7 +1069,7 @@ LiosSecciones.registra({
       ov.appendChild(h('header', 'f-cab', null, [h('p', 'ante', DC[ahora.getDay()] + ' ' + ahora.getDate() + ' ' + MESES[ahora.getMonth()].slice(0, 3) + ' · ' + mins + ' min' + (g ? ' · ' + g.corto : '')), h('h2', 'f-tit', plan.nombre + ' hecho')]));
       var dato = function (v, t) { return h('div', null, null, [h('dd', null, v), h('dt', null, t)]) };
       ov.appendChild(h('dl', 'f-datos', null, [dato(String(ul.length), 'series'), dato(miles(Math.round(vol / 10) * 10), 'kilos movidos'), dato(hechos + ' de ' + plan.items.length, 'ejercicios')]));
-      if (rec) ov.appendChild(h('div', 'f-pr', null, [ico('copa', 'copa'), h('span', 'tt', null, [h('b', null, 'Récord en ' + minus(rec.e.nombre)), h('span', 's', kgTxt(rec.s) + ' · antes, ' + corto(rec.p))])]));
+      if (rec) ov.appendChild(h('div', 'f-pr', null, [cara('guino', 'grande'), h('span', 'tt', null, [h('b', null, 'Récord en ' + minus(rec.e.nombre)), h('span', 's', kgTxt(rec.s) + ' · antes, ' + corto(rec.p))])]));
       var fl2 = h('ul', 'f-lista'); ids.forEach(function (id) { var e = ej(id); fl2.appendChild(h('li', null, null, [mini(e), h('span', 'tt', null, [h('b', null, e.nombre), h('span', 's', E.seriesDe(s, id).join(' · '))])])) }); if (ids.length) ov.appendChild(fl2);
       if (!ul.length) ov.appendChild(h('p', 'vacio', 'Sin series: si lo guardas, no contará. Mejor descártalo.'));
       var pie = h('div', 'f-pie', null, [conIco('btn prin ancha', 'ok', 'Guardar entreno', termina, 'guardar entreno')]);

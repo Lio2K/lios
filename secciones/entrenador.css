@@ -1,8 +1,11 @@
 /* LiOS · sección Entrenador (Kai). 17/12 (KAI_17DIC.md): claridad para usarla en el gimnasio.
+   v26 (N19, «simple no es plano»): relieve en tarjetas (degradado + luz interior + sombra), color del gimnasio con intención
+   (brillo en la cabecera del entreno y en la tarjeta activa), cara de Kai, ✓ con animación, progreso en segmentos tipo LED,
+   títulos y cifras en Anybody cursiva; fotos reales a sangre. Sin marrón; el LED rojo, solo de detalle.
    Jerarquía de botones: UNO principal por pantalla (blanco, texto oscuro), secundarios en contorno, terciarios en texto; peligro en rojo.
    El naranja de Kai solo como acento pequeño (pistas de subir peso, puntos); durante el entreno manda el color del gimnasio
    (La Ficia azul #00A3D7, Castelar verde #B7FF2A, de gimnasios/LEEME.md) en checks, progreso y descanso. Fotos en loseta clara. Sin estilos en línea (CSP): todo va por clase. */
-[data-seccion=entrenador]{--k:var(--c-kai);--g:#F2F2EF;--g2:#0a0a0a;--borde:#262626;--tarj:#121212;--rojo:#FF5A4E;font-family:var(--cuerpo);color:var(--blanco)}
+[data-seccion=entrenador]{--k:var(--c-kai);--g:#F2F2EF;--g2:#0a0a0a;--borde:#262626;--tarj:#121212;--rojo:#FF5A4E;--sup:linear-gradient(180deg,#1a1a1a,#101010);--relieve:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px #232323,0 12px 28px -18px #000;font-family:var(--cuerpo);color:var(--blanco)}
 [data-seccion=entrenador] .g-fica,[data-seccion=entrenador].g-fica,[data-seccion=entrenador] .gym-m.g-fica{--g:#00A3D7;--g2:#00131a}
 [data-seccion=entrenador] .g-castelar,[data-seccion=entrenador].g-castelar,[data-seccion=entrenador] .gym-m.g-castelar{--g:#B7FF2A;--g2:#0d1400}
 [data-seccion=entrenador] .k-raiz{display:flex;flex-direction:column;gap:14px;padding-bottom:70px}
@@ -28,8 +31,8 @@
 [data-seccion=entrenador] .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;font-size:16px;font-weight:600;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 [data-seccion=entrenador] .btn:active{transform:scale(.97)}
 [data-seccion=entrenador] .btn svg.i{width:20px;height:20px}
-[data-seccion=entrenador] .btn.prin{background:#F2F2EF;color:#0a0a0a}
-[data-seccion=entrenador] .btn.sec{box-shadow:inset 0 0 0 1.5px #3a3a3a;color:var(--blanco)}
+[data-seccion=entrenador] .btn.prin{background:linear-gradient(180deg,#fff,#e3e3de);color:#0a0a0a;box-shadow:inset 0 -2px 0 rgba(0,0,0,.14),0 8px 22px -10px rgba(255,255,255,.35)}
+[data-seccion=entrenador] .btn.sec{background:linear-gradient(180deg,#171717,#0f0f0f);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1.5px #343434;color:var(--blanco)}
 [data-seccion=entrenador] .btn.txt{min-height:44px;padding:0 10px;color:var(--blanco);font-weight:500;font-size:15px}
 [data-seccion=entrenador] .btn.txt svg.i{width:18px;height:18px;color:var(--gris)}
 [data-seccion=entrenador] .btn.peligro{min-height:44px;color:var(--rojo);font-weight:500;font-size:15px}
@@ -49,18 +52,29 @@
 /* cabecera de Kai y pestañas internas */
 [data-seccion=entrenador] .k-cab{display:flex;flex-direction:column;gap:14px;padding-top:6px}
 [data-seccion=entrenador] .k-t{display:flex;flex-direction:column;gap:2px}
-[data-seccion=entrenador] .k-h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
-[data-seccion=entrenador] .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:#141414}
+[data-seccion=entrenador] .k-h1{font:italic 900 34px/1 var(--rotulo);letter-spacing:-.01em}
+[data-seccion=entrenador] .k-h1f{display:flex;align-items:center;gap:12px}
+/* cara de Kai: aro naranja fino (su color, solo de acento) */
+[data-seccion=entrenador] .kai-c{position:relative;flex:none;display:block;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#0b0b0c;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--k) 70%,transparent),0 0 14px -4px var(--k)}
+[data-seccion=entrenador] .kai-c img{display:block;width:100%;height:100%;border-radius:50%}
+[data-seccion=entrenador] .kai-c.cab{width:42px;height:42px}
+[data-seccion=entrenador] .kai-c.grande{width:52px;height:52px}
+[data-seccion=entrenador] .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:#111;box-shadow:inset 0 1px 2px #000,inset 0 0 0 1px #1f1f1f}
 [data-seccion=entrenador] .seg [role=tab]{min-height:40px;border-radius:10px;text-align:center;font-size:15px;color:var(--gris);font-weight:500}
-[data-seccion=entrenador] .seg [aria-selected=true]{background:#2a2a2a;color:var(--blanco)}
+[data-seccion=entrenador] .seg [aria-selected=true]{background:linear-gradient(180deg,#303030,#232323);color:var(--blanco);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 6px #000a}
 [data-seccion=entrenador] .k-red{font-size:13px;color:var(--gris);padding:8px 12px;border-radius:12px;background:#141414}
 
 /* tarjeta de hoy */
-[data-seccion=entrenador] .hoycard{display:flex;flex-direction:column;gap:10px;padding:18px 16px 16px;border-radius:20px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde)}
-[data-seccion=entrenador] .hc-t{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+[data-seccion=entrenador] .hoycard{position:relative;display:flex;flex-direction:column;gap:10px;padding:20px 16px 16px;border-radius:24px;overflow:hidden;
+  background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--g) 20%,transparent),transparent 58%),var(--sup);box-shadow:var(--relieve)}
+[data-seccion=entrenador] .hoycard::before{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:.8}
+[data-seccion=entrenador] .hc-t{font:italic 900 34px/1.05 var(--rotulo);letter-spacing:-.01em;overflow-wrap:anywhere}
 [data-seccion=entrenador] .hc-plan{font-size:16px;line-height:22px;color:var(--blanco)}
 [data-seccion=entrenador] .k-consejo .c{font-size:14px;line-height:20px;color:var(--gris)}
-[data-seccion=entrenador] .k-consejo img{display:none}
+[data-seccion=entrenador] .k-consejo .consejo{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px #222;padding:10px 12px;border-radius:16px}
+[data-seccion=entrenador] .k-consejo .consejo::before{display:none}
+[data-seccion=entrenador] .k-consejo .kai-av{width:38px;height:38px}
+[data-seccion=entrenador] .k-consejo .c-t b{display:none}
 /* lista de la sesión, como la otra app: loseta, «3 series × 12», nombre */
 [data-seccion=entrenador] .sesion{display:flex;flex-direction:column}
 [data-seccion=entrenador] .sesion .ej{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #1d1d1d}
@@ -71,11 +85,19 @@
 [data-seccion=entrenador] .s.sube{color:var(--k)}
 [data-seccion=entrenador] .s.ok{color:var(--g)}
 
-/* fotos: loseta clara (la imagen se ve siempre); sin foto, el cuerpo con su zona */
-[data-seccion=entrenador] .foto{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;background:#fff;border-radius:14px;color:#888}
-[data-seccion=entrenador] .foto.mini{width:60px;height:60px}
-[data-seccion=entrenador] .foto.grande{width:120px;height:120px;border-radius:20px}
-[data-seccion=entrenador] .foto img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
+/* fotos (v26): las reales a sangre (cover), con borde de luz; mientras se firman, loseta oscura con brillo;
+   el dibujo de línea y el cuerpo, solo de respaldo, en loseta clara */
+[data-seccion=entrenador] .foto{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;background:#1b1b1b;border-radius:16px;color:#5a5a5a;box-shadow:0 6px 16px -8px #000}
+[data-seccion=entrenador] .foto::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.12);pointer-events:none}
+[data-seccion=entrenador] .foto.mini{width:64px;height:64px}
+[data-seccion=entrenador] .foto.grande-ej{width:96px;height:96px;border-radius:20px;box-shadow:0 10px 24px -10px #000,0 0 0 2px color-mix(in srgb,var(--g) 55%,transparent)}
+[data-seccion=entrenador] .foto.grande{width:120px;height:120px;border-radius:22px}
+[data-seccion=entrenador] .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .3s}
+[data-seccion=entrenador] .foto.t-foto{background:#e9e9e6}
+[data-seccion=entrenador] .foto.t-wger,[data-seccion=entrenador] .foto.t-grupo{background:#F4F4F2}
+[data-seccion=entrenador] .foto.t-wger img,[data-seccion=entrenador] .foto.t-grupo img{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain}
+[data-seccion=entrenador] .foto.t-espera{background:linear-gradient(110deg,#181818 30%,#262626 50%,#181818 70%) 0 0/300% 100%;animation:k-brillo 1.3s linear infinite}
+[data-seccion=entrenador] .foto.t-espera svg.i{width:24px;height:24px;opacity:.5}
 [data-seccion=entrenador] .foto.dos img+img{opacity:0}
 [data-seccion=entrenador] .f1 .foto.dos img{opacity:0}
 [data-seccion=entrenador] .f1 .foto.dos img+img{opacity:1}
@@ -88,7 +110,7 @@
 [data-seccion=entrenador] .cuerpo .n1 path,[data-seccion=entrenador] .cuerpo .n2 path,[data-seccion=entrenador] .cuerpo .n3 path{fill:#FF7A1A;stroke:#C25A10}
 
 /* sueño de anoche */
-[data-seccion=entrenador] .k-sueno{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:18px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde)}
+[data-seccion=entrenador] .k-sueno{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:20px;background:radial-gradient(90% 120% at 0% 50%,rgba(143,180,255,.12),transparent 60%),var(--sup);box-shadow:var(--relieve)}
 [data-seccion=entrenador] .k-sueno svg.i{color:#8FB4FF}
 [data-seccion=entrenador] .eje-t{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 [data-seccion=entrenador] .eje-t .t{font-size:16px;font-weight:600;line-height:21px;overflow-wrap:anywhere}
@@ -97,7 +119,7 @@
 /* esta semana: 7 días con el nombre de la rutina en claro */
 [data-seccion=entrenador] .secu{display:flex;flex-direction:column;gap:10px}
 [data-seccion=entrenador] .msem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-[data-seccion=entrenador] .md{position:relative;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:9px 2px 10px;border-radius:12px;color:var(--gris);text-align:center;background:#141414}
+[data-seccion=entrenador] .md{position:relative;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:9px 2px 10px;border-radius:14px;color:var(--gris);text-align:center;background:var(--sup);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 0 1px #1f1f1f}
 [data-seccion=entrenador] .md-d{font-size:12px;color:var(--gris)}
 [data-seccion=entrenador] .md-i svg{width:18px;height:18px}
 [data-seccion=entrenador] .md-n{font-size:11px;line-height:13px;color:var(--blanco);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -105,8 +127,8 @@
 [data-seccion=entrenador] .md-rutina .md-i{color:var(--blanco)}
 [data-seccion=entrenador] .md-descanso .md-n,[data-seccion=entrenador] .md-turno .md-n{color:var(--gris2)}
 [data-seccion=entrenador] .md.ya{background:#1f1f1f}
-[data-seccion=entrenador] .md.ya .md-p{opacity:1;background:#2FCB73}
-[data-seccion=entrenador] .md.hoy{box-shadow:inset 0 0 0 1.5px var(--blanco)}
+[data-seccion=entrenador] .md.ya .md-p{opacity:1;background:#2FCB73;box-shadow:0 0 6px #2FCB73}
+[data-seccion=entrenador] .md.hoy{box-shadow:inset 0 0 0 1.5px var(--blanco),0 0 18px -6px rgba(255,255,255,.35)}
 [data-seccion=entrenador] .md.hoy .md-d{color:var(--blanco);font-weight:700}
 [data-seccion=entrenador] .md.antes:not(.ya){opacity:.5}
 [data-seccion=entrenador] .md.recien{animation:k-salta .5s var(--muelle3) backwards}
@@ -114,7 +136,7 @@
 
 /* listas */
 [data-seccion=entrenador] .lista{display:flex;flex-direction:column;gap:8px}
-[data-seccion=entrenador] .fila{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;border-radius:16px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde)}
+[data-seccion=entrenador] .fila{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;border-radius:18px;background:var(--sup);box-shadow:var(--relieve)}
 [data-seccion=entrenador] .fila.on{box-shadow:inset 0 0 0 1.5px var(--blanco)}
 [data-seccion=entrenador] .ejes .fila{padding:8px 12px 8px 8px}
 [data-seccion=entrenador] .fila-d{display:flex;align-items:center;gap:6px}
@@ -128,50 +150,83 @@
 
 /* ---------- entreno en vivo ---------- */
 [data-seccion=entrenador] .entreno{display:flex;flex-direction:column;gap:12px}
-[data-seccion=entrenador] .e-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;margin:0 -16px;padding:8px 16px 10px;background:#000;border-bottom:1px solid #1b1b1b}
-[data-seccion=entrenador] .e-tt{flex:1;min-width:0;display:flex;flex-direction:column}
-[data-seccion=entrenador] .e-tt h2{font-size:19px;font-weight:700;line-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-seccion=entrenador] .e-gym{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--g)}
-[data-seccion=entrenador] .e-reloj{font:600 17px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--blanco);padding:0 4px}
-[data-seccion=entrenador] .e-sub{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--gris)}
-[data-seccion=entrenador] .e-prog{flex:1;height:6px;border-radius:3px;background:#1d1d1d;overflow:hidden}
-[data-seccion=entrenador] .e-prog i{display:block;height:100%;width:0;background:var(--g);border-radius:3px;transition:width .3s}
+/* cabecera pegajosa con el progreso dentro (v26: ya no tapa nada) y el brillo del gimnasio */
+[data-seccion=entrenador] .e-top{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;gap:6px;margin:0 -16px;padding:6px 16px 12px;
+  background:radial-gradient(110% 150% at 0% 0%,color-mix(in srgb,var(--g) 24%,transparent),transparent 62%),linear-gradient(180deg,#0c0c0c,#050505);
+  border-bottom:1px solid color-mix(in srgb,var(--g) 28%,#1b1b1b);box-shadow:0 14px 24px -16px #000}
+/* tapa la franja de arriba (padding de la página y zona segura): nada asoma por encima de la cabecera */
+[data-seccion=entrenador] .e-top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(8px + env(safe-area-inset-top));background:#0a0a0a}
+[data-seccion=entrenador] .e-l1{display:flex;align-items:center;gap:6px;margin-left:-8px}
+[data-seccion=entrenador] .e-gym{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--g);white-space:nowrap;overflow:hidden}
+[data-seccion=entrenador] .e-gym>span:last-child{overflow:hidden;text-overflow:ellipsis}
+[data-seccion=entrenador] .e-gym .gym-m.medio{width:30px;height:30px;border-radius:9px;background:#050505;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 45%,transparent),0 0 14px -4px var(--g)}
+[data-seccion=entrenador] .e-gym .gym-m.medio .gym-dot{width:10px;height:10px}
+[data-seccion=entrenador] .e-gym .gym-m.medio.con-logo{width:66px}
+[data-seccion=entrenador] .e-gym .gym-m.medio .gym-logo{inset:3px 5px;width:calc(100% - 10px);height:calc(100% - 6px)}
+@media (max-width:374px){[data-seccion=entrenador] .e-gym .gym-m.con-logo+.e-gym-n{display:none}}
+[data-seccion=entrenador] .e-reloj{font:600 16px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--blanco);padding:0 6px;opacity:.9}
+[data-seccion=entrenador] .e-l2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+[data-seccion=entrenador] .e-l2 h2{min-width:0;font:italic 900 28px/1.05 var(--rotulo);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-seccion=entrenador] .e-cuenta{flex:none;font-size:13px;color:var(--gris);white-space:nowrap}
+[data-seccion=entrenador] .e-cuenta b{font:italic 900 22px/1 var(--rotulo);color:var(--g);margin-right:2px}
+/* progreso: un segmento por serie, encendido como un LED en el color del gimnasio */
+[data-seccion=entrenador] .e-prog{display:flex;gap:3px;height:8px;margin-top:2px}
+[data-seccion=entrenador] .e-prog i{flex:1;min-width:0;border-radius:2px;background:#232323;box-shadow:inset 0 1px 1px #000}
+[data-seccion=entrenador] .e-prog i.ya{background:var(--g);box-shadow:0 0 8px color-mix(in srgb,var(--g) 70%,transparent)}
+[data-seccion=entrenador] .e-prog i.toca{background:color-mix(in srgb,var(--g) 30%,#232323);animation:k-late 1.6s ease-in-out infinite}
+[data-seccion=entrenador] .e-prog i.recien{animation:k-enciende .6s var(--muelle3) both}
+[data-seccion=entrenador] .e-prog.liso{display:block;border-radius:4px;background:#232323;overflow:hidden}
+[data-seccion=entrenador] .e-prog.liso i{display:block;height:100%;width:0;background:var(--g);transition:width .3s}
 [data-seccion=entrenador] .e-fatiga{font-size:14px;line-height:20px;padding:10px 14px;border-radius:14px;background:#1a1712;color:#FFD9A8}
-[data-seccion=entrenador] .e-lista{display:flex;flex-direction:column;gap:10px}
-[data-seccion=entrenador] .e-ej{border-radius:18px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde);padding:8px 8px 8px 10px}
-[data-seccion=entrenador] .e-ej.on{box-shadow:inset 0 0 0 1.5px var(--g);padding-bottom:10px}
-[data-seccion=entrenador] .e-ej.hecho:not(.on){opacity:.72}
+[data-seccion=entrenador] .e-lista{display:flex;flex-direction:column;gap:12px}
+[data-seccion=entrenador] .e-ej{position:relative;border-radius:22px;background:var(--sup);box-shadow:var(--relieve);padding:10px 10px 10px 10px;transition:box-shadow .3s}
+/* la tarjeta activa: banda de luz del gimnasio arriba, borde y brillo */
+[data-seccion=entrenador] .e-ej.on{padding-bottom:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--g) 15%,#161616) 0,#121212 130px,#0f0f0f);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1.5px color-mix(in srgb,var(--g) 65%,transparent),0 18px 40px -20px color-mix(in srgb,var(--g) 60%,transparent)}
+[data-seccion=entrenador] .e-ej.hecho:not(.on){opacity:.75}
 [data-seccion=entrenador] .e-ej-f{display:flex;align-items:center;gap:4px}
-[data-seccion=entrenador] .e-ej-cab{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px}
-[data-seccion=entrenador] .e-ok{color:var(--g)}
-[data-seccion=entrenador] .e-hechas{font:500 13px/18px var(--mono);color:var(--gris);padding:2px 4px 4px 72px}
-[data-seccion=entrenador] .e-pista{display:flex;align-items:flex-start;gap:8px;margin:8px 2px 4px;font-size:14px;line-height:20px;color:var(--blanco)}
-[data-seccion=entrenador] .e-pista svg.i{width:18px;height:18px;color:var(--gris);margin-top:1px}
-[data-seccion=entrenador] .e-pista.sube svg.i{color:var(--k)}
-[data-seccion=entrenador] .e-pista.sube span{color:var(--k)}
+[data-seccion=entrenador] .e-ej-cab{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:64px}
+[data-seccion=entrenador] .e-ej.on .n b{font-size:18px;line-height:23px}
+[data-seccion=entrenador] .e-ok{color:var(--g);filter:drop-shadow(0 0 6px var(--g))}
+[data-seccion=entrenador] .e-hechas{font:500 13px/18px var(--mono);color:var(--gris);padding:2px 4px 4px 78px}
+/* pista de Kai con su cara */
+[data-seccion=entrenador] .e-pista{display:flex;align-items:center;gap:10px;margin:10px 0 6px;padding:8px 12px 8px 8px;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px #222;font-size:14px;line-height:19px;color:var(--blanco)}
+[data-seccion=entrenador] .e-pista>span:not(.kai-c):not(.ico){flex:1;min-width:0}
+[data-seccion=entrenador] .e-pista .e-sube svg.i{width:20px;height:20px;color:var(--k)}
+[data-seccion=entrenador] .e-pista.sube span{color:#FFC48A}
 [data-seccion=entrenador] .e-pista.baja span{color:#FFD9A8}
+[data-seccion=entrenador] .e-pista.gana{background:color-mix(in srgb,var(--g) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 40%,transparent)}
+[data-seccion=entrenador] .e-pista.gana span{color:var(--blanco);font-weight:600}
 /* tabla de series: Serie · Anterior · kg · Repes · ✓ */
-[data-seccion=entrenador] .e-tabla{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-[data-seccion=entrenador] .e-fila{display:grid;grid-template-columns:34px minmax(0,1fr) 72px 60px 48px;align-items:center;gap:6px;min-height:50px;padding:0 2px;border-radius:12px}
-[data-seccion=entrenador] .e-th{min-height:24px;font-size:12px;color:var(--gris2)}
+[data-seccion=entrenador] .e-tabla{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+[data-seccion=entrenador] .e-fila{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) 72px 60px 48px;align-items:center;gap:6px;min-height:52px;padding:0 3px;border-radius:14px}
+[data-seccion=entrenador] .e-th{min-height:22px;font-size:10.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--gris2)}
 [data-seccion=entrenador] .e-th span:nth-child(3),[data-seccion=entrenador] .e-th span:nth-child(4){text-align:center}
-[data-seccion=entrenador] .e-fila.toca{background:#1a1a1a}
-[data-seccion=entrenador] .e-fila.hecha{background:color-mix(in srgb,var(--g) 12%,transparent)}
-[data-seccion=entrenador] .e-n{display:flex;align-items:center;gap:2px;font-size:15px;padding-left:6px}
-[data-seccion=entrenador] .e-n .copa svg.i{width:15px;height:15px;color:#FFC48A}
+[data-seccion=entrenador] .e-fila.toca{background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px #262626}
+[data-seccion=entrenador] .e-fila.hecha{background:linear-gradient(90deg,color-mix(in srgb,var(--g) 18%,transparent),color-mix(in srgb,var(--g) 6%,transparent))}
+[data-seccion=entrenador] .e-fila.recien{animation:k-destello .7s ease-out}
+[data-seccion=entrenador] .e-n{display:flex;align-items:center;gap:2px;padding-left:7px}
+[data-seccion=entrenador] .e-n b{font:italic 900 17px/1 var(--rotulo)}
+[data-seccion=entrenador] .e-n{position:relative}
+[data-seccion=entrenador] .e-n .copa{position:absolute;left:19px;top:-9px}
+[data-seccion=entrenador] .e-n .copa svg.i{width:13px;height:13px;color:#FFC48A;filter:drop-shadow(0 0 4px #ff9a3c)}
 [data-seccion=entrenador] .e-ant{font:500 13px/1 var(--mono);color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-seccion=entrenador] .e-v{text-align:center;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-[data-seccion=entrenador] .num-in{width:100%;min-width:0;height:42px;border:0;border-radius:10px;background:#262626;color:var(--blanco);font:600 18px/1 var(--cuerpo);font-variant-numeric:tabular-nums;text-align:center;outline:none;-webkit-appearance:none;appearance:none}
-[data-seccion=entrenador] .num-in:focus{box-shadow:inset 0 0 0 2px var(--g)}
+[data-seccion=entrenador] .e-v{text-align:center;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+[data-seccion=entrenador] .num-in{width:100%;min-width:0;height:44px;border:0;border-radius:12px;background:linear-gradient(180deg,#2c2c2c,#222);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 4px #0008;color:var(--blanco);font:600 19px/1 var(--cuerpo);font-variant-numeric:tabular-nums;text-align:center;outline:none;-webkit-appearance:none;appearance:none}
+[data-seccion=entrenador] .num-in:focus{box-shadow:inset 0 0 0 2px var(--g),0 0 14px -4px var(--g)}
 [data-seccion=entrenador] .num-in.mal{box-shadow:inset 0 0 0 2px var(--rojo)}
-[data-seccion=entrenador] .e-check{display:grid;place-items:center;width:44px;height:42px;border-radius:10px;background:#262626;color:var(--gris)}
-[data-seccion=entrenador] .e-check svg.i{width:22px;height:22px;stroke-width:2.6}
-[data-seccion=entrenador] .e-check.on{background:var(--g);color:var(--g2)}
+[data-seccion=entrenador] .e-check{position:relative;display:grid;place-items:center;width:46px;height:44px;border-radius:12px;background:linear-gradient(180deg,#2c2c2c,#222);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 4px #0008;color:var(--gris)}
+[data-seccion=entrenador] .e-check svg.i{width:22px;height:22px;stroke-width:2.8}
+[data-seccion=entrenador] .e-check.on{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 85%,#fff),var(--g));color:var(--g2);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px -4px var(--g)}
+/* ✓ recién marcado: salta y suelta un anillo de luz */
+[data-seccion=entrenador] .e-check.recien{animation:k-check .55s var(--muelle3) both}
+[data-seccion=entrenador] .e-check.recien::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px var(--g);animation:k-onda .6s ease-out both;pointer-events:none}
+[data-seccion=entrenador] .e-check.recien svg.i{stroke-dasharray:30;animation:k-traza .45s .1s ease-out both}
 [data-seccion=entrenador] .e-check[aria-disabled=true]{pointer-events:none}
 [data-seccion=entrenador] .e-discos{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gris);padding:6px 4px 0}
 [data-seccion=entrenador] .e-discos svg.i{width:16px;height:16px}
-[data-seccion=entrenador] .e-acc{display:flex;justify-content:space-between;padding-top:4px}
-[data-seccion=entrenador] .e-pie{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 90px}
+[data-seccion=entrenador] .e-acc{display:flex;justify-content:space-between;padding-top:6px}
+[data-seccion=entrenador] .e-pie{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 110px}
 
 /* gimnasio: logo (si lo hay) o el punto de su color */
 [data-seccion=entrenador] .gym-m{position:relative;display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--g) 18%,#111)}
@@ -187,8 +242,9 @@
 /* capas (hojas y diálogos) en #app */
 [data-seccion=entrenador].k-capa{position:absolute;inset:0;z-index:90;font-family:var(--cuerpo);color:var(--blanco)}
 [data-seccion=entrenador].k-capa .velo{position:absolute;inset:0;width:100%;background:rgba(0,0,0,.66);animation:k-funde .2s both}
-[data-seccion=entrenador].k-capa .hoja{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;padding:22px 16px calc(22px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#141414;box-shadow:0 -1px 0 #2a2a2a;animation:k-hoja .3s var(--curva) both}
+[data-seccion=entrenador].k-capa .hoja{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;padding:22px 16px calc(22px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:linear-gradient(180deg,#1b1b1b,#111 220px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 -12px 40px #000c;animation:k-hoja .3s var(--curva) both}
 [data-seccion=entrenador].k-capa .h-tit{font-size:24px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+[data-seccion=entrenador].k-inicio .h-tit{font:italic 900 30px/1.05 var(--rotulo)}
 [data-seccion=entrenador].k-capa .h-pre{font-size:15px;font-weight:600;padding-top:6px}
 [data-seccion=entrenador].k-capa .h-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 [data-seccion=entrenador].k-dialogo .hoja{left:16px;right:16px;bottom:auto;top:30%;border-radius:22px;padding:22px 18px}
@@ -210,19 +266,20 @@
 
 /* descanso (barra pequeña sobre la lista) y píldora en todas las pestañas */
 [data-seccion=entrenador].k-flota{position:absolute;left:12px;right:12px;z-index:21;bottom:calc(90px + env(safe-area-inset-bottom));font-family:var(--cuerpo);color:var(--blanco);animation:k-sube .25s var(--curva) both}
-[data-seccion=entrenador].k-flota.resto{border-radius:18px;background:#1c1c1c;box-shadow:0 0 0 1px #2e2e2e,0 8px 24px #000c;overflow:hidden}
-[data-seccion=entrenador].k-flota .f-fila{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px;min-height:56px}
-[data-seccion=entrenador].k-flota .f-l{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gris);flex:1;min-width:0}
-[data-seccion=entrenador].k-flota .f-l svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-[data-seccion=entrenador].k-flota .f-t{font:700 22px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--g);min-width:64px;text-align:center}
-[data-seccion=entrenador].k-flota.final .f-t{color:#FFC48A}
-[data-seccion=entrenador].k-flota .f-b,[data-seccion=entrenador].k-flota .f-dur{min-width:44px;min-height:44px;padding:0 8px;border:0;border-radius:12px;background:#2a2a2a;color:var(--blanco);font:600 14px/1 var(--cuerpo);text-align:center;cursor:pointer}
-[data-seccion=entrenador].k-flota .f-dur{background:none;color:var(--gris);font-weight:500}
-[data-seccion=entrenador].k-flota .f-salta{background:#F2F2EF;color:#0a0a0a}
+[data-seccion=entrenador].k-flota.resto{border-radius:22px;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--g) 18%,transparent),transparent 60%),linear-gradient(180deg,#1f1f1f,#141414);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--g) 35%,#2e2e2e),0 14px 34px -8px #000;overflow:hidden}
+/* v26: [descanso · 90 s / reloj grande] a la izquierda y −15 +15 Saltar a la derecha: nada se monta de 360 a 430 px */
+[data-seccion=entrenador].k-flota .f-fila{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:8px 8px 9px 16px;min-height:68px}
+[data-seccion=entrenador].k-flota .f-iz{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+[data-seccion=entrenador].k-flota .f-dur{min-height:22px;padding:0;border:0;background:none;color:var(--gris);font:500 12px/1 var(--cuerpo);white-space:nowrap;cursor:pointer;text-align:left}
+[data-seccion=entrenador].k-flota .f-t{font:italic 900 34px/1 var(--rotulo);color:var(--g);text-shadow:0 0 18px color-mix(in srgb,var(--g) 55%,transparent);white-space:nowrap}
+[data-seccion=entrenador].k-flota.final .f-t{color:#FFC48A;text-shadow:0 0 18px #ff9a3c88;animation:k-late .9s ease-in-out infinite}
+[data-seccion=entrenador].k-flota .f-b{min-width:46px;min-height:46px;padding:0 6px;border:0;border-radius:14px;background:linear-gradient(180deg,#2e2e2e,#232323);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);color:var(--blanco);font:600 15px/1 var(--cuerpo);text-align:center;cursor:pointer}
+[data-seccion=entrenador].k-flota .f-salta{padding:0 14px;background:linear-gradient(180deg,#fff,#e3e3de);color:#0a0a0a;box-shadow:inset 0 -2px 0 rgba(0,0,0,.14)}
 [data-seccion=entrenador].k-flota .f-prog{height:3px;background:#262626}
-[data-seccion=entrenador].k-flota .f-prog i{display:block;height:100%;background:var(--g);transition:width 1s linear}
+[data-seccion=entrenador].k-flota .f-prog i{display:block;height:100%;background:var(--g);box-shadow:0 0 8px var(--g);transition:width 1s linear}
 [data-seccion=entrenador].k-flota.pildora{left:auto;right:16px;max-width:calc(100% - 32px)}
-[data-seccion=entrenador].k-flota .f-pil{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border:0;border-radius:22px;background:#1c1c1c;box-shadow:0 0 0 1px #333,0 6px 18px #000b;color:var(--blanco);font:500 14px/1 var(--cuerpo);cursor:pointer;max-width:100%}
+[data-seccion=entrenador].k-flota .f-pil{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px 0 8px;border:0;border-radius:23px;background:linear-gradient(180deg,#222,#161616);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px color-mix(in srgb,var(--g) 40%,#333),0 8px 22px #000c;color:var(--blanco);font:500 14px/1 var(--cuerpo);cursor:pointer;max-width:100%}
 [data-seccion=entrenador].k-flota .f-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 [data-seccion=entrenador].k-flota .f-ses{font:600 14px/1 var(--mono);font-variant-numeric:tabular-nums}
 [data-seccion=entrenador].k-flota .f-res{font:600 14px/1 var(--mono);color:var(--g)}
@@ -237,12 +294,12 @@
 /* resumen */
 [data-seccion=entrenador] .fin{gap:16px}
 [data-seccion=entrenador] .f-cab{display:flex;flex-direction:column;gap:4px;padding-top:10px}
-[data-seccion=entrenador] .f-tit{font-size:28px;font-weight:700;letter-spacing:-.02em}
+[data-seccion=entrenador] .f-tit{font:italic 900 32px/1.05 var(--rotulo);letter-spacing:-.01em;overflow-wrap:anywhere}
 [data-seccion=entrenador] .f-datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
-[data-seccion=entrenador] .f-datos>div{display:flex;flex-direction:column-reverse;gap:4px;padding:14px 12px;border-radius:16px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde)}
-[data-seccion=entrenador] .f-datos dd{margin:0;font-size:22px;font-weight:700}
+[data-seccion=entrenador] .f-datos>div{display:flex;flex-direction:column-reverse;gap:4px;padding:14px 12px;border-radius:18px;background:var(--sup);box-shadow:var(--relieve)}
+[data-seccion=entrenador] .f-datos dd{margin:0;font:italic 900 21px/1.1 var(--rotulo);white-space:nowrap}
 [data-seccion=entrenador] .f-datos dt{font-size:12px;color:var(--gris)}
-[data-seccion=entrenador] .f-pr{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#1a160f}
+[data-seccion=entrenador] .f-pr{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:radial-gradient(100% 140% at 0% 50%,rgba(255,196,138,.16),transparent 60%),var(--sup);box-shadow:var(--relieve)}
 [data-seccion=entrenador] .f-pr .copa svg.i{color:#FFC48A}
 [data-seccion=entrenador] .tt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 [data-seccion=entrenador] .f-lista{display:flex;flex-direction:column;gap:10px}
@@ -252,11 +309,11 @@
 
 /* progreso y ficha */
 [data-seccion=entrenador] .cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-[data-seccion=entrenador] .cifra{display:flex;flex-direction:column;gap:2px;padding:14px 12px;border-radius:16px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde)}
-[data-seccion=entrenador] .cifra b{font-size:26px;font-weight:700;line-height:1.1}
+[data-seccion=entrenador] .cifra{display:flex;flex-direction:column;gap:2px;padding:14px 12px;border-radius:18px;background:var(--sup);box-shadow:var(--relieve)}
+[data-seccion=entrenador] .cifra b{font:italic 900 26px/1.1 var(--rotulo)}
 [data-seccion=entrenador] .cifra>span{font-size:13px;line-height:17px}
 [data-seccion=entrenador] .cifra .s{font-size:12px;line-height:16px}
-[data-seccion=entrenador] .graf-c{padding:12px 10px 6px;border-radius:16px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde)}
+[data-seccion=entrenador] .graf-c{padding:12px 10px 6px;border-radius:18px;background:var(--sup);box-shadow:var(--relieve)}
 [data-seccion=entrenador] .graf{display:block;width:100%;height:auto}
 [data-seccion=entrenador] .graf .b{fill:#3a3a3a}
 [data-seccion=entrenador] .graf .b.ult{fill:#F2F2EF}
@@ -265,7 +322,7 @@
 [data-seccion=entrenador] .graf text.v{fill:var(--blanco);font-weight:600}
 [data-seccion=entrenador] .hist .fila{align-items:flex-start}
 [data-seccion=entrenador] .hist .gym-m.chico{margin-top:2px}
-[data-seccion=entrenador] .recs{gap:0;border-radius:16px;background:var(--tarj);box-shadow:inset 0 0 0 1px var(--borde);padding:0 14px}
+[data-seccion=entrenador] .recs{gap:0;border-radius:18px;background:var(--sup);box-shadow:var(--relieve);padding:0 14px}
 [data-seccion=entrenador] .rec{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;min-height:56px;padding:8px 0;border-top:1px solid #1f1f1f;font-size:15px}
 [data-seccion=entrenador] .rec:first-child{border-top:0}
 [data-seccion=entrenador] .rec b{font-size:16px;text-align:right}
@@ -359,4 +416,10 @@
 @keyframes k-sube{from{transform:translateY(12px);opacity:0}}
 @keyframes k-salta{0%{transform:scale(.9)}60%{transform:scale(1.04)}}
 @keyframes k-cuenta{to{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .md.recien,[data-seccion=entrenador] .pip.late{animation:none}[data-seccion=entrenador].k-flota,[data-seccion=entrenador].k-capa .hoja{animation:none}}
+@keyframes k-brillo{to{background-position:-300% 0}}
+@keyframes k-check{0%{transform:scale(.6)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes k-onda{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+@keyframes k-traza{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes k-destello{0%{box-shadow:inset 0 0 0 1.5px var(--g),0 0 22px -4px var(--g)}100%{box-shadow:inset 0 0 0 0 transparent}}
+@keyframes k-enciende{0%{transform:scaleY(.3);filter:brightness(2.2)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .md.recien,[data-seccion=entrenador] .pip.late,[data-seccion=entrenador] .foto.t-espera,[data-seccion=entrenador] .e-prog i,[data-seccion=entrenador] .e-check.recien,[data-seccion=entrenador] .e-check.recien::after,[data-seccion=entrenador] .e-check.recien svg.i,[data-seccion=entrenador] .e-fila.recien,[data-seccion=entrenador] .e-pista,[data-seccion=entrenador] .kai-c.cab,[data-seccion=entrenador].k-flota.final .f-t{animation:none}[data-seccion=entrenador].k-flota,[data-seccion=entrenador].k-capa .hoja{animation:none}}
