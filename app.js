@@ -338,7 +338,7 @@
       g.append(fila('div', 'c-kai', 'campana', 'aviso «sal al gimnasio»', hhmm(LiosDia.horas(new Date(gym.proxima_at))) + ' · ' + (LiosDia.diasTxt(gym.dias) || LiosDia.REP[gym.repeticion]), q))
     }
   }
-  $('#b-ajustes').onclick = () => { pintaHorario(); abre('#h-horario') };
+  $('#b-ajustes').onclick = () => { pintaHorario(); abre('#h-horario'); if (window.LiosGarmin) LiosGarmin.pinta($('#garmin-caja')) };
   $('#hor-lab').onclick = () => { horTipo = 'laborable'; pintaHorario() }; $('#hor-fin').onclick = () => { horTipo = 'finde'; pintaHorario() };
 
   /* ── kingdom v23 (#2208): SALA DE CONTROL, como la simulación que le gustó al dueño (IDEA_17/v3/arte/kingdom/ui/sala.html), en tres vistas

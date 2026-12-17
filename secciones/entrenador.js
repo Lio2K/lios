@@ -481,7 +481,7 @@ LiosSecciones.registra({
     var desc = E.descansoValido(LS && leeLS('lios-ent-desc'));
     var resto = (LS && leeLS('lios-ent-resto')) || null, fin = resto && +resto.fin > Date.now() ? +resto.fin : 0;   // descanso: hora de fin (lo lee también la píldora)
     var K = W.LiosKai || null, kc = d.getElementById ? d.getElementById('kai-ent') : null;   // consejo de Kai de index.html (lo pinta app.js)
-    var fotos = (LS && leeLS('lios-ent-fotos')) || {}, indice = null, pidiendo = {}, firmar = [], fase = 0;
+    var fotos = (LS && leeLS('lios-ent-fotos2')) || {}, indice = null, pidiendo = {}, firmar = [], fase = 0;
     var vista = 'hoy', sesion = false, finV = false, pk = null, ed = null, ficha = null, inicio = null, cambio = null, confirma = false;
     var reloj = 0, pendientes = 0, aviso = '', avisoT = 0, kcPuesto = false, semH = null, semUndo = null, semRecien = null, semFuera = [], fuera = [], tReloj = null, fl = null, porRepintar = false;
     var cat = { texto: '', grupo: '', n: 40 }, capasAntes = [], capasAhora = [];
@@ -586,7 +586,7 @@ LiosSecciones.registra({
       if (im) im.src.forEach(function (u, k) {
         var i = h('img', 'ent-foto ent-foto-' + im.tipo); i.setAttribute('src', u); i.setAttribute('alt', k ? '' : (e.nombre || 'Ejercicio')); i.setAttribute('decoding', 'async'); i.setAttribute('loading', 'lazy');
         /* URL firmada que no carga: se olvida y sale el dibujo (un solo repintado aunque fallen varias) */
-        if (im.tipo === 'foto' && i.addEventListener) i.addEventListener('error', function () { if (pidiendo[e.foto] === 'mal') return; pidiendo[e.foto] = 'mal'; delete fotos[e.foto]; ponLS('lios-ent-fotos', fotos); if (!rotas++ && typeof setTimeout === 'function') setTimeout(function () { rotas = 0; repinta() }, 300) });
+        if (im.tipo === 'foto' && i.addEventListener) i.addEventListener('error', function () { if (pidiendo[e.foto] === 'mal') return; pidiendo[e.foto] = 'mal'; delete fotos[e.foto]; ponLS('lios-ent-fotos2', fotos); if (!rotas++ && typeof setTimeout === 'function') setTimeout(function () { rotas = 0; repinta() }, 300) });
         f.appendChild(i) });
       else f.appendChild(ico('pesa'));
       return f;
@@ -610,12 +610,20 @@ LiosSecciones.registra({
       flota();
       pideFirma(firmar);
     }
+    /* chat con Kai (17/12): kai_chat.js y .css se cargan al primer toque; contesta el PC (sync/kai_chat.py) */
+    function abreChat() {
+      var va = function () { W.LiosKaiChat.abre({ sb: sb, E: E, gimnasio: E.ultimoGimnasio(datos.sesiones) }) };
+      if (W.LiosKaiChat) return va();
+      var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'secciones/kai_chat.css'; d.head.appendChild(l);
+      var s = d.createElement('script'); s.src = 'secciones/kai_chat.js'; s.onload = va; d.head.appendChild(s);
+    }
+    function botonChat() { var b = boton('k-chat', null, abreChat, 'Hablar con Kai'), i = h('span', 'ico'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>'; b.appendChild(i); b.appendChild(h('span', null, 'chat')); return b }
     function cabecera() {
       var r0 = rutinaHoy(), ahora = new Date();
       var ante = DIAS[ahora.getDay()] + ' ' + ahora.getDate() + ' de ' + MESES[ahora.getMonth()];
       var seg = h('div', 'seg'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Vista de Kai');
       [['hoy', 'hoy'], ['progreso', 'progreso'], ['catalogo', 'ejercicios']].forEach(function (v) { var b = boton('', v[1], function () { vista = v[0]; dibuja(); arriba() }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', vista === v[0] ? 'true' : 'false'); seg.appendChild(b) });
-      R.appendChild(h('header', 'k-cab', null, [h('div', 'k-t', null, [h('div', 'k-h1f', null, [cara('sonrisa', 'cab'), h('h1', 'k-h1', 'Kai')]), h('p', 'ante', mayus(ante) + (plan ? ' · entreno en marcha' : r0 ? ' · día de ' + minus(r0.nombre) : E.esDescanso(datos.rutinas, ahora) ? ' · día de descanso' : ''))]), seg]));
+      R.appendChild(h('header', 'k-cab', null, [h('div', 'k-t', null, [h('div', 'k-h1f', null, [cara('sonrisa', 'cab'), h('h1', 'k-h1', 'Kai'), botonChat()]), h('p', 'ante', mayus(ante) + (plan ? ' · entreno en marcha' : r0 ? ' · día de ' + minus(r0.nombre) : E.esDescanso(datos.rutinas, ahora) ? ' · día de descanso' : ''))]), seg]));
       if (aviso && avisoT && Date.now() > avisoT) { aviso = ''; avisoT = 0 }   // los avisos de «se cerró solo» se van a los 20 s
       if (pendientes || aviso) R.appendChild(h('p', 'k-red', aviso || (pendientes + (pendientes === 1 ? ' cambio sin subir' : ' cambios sin subir') + ' · se suben solos con red')));
     }
@@ -711,7 +719,7 @@ LiosSecciones.registra({
         Promise.resolve(sb.storage.from('ejercicios').createSignedUrls(rutas, E.FIRMA_S)).then(function (x) {
           var u = !x || x.error || !x.data ? [] : x.data.map(function (q) { return q && q.signedUrl }), ahora = Date.now(), alguna = false;
           l.forEach(function (e, k) { var par = u.slice(2 * k, 2 * k + 2); fotos = E.guardaFirma(fotos, e.foto, par.length === 2 && par[0] && par[1] ? par : null, ahora); var ok = !!E.firmadas(fotos, e, ahora); pidiendo[e.foto] = ok ? 1 : 'mal'; alguna = true });
-          ponLS('lios-ent-fotos', fotos); if (alguna) repinta();
+          ponLS('lios-ent-fotos2', fotos); if (alguna) repinta();
         }).catch(function () { l.forEach(function (e) { pidiendo[e.foto] = 'mal' }); repinta() });   // sin red: el dibujo; al volver a montar se reintenta
       })(faltan.slice(i, i + 100));
     }

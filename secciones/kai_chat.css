@@ -1,0 +1,80 @@
+/* LiOS · chat con Kai (17/12). Mismo lenguaje que Kai v26/v27: negro con relieve (degradado + luz interior + sombra), cara de Kai,
+   acento del gimnasio (La Ficia azul, Castelar verde; sin gimnasio, el naranja de Kai) en tus burbujas, el envío y el punto de «en línea».
+   Sin marrón, sin fondos blancos. Sin estilos en línea (CSP): la altura del cuadro de texto va por CSSOM. */
+.kc{--g:var(--c-kai,#FF7A1A);--sup:linear-gradient(180deg,#1a1a1a,#101010);--relieve:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px #232323,0 12px 28px -18px #000;
+  position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;color:var(--blanco,#F2F2EF);font-family:var(--cuerpo);
+  background:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--g) 14%,transparent),transparent 60%),#050505 radial-gradient(circle at 1px 1px,#141414 1px,transparent 1.2px) 0 0/8px 8px;
+  animation:kc-entra .28s cubic-bezier(.2,.8,.2,1)}
+.kc.g-fica{--g:#00A3D7}.kc.g-castelar{--g:#B7FF2A}
+@keyframes kc-entra{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.kc button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.kc .i{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* cabecera: volver, cara con punto de «en línea», nombre */
+.kc-cab{flex:none;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background:linear-gradient(180deg,#0d0d0d,#080808);box-shadow:inset 0 -1px 0 #1d1d1d,0 10px 24px -16px #000}
+.kc-atras{display:grid;place-items:center;width:44px;height:44px;margin-left:-8px;border-radius:14px;color:#cfcfcb}
+.kc-atras:active{background:#161616}
+.kc-cara-cab{position:relative;flex:none}
+.kc-cara{position:relative;flex:none;display:block;width:30px;height:30px;border-radius:50%;overflow:hidden;background:#0b0b0c;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c-kai,#FF7A1A) 70%,transparent),0 0 14px -4px var(--c-kai,#FF7A1A)}
+.kc-cara img{display:block;width:100%;height:100%}
+.kc-cab .kc-cara{width:42px;height:42px}
+.kc-punto{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#2FCB73;box-shadow:0 0 0 3px #0a0a0a,0 0 8px #2FCB73}
+.kc-punto.off{background:#5a5a5a;box-shadow:0 0 0 3px #0a0a0a}
+.kc-quien{display:flex;flex-direction:column;min-width:0}
+.kc-quien b{font:italic 900 24px/1 var(--rotulo);letter-spacing:-.01em}
+.kc-sub{font-size:13px;color:var(--gris,#9A9A9A);margin-top:3px}
+
+/* lista */
+.kc-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:14px 14px 18px}
+.kc-dia{align-self:center;margin:10px 0 4px;padding:4px 12px;border-radius:999px;font-size:12px;letter-spacing:.04em;color:#8a8a86;background:#111;box-shadow:inset 0 0 0 1px #1e1e1e}
+.kc-fila{display:flex;align-items:flex-end;gap:8px;max-width:100%}
+.kc-fila.yo{justify-content:flex-end}
+.kc-hueco{flex:none;width:30px}
+.kc-bur{position:relative;max-width:78%;padding:10px 14px 8px;border-radius:20px;font-size:16px;line-height:1.4;word-wrap:break-word;overflow-wrap:anywhere;animation:kc-sale .22s ease-out}
+@keyframes kc-sale{from{transform:translateY(6px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.kc-bur.kai{background:var(--sup);box-shadow:var(--relieve);border-bottom-left-radius:6px}
+.kc-bur.yo{color:#fff;border-bottom-right-radius:6px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--g) 34%,#141414),color-mix(in srgb,var(--g) 18%,#0c0c0c));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--g) 40%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--g) 38%,#000),0 10px 24px -14px color-mix(in srgb,var(--g) 60%,#000)}
+.kc-bur.cola{opacity:.62}
+.kc-t{margin:0;white-space:pre-wrap}
+.kc-h{display:block;margin-top:2px;text-align:right;font-size:11px;color:rgba(242,242,239,.45);font-variant-numeric:tabular-nums}
+.kc-nota{align-self:flex-end;margin:0 4px 4px;font-size:12px;color:#7d7d79}
+.kc-nota.kc-espera{color:#FFD9A8}
+
+/* escribiendo */
+.kc-bur.escribe{display:flex;gap:5px;padding:14px 16px}
+.kc-bur.escribe i{width:7px;height:7px;border-radius:50%;background:#bdbdb8;animation:kc-punto 1.2s ease-in-out infinite}
+.kc-bur.escribe i:nth-child(2){animation-delay:.15s}.kc-bur.escribe i:nth-child(3){animation-delay:.3s}
+@keyframes kc-punto{0%,60%,100%{transform:none;opacity:.35}30%{transform:translateY(-4px);opacity:1}}
+.kc-escribe{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* vacío */
+.kc-vacio{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:12px 10px}
+.kc-cara.xl{width:112px;height:112px;margin-bottom:6px;box-shadow:0 0 0 2px color-mix(in srgb,var(--c-kai,#FF7A1A) 70%,transparent),0 0 40px -6px var(--c-kai,#FF7A1A)}
+.kc-vacio b{font:italic 900 26px/1.1 var(--rotulo)}
+.kc-vacio p{margin:0;max-width:300px;color:#a6a6a2;font-size:15px;line-height:1.45}
+.kc-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.kc .kc-chip{min-height:40px;padding:0 14px;border-radius:999px;font-size:14.5px;font-weight:600;background:var(--sup);box-shadow:var(--relieve)}
+.kc .kc-chip:active{box-shadow:inset 0 0 0 1.5px var(--g)}
+
+/* aviso suave: PC apagado o sin nube */
+.kc-aviso{flex:none;margin:0 14px 8px;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.35;color:#FFD9A8;
+  background:linear-gradient(180deg,#1b1711,#141210);box-shadow:inset 0 0 0 1px #2c2519}
+.kc-aviso.mal{color:#ffb3ad;background:#1a1010;box-shadow:inset 0 0 0 1px #3a1d1b}
+
+/* escribir */
+.kc-pie{flex:none;display:flex;align-items:flex-end;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#0a0a0a,#060606);box-shadow:inset 0 1px 0 #1b1b1b}
+.kc-texto{flex:1;min-width:0;min-height:46px;max-height:140px;resize:none;padding:12px 16px;border:0;border-radius:23px;outline:none;
+  font:inherit;font-size:16px;line-height:22px;color:var(--blanco,#F2F2EF);background:#131313;box-shadow:inset 0 1px 3px #000,inset 0 0 0 1px #262626}
+.kc-texto:focus{box-shadow:inset 0 1px 3px #000,inset 0 0 0 1.5px color-mix(in srgb,var(--g) 65%,#262626)}
+.kc-texto::placeholder{color:#6e6e6a}
+.kc-enviar{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#0a0a0a;
+  background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--g) 70%,#fff),var(--g));box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 50%,#000),0 8px 20px -8px var(--g);transition:transform .15s,opacity .15s}
+.kc-enviar:active{transform:scale(.92)}
+.kc-enviar:disabled{opacity:.35;box-shadow:none}
+
+@media (prefers-reduced-motion:reduce){.kc,.kc-bur,.kc-bur.escribe i{animation:none}}

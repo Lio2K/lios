@@ -1,0 +1,12 @@
+/* LiOS · Garmin en ajustes (garmin.js). Solo estilos bajo .garmin; colores por clase (CSP sin style). */
+.garmin{margin-top:18px;padding:14px;border-radius:18px;background:var(--placa);box-shadow:inset 0 0 0 1px var(--linea)}
+.garmin:empty{display:none}
+.garmin .g-tit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.garmin .g-logo{font:700 15px/1 var(--cuerpo,inherit);letter-spacing:.14em;text-transform:uppercase;color:var(--blanco)}
+.garmin .g-pil{font:400 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;color:var(--gris);box-shadow:inset 0 0 0 1px var(--grafito)}
+.garmin .g-pil.g-si{color:var(--c-hab);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-hab) 45%,transparent)}
+.garmin .g-pil.g-va{color:var(--c-age);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-age) 45%,transparent)}
+.garmin .g-txt{font-size:14px;line-height:1.45;color:var(--gris);margin:0 0 12px}
+.garmin .g-err{font-size:14px;line-height:1.4;color:var(--c-kin);margin:0 0 12px}
+.garmin .g-nota{font-size:13px;color:var(--gris);margin:8px 0 0}.garmin .g-nota:empty{display:none}
+.garmin .g-form{display:flex;flex-direction:column;gap:10px}
