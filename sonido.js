@@ -7,25 +7,28 @@
    frenado o estés en otra pestaña de la app. Se desbloquea con el primer toque (los navegadores no dejan sonar antes).
    Ajustes en localStorage `lios-sonido` = { on, vol (0..1) }. Lógica pura en LiosSonido.limpia / SONIDOS / ganancia (prueba_sonido.js). */
 var LiosSonido = (function () {
-  var LK = 'lios-sonido';
+  var LK = 'lios-sonido2';   // 17/12 v33: más fuerte (con música a tope no se oía); clave nueva = todos a volumen 1
   /* cada sonido: notas { t (s desde el inicio), f (Hz), d (s), g (0..1), o (oscilador), p (parciales [múltiplo, peso]), fin (Hz al final) } */
-  var CAMPANA = [[1, 1], [2.01, 0.32], [3.98, 0.12]];
+  var CAMPANA = [[1, 1], [2.01, 0.45], [3.98, 0.25], [5.4, 0.12]];   // parciales altos: se cuelan por encima de la música
+  var BRILLO = [[1, 1], [2, 0.5], [3, 0.35], [4, 0.2]];
   var SONIDOS = {
     tap: [{ t: 0, f: 1650, d: 0.035, g: 0.16, o: 'sine', fin: 1100 }],
-    serie: [{ t: 0, f: 587.3, d: 0.16, g: 0.42, o: 'triangle' }, { t: 0.085, f: 880, d: 0.42, g: 0.48, o: 'sine', p: CAMPANA }],
-    tic: [{ t: 0, f: 1046.5, d: 0.07, g: 0.38, o: 'sine', p: [[1, 1], [3, 0.15]] }],
-    tic1: [{ t: 0, f: 1318.5, d: 0.09, g: 0.44, o: 'sine', p: [[1, 1], [3, 0.15]] }],
-    descanso: [{ t: 0, f: 1046.5, d: 1.1, g: 0.55, o: 'sine', p: CAMPANA }, { t: 0.13, f: 1318.5, d: 1.1, g: 0.5, o: 'sine', p: CAMPANA }, { t: 0.26, f: 1568, d: 1.6, g: 0.55, o: 'sine', p: CAMPANA }],
+    serie: [{ t: 0, f: 880, d: 0.16, g: 0.8, o: 'triangle', p: BRILLO }, { t: 0.085, f: 1318.5, d: 0.5, g: 0.9, o: 'triangle', p: CAMPANA }],
+    tic: [{ t: 0, f: 1760, d: 0.12, g: 0.8, o: 'triangle', p: BRILLO }],
+    tic1: [{ t: 0, f: 2093, d: 0.16, g: 0.9, o: 'triangle', p: BRILLO }],
+    descanso: [{ t: 0, f: 1046.5, d: 0.9, g: 0.9, o: 'triangle', p: CAMPANA }, { t: 0.13, f: 1318.5, d: 0.9, g: 0.9, o: 'triangle', p: CAMPANA }, { t: 0.26, f: 1568, d: 1.0, g: 0.95, o: 'triangle', p: CAMPANA },
+      { t: 0.75, f: 1046.5, d: 0.9, g: 0.9, o: 'triangle', p: CAMPANA }, { t: 0.88, f: 1318.5, d: 0.9, g: 0.9, o: 'triangle', p: CAMPANA }, { t: 1.01, f: 2093, d: 1.6, g: 1, o: 'triangle', p: CAMPANA }],
     fin: [{ t: 0, f: 523.25, d: 0.5, g: 0.42, o: 'sine', p: CAMPANA }, { t: 0.11, f: 659.25, d: 0.5, g: 0.42, o: 'sine', p: CAMPANA }, { t: 0.22, f: 783.99, d: 0.55, g: 0.45, o: 'sine', p: CAMPANA }, { t: 0.36, f: 1046.5, d: 1.5, g: 0.55, o: 'sine', p: CAMPANA }],
     habito: [{ t: 0, f: 740, d: 0.12, g: 0.36, o: 'sine', fin: 988 }, { t: 0.07, f: 1480, d: 0.32, g: 0.3, o: 'sine', p: CAMPANA }]
   };
   function limpia(c) {
     c = c && typeof c === 'object' ? c : {};
-    var v = Number(c.vol); if (!(v >= 0 && v <= 1)) v = 0.7;
+    var v = Number(c.vol); if (!(v >= 0 && v <= 1)) v = 1;
     return { on: c.on !== false, vol: Math.round(v * 100) / 100 };
   }
   /* volumen percibido: curva cuadrática (el deslizador al 50 % no suena «casi igual» que al 100 %) */
-  var ganancia = function (c) { c = limpia(c); return c.on ? c.vol * c.vol : 0 };
+  var ganancia = function (c) { c = limpia(c); return c.on ? c.vol * c.vol * REFUERZO : 0 };
+  var REFUERZO = 4;   // ganancia extra antes del limitador: suena al máximo sin distorsionar
   /* qué toca en la cuenta atrás: segundos que faltan → nombre del sonido (o null) */
   var cuenta = function (s) { return s === 3 || s === 2 ? 'tic' : s === 1 ? 'tic1' : s === 0 ? 'descanso' : null };
 
@@ -38,7 +41,7 @@ var LiosSonido = (function () {
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient' } catch (e) {}
     try { ctx = new AC({ latencyHint: 'interactive' }) } catch (e) { return null }
     master = ctx.createGain(); master.gain.value = ganancia(cfg);
-    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4;   // sin picos al juntar sonidos
+    var comp = ctx.createDynamicsCompressor(); [['threshold', -3], ['knee', 0], ['ratio', 20], ['attack', 0.001], ['release', 0.1]].forEach(function (q) { if (comp[q[0]]) comp[q[0]].value = q[1] });   // limitador: todo lo fuerte posible sin saturar
     master.connect(comp); comp.connect(ctx.destination);
     return ctx;
   }
