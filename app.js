@@ -585,5 +585,10 @@
   }
 
   inicia();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // versión nueva sin cerrar la app dos veces (17/12, app Android): mira al volver a la app y recarga cuando no estás mirando
+    const habia = !!navigator.serviceWorker.controller; let nueva = false;
+    navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}) })).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!habia || nueva) return; nueva = true; if (document.hidden || !$('#acceso').hidden) location.reload(); else document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload() }, { once: true }) });
+  }
 })();
