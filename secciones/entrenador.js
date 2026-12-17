@@ -527,6 +527,10 @@ LiosSecciones.registra({
     var miles = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.') };
     var gym = function (g) { return E.GIMNASIOS[g] || null };
     var kaiActiva = function () { var p = d.getElementById ? d.getElementById('p-kai') : null; return !p || !p.classList || p.classList.contains('activa') };
+    /* el reloj (17/12, cuerpo.js): veredicto de hoy («día para apretar / entrena normal / suave hoy») y lo del Garmin para el historial */
+    var CU = function () { return W.LiosCuerpo || null };
+    var cuerpoHoy = function () { var C = CU(), g = C && C.datos(); return g ? C.listo(g, new Date()) : null };
+    function kvReloj(r, pre) { return h('div', 'cu-kv ' + r.canal, null, [h('i', 'pip'), h('div', null, null, [h('b', null, (pre || 'Tu reloj: ') + minus(r.titulo.charAt(0)) + r.titulo.slice(1) + (r.viejo ? ' (datos de ayer)' : '')), h('span', null, r.razones.join(' · '))])]) }
     var marco = function () { return (d.getElementById && d.getElementById('app')) || d.body || R };
     /* capa por encima de todo (hojas y diálogos), en #app: la página se desliza (transform) y un fixed dentro no llegaría a la pantalla */
     function capa(cls, et, cerrar) {
@@ -687,7 +691,9 @@ LiosSecciones.registra({
         var ya = datos.sesiones.some(function (x) { return x.fecha === hoy && x.rutina_id === r0.id }), series = its.reduce(function (a, q) { return a + (+q.series_obj || 3) }, 0);
         pon(h('p', 'ante', 'Hoy · ' + dia + (ya ? ' · ya hecho' : '')));
         pon(h('h2', 'hc-t', r0.nombre));
-        pon(h('p', 'hc-plan', resumenPlan(r0.nombre, its, E.ultimoGimnasio(datos.sesiones), null)));
+        var rr = cuerpoHoy();
+        pon(h('p', 'hc-plan', resumenPlan(r0.nombre, its, E.ultimoGimnasio(datos.sesiones), rr && !rr.viejo ? rr.sens : null)));
+        if (rr && !ya) pon(kvReloj(rr));
         pon(h('p', 's', series + ' series · unos ' + Math.max(15, Math.round(series * 3 / 5) * 5) + ' min'));
         consejo();
         pon(listaSesion(its, false));
@@ -795,11 +801,12 @@ LiosSecciones.registra({
 
     /* ---------- empezar: gimnasio y «¿cómo te encuentras?» (una hoja pequeña; se puede saltar la sensación) ---------- */
     var SENS = ['', 'Fatal', 'Cansado', 'Normal', 'Bien', 'Genial'];
-    function empiezaPlan(p) { if (plan) { sesion = true; dibuja(); return } inicio = { p: p, g: leeLS('lios-ent-gym') || E.ultimoGimnasio(datos.sesiones) || 'fica', s: null }; dibuja() }
+    function empiezaPlan(p) { if (plan) { sesion = true; dibuja(); return } var rr = cuerpoHoy(), rs = rr && !rr.viejo ? rr : null; inicio = { p: p, g: leeLS('lios-ent-gym') || E.ultimoGimnasio(datos.sesiones) || 'fica', s: rs ? rs.sens : null, r: rs, auto: !!rs }; dibuja() }
     function hojaInicio() {
       /* tocar un gimnasio o una cifra solo cambia la marca (la hoja no se vuelve a montar) */
       var marca = function (grupo, b) { (grupo.hijos || grupo.childNodes || []).forEach(function (x) { var on = x === b; x.className = x.className.replace(/ on\b/g, '') + (on ? ' on' : ''); x.setAttribute('aria-checked', on ? 'true' : 'false') }) };
-      var notaTxt = function () { return inicio.s && inicio.s <= 2 ? 'Kai no subirá pesos hoy' + (inicio.s === 1 ? ' y bajará un 10 %.' : '.') : 'Opcional: si vas cansado, Kai no sube pesos.' };
+      var notaTxt = function () { if (inicio.auto && inicio.r && inicio.s === inicio.r.sens) return 'Kai lo ha marcado por tu reloj' + (inicio.s <= 2 ? ': hoy no sube pesos.' : inicio.s >= 4 ? ': si llegas a las repes, sube.' : '.') + ' Cámbialo si no es así.';
+        return inicio.s && inicio.s <= 2 ? 'Kai no subirá pesos hoy' + (inicio.s === 1 ? ' y bajará un 10 %.' : '.') : 'Opcional: si vas cansado, Kai no sube pesos.' };
       var hj = capa('k-inicio', 'Empezar el entreno', function () { inicio = null; dibuja() });
       hj.appendChild(h('p', 'ante', 'Empezar'));
       hj.appendChild(h('h3', 'h-tit', inicio.p.nombre));
@@ -812,6 +819,7 @@ LiosSecciones.registra({
       });
       hj.appendChild(gs);
       hj.appendChild(h('p', 'h-pre', '¿Cómo te encuentras?'));
+      if (inicio.r) hj.appendChild(kvReloj(inicio.r, 'Reloj: '));
       var ss = h('div', 'sens'); ss.setAttribute('role', 'radiogroup'); ss.setAttribute('aria-label', 'Cómo te encuentras');
       [1, 2, 3, 4, 5].forEach(function (v) {
         var b = boton('sen' + (inicio.s === v ? ' on' : ''), null, function () { inicio.s = inicio.s === v ? null : v; marca(ss, inicio.s ? b : null); nota.textContent = notaTxt() }, v + ' de 5: ' + SENS[v]);
@@ -1119,16 +1127,41 @@ LiosSecciones.registra({
       /* últimos entrenos */
       var rn = {}; datos.rutinas.forEach(function (r) { rn[r.id] = r.nombre });
       var ses = E.valida(datos.sesiones).filter(function (x) { return x && x.fecha }).sort(function (a, b) { return b.fecha.localeCompare(a.fecha) }).slice(0, 8);
-      R.appendChild(tit('Historial', null));
+      /* 17/12: el reloj se suma al historial: la «fuerza» del Garmin del mismo día (tiempo, pulso medio, kcal) y el cardio (carrera, bici…) */
+      var C = CU(), gd = C && C.datos(), par = gd ? C.empareja(ses, gd.acts) : {}, car = gd ? C.cardio(gd.acts) : [];
+      var desde = ses.length >= 8 ? ses[ses.length - 1].fecha : E.hoyISO(new Date(ahora.getTime() - 120 * 864e5));
+      var hl = ses.map(function (x) { return { f: x.fecha, s: x } }).concat(car.filter(function (a) { return a.fecha >= desde }).map(function (a) { return { f: a.fecha, a: a } }))
+        .sort(function (a, b) { return b.f.localeCompare(a.f) }).slice(0, 10);
+      R.appendChild(tit('Historial', gd ? 'con tu reloj' : null));
       var l = h('ul', 'lista hist');
-      ses.forEach(function (x) {
-        var ss = datos.series.filter(function (q) { return q.sesion_id === x.id }), v = ss.reduce(function (a, q) { return a + (+q.peso_kg || 0) * (+q.reps || 0) }, 0), g = gym(x.gimnasio);
+      var linReloj = function (m) { return h('span', 'cu-k', null, [h('span', 'reloj', 'reloj'), h('b', null, C.minutos(m.dur)), m.fc ? h('span', null, m.fc + ' ppm') : null, m.kcal ? h('span', null, m.kcal + ' kcal') : null]) };
+      hl.forEach(function (it) {
+        var a = it.a;
+        if (a) {
+          var ci = h('span', 'cu-cardio'); ci.appendChild(ico(a.carrera ? 'correr' : 'crono'));
+          l.appendChild(h('li', 'fila', null, [ci, h('span', 'eje-t', null, [h('span', 't', a.nombre), h('span', 's', [mayus(cuando(a.fecha, ahora)), a.km ? E.kg(a.km) + ' km' : null, C.minutos(a.dur), a.ritmoTxt].filter(Boolean).join(' · ')),
+            h('span', 'cu-k', null, [h('span', 'reloj', 'reloj'), a.fc ? h('b', null, a.fc + ' ppm') : null, a.kcal ? h('span', null, a.kcal + ' kcal') : null])])]));
+          return;
+        }
+        var x = it.s, ss = datos.series.filter(function (q) { return q.sesion_id === x.id }), v = ss.reduce(function (a, q) { return a + (+q.peso_kg || 0) * (+q.reps || 0) }, 0), g = gym(x.gimnasio);
         var ejs = []; ss.forEach(function (q) { if (ejs.indexOf(q.ejercicio_id) < 0) ejs.push(q.ejercicio_id) });
         l.appendChild(h('li', 'fila', null, [x.gimnasio ? marcaGym(x.gimnasio, 'chico') : h('i', 'gym-dot nada'), h('span', 'eje-t', null, [h('span', 't', (x.rutina_id && rn[x.rutina_id]) || 'Entreno libre'),
-          h('span', 's', mayus(cuando(x.fecha, ahora)) + (g ? ' · ' + g.corto : '') + ' · ' + ss.length + (ss.length === 1 ? ' serie' : ' series') + ' · ' + miles(v) + ' kg'), h('span', 's2', ejs.slice(0, 4).map(function (id) { return ej(id).nombre }).join(' · '))])]));
+          h('span', 's', mayus(cuando(x.fecha, ahora)) + (g ? ' · ' + g.corto : '') + ' · ' + ss.length + (ss.length === 1 ? ' serie' : ' series') + ' · ' + miles(v) + ' kg'), h('span', 's2', ejs.slice(0, 4).map(function (id) { return ej(id).nombre }).join(' · ')),
+          par[x.id] ? linReloj(par[x.id]) : null])]));
       });
-      if (!ses.length) l.appendChild(h('li', 'vacio', 'Aún no hay entrenos guardados.'));
+      if (!hl.length) l.appendChild(h('li', 'vacio', 'Aún no hay entrenos guardados.'));
       R.appendChild(l);
+      /* ritmo de carrera: cada carrera, de la más antigua a la última (abajo = más rápido) */
+      var ri = gd ? C.ritmos(gd.acts) : null;
+      if (ri && ri.lista.length) {
+        var ul = ri.lista.slice(-12), U = C.ui(d), u0 = ul[ul.length - 1];
+        var dd = function (f) { var q = dia0(f); return q.getDate() + '/' + (q.getMonth() + 1) };
+        R.appendChild(tit('Correr', ri.lista.length + (ri.lista.length === 1 ? ' carrera' : ' carreras')));
+        R.appendChild(h('div', 'cu-ritmo', null, [h('div', 'cu-rt', null, [h('b', null, C.mmss(u0.s) + ' /km'), h('span', null, 'última · ' + E.kg(u0.km) + ' km')]),
+          ul.length > 1 ? U.linea(ul.map(function (x) { return { v: -x.s } }), { alto: 84, min: 30, cls: 'kai' }) : null,
+          ul.length > 1 ? h('div', 'cu-eje', null, [h('span', null, dd(ul[0].fecha)), h('span', null, 'más arriba = más rápido'), h('span', null, dd(u0.fecha))]) : null,
+          ri.txt ? h('p', null, ri.txt + '.') : null]));
+      }
       /* tus ejercicios: los que tienen historial, el más reciente primero; tocar abre su ficha */
       var ult = {}, ps = {}; datos.sesiones.forEach(function (x) { ps[x.id] = x });
       datos.series.forEach(function (q) { var f = (ps[q.sesion_id] && ps[q.sesion_id].fecha) || String(q.creado || '').slice(0, 10); if (f && (!ult[q.ejercicio_id] || f > ult[q.ejercicio_id])) ult[q.ejercicio_id] = f });
@@ -1384,7 +1417,7 @@ LiosSecciones.registra({
       if (r.descartada) datos.sesiones = datos.sesiones.filter(function (q) { return q.id !== r.id }); else datos.sesiones.forEach(function (q) { if (q.id === r.id) q.fin = r.fin });
       guardaCache(); if (plan && !ent.estado()) cierraPlan(); if (!r.descartada) aviso = 'Tu último entreno se cerró solo a las 2 h.'; avisoT = Date.now() + 20000; sube(); dibuja();
     });
-    if (W.addEventListener) W.addEventListener('online', sube);
+    if (W.addEventListener) { W.addEventListener('online', sube); W.addEventListener('lios-garmin', function () { if (!(plan && sesion) && !inicio) repinta() }) }   // lo nuevo del reloj, sin tocar un entreno en marcha
     if (W.fetch) W.fetch('ejercicios/indice.json').then(function (x) { return x.ok ? x.json() : null }).then(function (j) { if (j && typeof j === 'object') { indice = j; repinta() } }).catch(function () {});
     /* fotogramas 0 y 1 de todas las fotos a la vez, cada 0,8 s; quietas con menos movimiento */
     if (!quieto() && typeof setInterval !== 'undefined') setInterval(function () { fase = 1 - fase; if (R.classList) R.classList.toggle('f1', !!fase); else R.className = fase ? 'k-raiz f1' : 'k-raiz' }, E.FOTO_MS);

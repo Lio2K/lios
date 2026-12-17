@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="lios.css">
 <link rel="stylesheet" href="secciones/base.css">
 <link rel="stylesheet" href="secciones/garmin.css">
+<link rel="stylesheet" href="cuerpo.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-192.png">
@@ -110,6 +111,7 @@
   <a class="celda c-sal" href="#salud" id="r-sueno"><p class="lbl"><i class="pip"></i><span class="mono">salud · sueño</span></p><span class="led brilla" id="t-sueno"></span><p class="txt" id="t-agua-s"></p></a>
   <a class="celda c-kin" href="#kingdom" id="i-kin-c"><p class="lbl"><i class="pip"></i><span class="mono">kingdom</span></p><span class="dato"><span class="led brilla" id="k-n"></span><svg class="giro" id="k-giro" viewBox="0 0 28 28" aria-hidden="true"></svg></span><p class="txt" id="k-txt"></p></a>
  </div>
+ <a class="cu-hoy" href="#salud" id="cu-hoy" hidden></a>
  <div class="rapidas" role="group" aria-label="Acciones rápidas">
   <button type="button" class="tecla rap" id="r-apuntar"><svg class="i"><use href="#i-lapiz"/></svg><b>apuntar</b></button>
   <button type="button" class="tecla rap c-sal" id="r-comida"><svg class="i"><use id="r-comida-i" href="#i-manzana"/></svg><b id="t-comida">comida</b><i class="pip" id="r-plato"></i></button>
@@ -216,6 +218,7 @@
 <script src="secciones/lista.js"></script>
 <script src="secciones/registro.js"></script>
 <script src="secciones/garmin.js"></script>
+<script src="cuerpo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@
   const leeLS = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, ponLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
 
   /* ── estado de HOY: lo de Supabase, lo que espera en la cola y lo guardado en el móvil para cuando no hay red ── */
-  const H = { hor: LiosDia.horario(leeLS('lios-horario')), bloques: leeLS('lios-bloques'), recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, kaiF: null, dia: new Date().toDateString(), kin: leeLS('lios-kingdom'), ms: [], r: null };
+  const H = { hor: LiosDia.horario(leeLS('lios-horario')), bloques: leeLS('lios-bloques'), recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, kaiF: null, dia: new Date().toDateString(), kin: leeLS('lios-kingdom'), ms: [], r: null, g: window.LiosCuerpo ? LiosCuerpo.datos() : null };
   let srv = null;   // servicio de la sección Salud (comida, agua y sueño de hoy, con su cola sin red)
 
   function inicia() {
@@ -30,7 +30,7 @@
     if (leeLS('lios-ent-sesion') || leeLS('lios-ent-plan')) monta('entrenador', $('#panel-kai'));
     LiosSecciones.cargar('salud').then(() => { srv = LiosSalud.servicio(window); srv.oye(pintaHoy); pintaHoy(); return srv.sube().then(srv.refresca) }).catch(() => {});
     setInterval(() => { if (new Date().toDateString() !== H.dia) { H.dia = new Date().toDateString(); carga() } else pintaHoy() }, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) pintaHoy() });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; pintaHoy(); if (!H.g || !H.g.t || Date.now() - Date.parse(H.g.t) > 20 * 6e4) traeGarmin() });
     addEventListener('lios-semana', () => { const c = leeLS('lios-ent-cache'); if (c && Array.isArray(c.rutinas)) { H.ent = Object.assign({}, H.ent, { rutinas: c.rutinas }); pintaHoy() } });   // «mi semana» en Kai (#2047): HOY al momento, también sin red
   }
 
@@ -81,8 +81,11 @@
       if (f) { H.hor = LiosDia.horario(f); if (H.hor.bloques && !leeLS('lios-bloques-pend')) { H.bloques = H.hor.bloques; ponLS('lios-bloques', H.bloques) } pintaHoy(); pintaAjustes() }
       if (leeLS('lios-bloques-pend') && H.bloques) subeRutina(H.bloques, null).catch(() => {})   // lo que se cambió sin red sube ahora
     });
+    traeGarmin();
     LiosNube.kaiHoy().catch(() => null).then(f => { H.kaiRutina = f && f.dia === LiosDia.iso(new Date()) ? f.rutina_id || null : null; H.kaiF = f; pintaKai(f); pintaHoy() })
   }
+  /* Garmin (17/12, cuerpo.js): lo último del reloj; HOY pinta «¿cómo estás hoy?» y las secciones (salud, Kai, día) se repintan con 'lios-garmin' */
+  function traeGarmin() { return LiosNube.garmin().catch(() => null).then(g => { if (!g || !window.LiosCuerpo) return; H.g = LiosCuerpo.limpia(g); pintaHoy(); dispatchEvent(new Event('lios-garmin')) }) }
   /* consejo de Kai: en HOY (lleva a la pestaña kai) y arriba de Kai; sin consejo de hoy no sale nada */
   function pintaKai(f) { const c = LiosDia.kai(f, new Date()); for (const id of ['#kai-hoy', '#kai-ent']) { const b = $(id); b.hidden = !c; b.querySelector('.c').textContent = c || '' } }
   /* cara de Kai (#1925): LiosDia.caraDeKai con el `estado` del consejo de hoy (si el PC lo manda) y las horas de sueño de hoy.
@@ -144,6 +147,7 @@
     const k = LiosDia.kingdom(H.kin, ah), n = k ? k.ahora.length : 0;
     LiosLed.pon($('#k-n'), k ? String(n).padStart(2, '0') : '--', null, k ? n + ' en marcha' : 'sin datos'); $('#k-giro').classList.toggle('para', !n);
     $('#k-txt').textContent = !k ? 'sin datos del PC' : k.esperan.length ? k.esperan.length + (k.esperan.length === 1 ? ' te espera' : ' te esperan') : n ? 'trabajando' : 'todo terminado';
+    if (window.LiosCuerpo) LiosCuerpo.ui(document).tarjeta($('#cu-hoy'), H.g ? LiosCuerpo.listo(H.g, ah) : null);   // «¿cómo estás hoy?» del reloj
     pintaRecs(ah, hechos); ponCara(H.kaiF, sh); guardaSueno(sh);
     dispatchEvent(new Event('lios-hoy'))   // agenda y «mi semana» se repintan con los mismos datos
   }
@@ -214,6 +218,7 @@
       return l.sort((a, b) => a.h - b.h)
     },
     sueno: () => leeLS('lios-sueno-7') || {},
+    garmin: () => H.g,
     /* página «día» (17/12): rango de hoy, recordatorios de hoy marcables, el entreno, la rutina y las horas de levantarse y dormir */
     rango: d => LiosDia.rango(d || new Date(), saludHoy().sueno, H.hor),
     recsHoy: () => LiosDia.recsHoy(H.recs, LiosNube.hechos(new Date()), new Date()),

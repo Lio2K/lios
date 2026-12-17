@@ -132,11 +132,11 @@ if (typeof LiosSecciones !== 'undefined') LiosSecciones.registra({ id: 'midia', 
   var bloques = function () { var b = A.rutina(); return Array.isArray(b) ? J.limpia(b) : J.deSerie(A.horario()) };
   var verAntes = false, editaHab = false;
 
-  var cab = h('header', 'dj-cab'), hero = h('section', 'dj-ahora'), linea = h('ol', 'dj-linea'), hab = h('div', 'dj-habs'), prox = h('ol', 'dj-prox');
+  var cab = h('header', 'dj-cab'), hero = h('section', 'dj-ahora'), suenoN = h('div', 'cu-n'), linea = h('ol', 'dj-linea'), hab = h('div', 'dj-habs'), prox = h('ol', 'dj-prox');
   var nHab = h('span', 'mono d'), bEdHab = boton('dj-txt', 'editar', function () { editaHab = !editaHab; pintaHab() });
   var tit = function (txt, ...der) { return h('div', 'dj-tit', null, [h('i', 'pip'), h('h2', null, txt)].concat(der)) };
   var mas = boton('dj-txt', null, function () { A.apunta() }, [ico('i-mas'), h('span', null, 'apuntar')]); mas.setAttribute('aria-label', 'Apuntar algo para tu agenda');
-  var raiz = h('div', 'dj' + (quieto() ? '' : ' entra'), null, [cab, hero,
+  var raiz = h('div', 'dj' + (quieto() ? '' : ' entra'), null, [cab, hero, suenoN,
     tit('tu día', boton('dj-txt', 'editar rutina', function () { abreEditor() })), linea,
     tit('hábitos de hoy', nHab, bEdHab), hab,
     tit('próximos días', mas), prox]);
@@ -162,12 +162,32 @@ if (typeof LiosSecciones !== 'undefined') LiosSecciones.registra({ id: 'midia', 
     var chip = h('span', 'dj-chip', null, [icoDe(ic)]);
     hero.append(h('div', 'dj-a-ante', null, [h('i', 'pip late rojo'), h('span', 'mono', 'ahora · ' + hm(hh)), m.modo === 'bloque' && a.a != null ? h('span', 'mono d', hm(a.de) + '–' + hm(a.a)) : null]),
       h('div', 'dj-a-t', null, [chip, h('div', null, null, [h('p', 'dj-a-n', may(t)), sub ? h('p', 'dj-a-s', sub) : null])]), reg);
+    pintaReloj(l, ah, hh, m);
     var s = m.sig;
     if (s) {
       var led = W.LiosLed.pon(h('span', 'led brilla'), cuenta(m.falta), null, 'en ' + J.dur(m.falta));
       var ts = s.k === 'dormir' ? 'a dormir' : s.k === 'despertar' ? 'me levanto' : s.t;
       if (s.clave === 'gimnasio' && e && e.nombre && !e.descanso) ts += ' · ' + (e.correr ? 'correr' : e.nombre);
       hero.append(h('div', 'dj-a-sig ' + s.canal, null, [h('div', 'dj-a-q', null, [h('span', 'mono', 'luego · ' + hm(s.de)), h('p', null, null, [ico(s.k === 'rec' ? 'i-campana' : s.k === 'nota' ? 'i-cal' : (J.ICONOS[s.ic] || J.ICONOS.libre)[0]), h('b', null, may(ts))])]), led]));
+    }
+  }
+  /* el reloj (17/12, cuerpo.js): batería y pasos de hoy en la placa de AHORA; y, si las últimas noches van cortas, un aviso suave para dormir a su hora
+     (desde las 14:00 o ya de noche) */
+  function pintaReloj(l, ah, hh, m) {
+    var C = W.LiosCuerpo, g = C && C.datos(), hoy = D.iso(ah); suenoN.textContent = ''; suenoN.hidden = true;
+    if (!g) return;
+    var ya = C.ahora(g, hoy);
+    if (ya) {
+      var bb = ya.bb != null ? h('span', 'bat', null, [d.createTextNode('batería'), h('span', 'cu-bb', null, [h('i')]), h('b', null, String(ya.bb))]) : null;
+      if (bb) bb.querySelector('.cu-bb i').style.setProperty('--p', ya.bb + '%');
+      var ps = ya.pasos != null ? h('span', 'pasos' + (ya.pasos >= C.META_PASOS ? ' ok' : ''), null, [h('i'), h('b', null, C.miles(ya.pasos)), d.createTextNode('pasos')]) : null;
+      var fila = h('div', 'cu-m', null, [bb, ps]); fila.setAttribute('aria-label', (ya.bb != null ? 'Batería ' + ya.bb + '. ' : '') + (ya.pasos != null ? ya.pasos + ' pasos hoy' : ''));
+      hero.appendChild(fila);
+    }
+    var poco = C.duermesPoco(g, hoy), dor = l.filter(function (x) { return x.k === 'dormir' })[0];
+    if (poco && dor && (hh >= 14 || m.modo === 'noche') && hh < dor.de + 1) {
+      suenoN.hidden = false;
+      suenoN.appendChild(h('p', 'cu-dormir', null, [ico('i-luna'), h('span', null, null, [d.createTextNode('Tus últimas ' + poco.noches + ' noches: '), h('b', null, C.durac(poco.media)), d.createTextNode(' de media. Hoy, a la cama a las ' + hm(dor.de) + '; mañana lo notas.')])]));
     }
   }
   /* la línea de hoy: lo pasado se pliega en una fila (salvo un aviso sin marcar, que sigue a la vista); el bloque de ahora lleva su barra; la raya roja marca el momento si estás entre dos cosas */

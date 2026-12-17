@@ -197,6 +197,22 @@ const LiosNube = (() => {
       return { rutinas: r[0].data || [], items: r[1].data || [], sesiones: (r[2].data || []).filter(x => x.notas !== 'descartado') };   // descartado = como si no hubiera entrenado (Kai 17/12)
     } catch (e) { return loc }
   }
+  /* Garmin (17/12, cuerpo.js): 6 semanas de días y noches y medio año de actividades, solo lectura (RLS del dueño). Lo último que llegó
+     se guarda en el móvil (lios-garmin): sin red o sin sesión sale eso. Lo sube el PC (sync/garmin.py, cada 30 min). */
+  async function garmin() {
+    const G = 'lios-garmin', guardado = leeJ(G);
+    if (!sb || !navigator.onLine || !(await sesion())) return guardado;
+    const dia = n => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+    try {
+      const r = await Promise.all([sb.from('garmin_dia').select('fecha,hrv,fc_reposo,pasos,estres,body_battery,datos').gte('fecha', dia(42)).order('fecha'),
+        sb.from('sueno').select('noche,dormir,despertar,horas,puntuacion,fases').eq('origen', 'garmin').gte('noche', dia(42)).order('noche'),
+        sb.from('actividades').select('id,fecha,inicio,tipo,distancia_m,duracion_s,fc_media,ritmo,datos').gte('fecha', dia(183)).order('fecha', { ascending: false }).limit(300)]);
+      if (r.some(x => x.error)) return guardado;
+      const g = { t: new Date().toISOString(), dias: r[0].data || [], noches: r[1].data || [], acts: r[2].data || [] };
+      try { localStorage.setItem(G, JSON.stringify(g)) } catch (e) {}
+      return g;
+    } catch (e) { return guardado }
+  }
   const pushPosible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!cfg.vapid;
   async function activarAvisos() {
     if (!pushPosible()) throw new Error('push');
@@ -210,5 +226,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, correo: async () => { const s = await sesion(); return s && s.user ? s.user.email || '' : '' }, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, garmin, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, correo: async () => { const s = await sesion(); return s && s.user ? s.user.email || '' : '' }, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

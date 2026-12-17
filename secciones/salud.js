@@ -295,7 +295,7 @@ LiosSecciones.registra({
     var srv = S.servicio(W), sb = srv.sb, api = srv.api, cola = srv.cola, uuid = srv.uuid, leeLS = srv.leeLS, ponLS = srv.ponLS, ahora = function () { return new Date() };
     var cache = leeLS('lios-salud-cache') || { ficheros: [] };
     var estado = { vista: 'inicio', dek: null, env: leeLS('lios-salud-clave'), racion: 2, ultima: null, frase: null, codigo: null, ocupado: '', aviso: '',
-      carne: null, carneCif: leeLS('lios-salud-carne'), edita: null, su: null, tocado: false };
+      carne: null, carneCif: leeLS('lios-salud-carne'), edita: null, su: null, tocado: false, cu: { dia: null } };
     var NS = 'http://www.w3.org/2000/svg';
     var h = function (tag, cls, txt, hijos) { var n = d.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; (hijos || []).forEach(function (x) { if (x) n.appendChild(x) }); return n };
     var ico = function (nombre, cls) { if (!d.createElementNS) return h('i'); var s = d.createElementNS(NS, 'svg'), u = d.createElementNS(NS, 'use'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + nombre); s.appendChild(u); return s };
@@ -415,6 +415,8 @@ LiosSecciones.registra({
     function dibujaInicio() {
       var hoy = srv.alDia(), toca = S.franjaPorHora(ahora()), ult = hoy.comidas.filter(function (c) { return c.id === estado.ultima })[0];
       if (!ult) estado.ultima = null;
+      /* el reloj (17/12, cuerpo.js): veredicto de hoy, anoche, 4 semanas de sueño (toca un día), HRV, pulso, semana de pasos y batería */
+      if (W.LiosCuerpo) { var cu = W.LiosCuerpo.salud(d, W.LiosCuerpo.datos(), ahora(), estado.cu, dibuja); if (cu) el.appendChild(cu) }
       /* comida: un botón con dibujo por franja; la ración, en plato */
       var hechas = {}; hoy.comidas.forEach(function (c) { if (!hechas[c.franja]) hechas[c.franja] = c });
       var grid = h('div', 'sal-comidas'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Apuntar una comida');
@@ -513,6 +515,6 @@ LiosSecciones.registra({
     }
     var LiosSaludIco = { desayuno: 'taza', comida: 'cubiertos', merienda: 'manzana', cena: 'cuenco' };
     dibuja(); srv.sube().then(srv.refresca, srv.refresca).then(refrescaDocs, refrescaDocs);
-    if (typeof addEventListener === 'function') addEventListener('online', refrescaDocs);
+    if (typeof addEventListener === 'function') { addEventListener('online', refrescaDocs); addEventListener('lios-garmin', function () { if (!estado.arrastra && estado.vista === 'inicio' && !estado.frase && !estado.codigo) dibuja() }) }
   }
 });
