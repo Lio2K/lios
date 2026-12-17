@@ -25,6 +25,8 @@
 
   function inicia() {
     arrancaRuta(); pintaHoy(); carga(); arranca(); estado();
+    /* 17/12: con un entreno abierto, Kai se monta ya (aunque abras otra pestaña): cierra solo a las 2 h y pone la píldora con el tiempo */
+    if (leeLS('lios-ent-sesion') || leeLS('lios-ent-plan')) monta('entrenador', $('#panel-kai'));
     LiosSecciones.cargar('salud').then(() => { srv = LiosSalud.servicio(window); srv.oye(pintaHoy); pintaHoy(); return srv.sube().then(srv.refresca) }).catch(() => {});
     setInterval(() => { if (new Date().toDateString() !== H.dia) { H.dia = new Date().toDateString(); carga() } else pintaHoy() }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pintaHoy() });

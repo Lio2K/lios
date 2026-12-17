@@ -82,3 +82,11 @@ Sin equivalente con imagen y autor en wger, o descartada a mano por dudas de der
 | Bicicleta estática | cardio | wger no tiene ese ejercicio con imagen y autor |
 | Remo ergómetro | cardio | wger no tiene ese ejercicio con imagen y autor |
 | Burpee | cardio | wger no tiene ese ejercicio con imagen y autor |
+
+## Fotos del bucket privado `ejercicios` (no están en esta carpeta)
+
+Las fotos de dos fotogramas que ve la app con URL firmada salen de **free-exercise-db** (https://github.com/yuhonas/free-exercise-db). Sus datos son Unlicense; sus imágenes tienen **origen sin aclarar** (https://github.com/yuhonas/free-exercise-db/issues/13). Por eso no se publican: solo las ve el dueño, en un bucket privado. Cambios hechos a cada foto: reducida a 400 px de ancho (480 en la carga de #1905) y convertida a WebP. Catálogo completo del 17/12/2026: ver `entrenador/FUENTES_EJERCICIOS.md`.
+
+| Carpeta del bucket | Ejercicio | Original | Autor | Licencia |
+|---|---|---|---|---|
+| `perro-de-caza/` | Perro de caza | [Bird Dog (wger 1572)](https://wger.de/en/exercise/1572/view): https://wger.de/media/exercise-images/1572/3d14e761-a73d-49da-8804-f3016a7573ff.png | Settebello | [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es) |

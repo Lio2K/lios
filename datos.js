@@ -178,12 +178,12 @@ const LiosNube = (() => {
   const leeJ = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
   async function entrenoDatos() {
     const copia = leeJ('lios-ent-cache') || {};
-    const loc = { rutinas: copia.rutinas || [], items: copia.items || [], sesiones: copia.sesiones || [] };
+    const loc = { rutinas: copia.rutinas || [], items: copia.items || [], sesiones: (copia.sesiones || []).filter(x => x.notas !== 'descartado') };
     if (!sb || !navigator.onLine || !(await sesion())) return loc;
     try {
-      const r = await Promise.all([sb.from('rutinas').select('id,nombre,creado,dias,tipo').eq('activa', true).then(x => x.error ? sb.from('rutinas').select('id,nombre,creado,dias').eq('activa', true) : x).then(x => x.error ? sb.from('rutinas').select('id,nombre,creado').eq('activa', true) : x), sb.from('rutina_ejercicios').select('rutina_id,series_obj'), sb.from('sesiones').select('rutina_id,fecha').order('fecha', { ascending: false }).limit(10)]);
+      const r = await Promise.all([sb.from('rutinas').select('id,nombre,creado,dias,tipo').eq('activa', true).then(x => x.error ? sb.from('rutinas').select('id,nombre,creado,dias').eq('activa', true) : x).then(x => x.error ? sb.from('rutinas').select('id,nombre,creado').eq('activa', true) : x), sb.from('rutina_ejercicios').select('rutina_id,series_obj'), sb.from('sesiones').select('rutina_id,fecha,notas').order('fecha', { ascending: false }).limit(10)]);
       if (r.some(x => x.error)) return loc;
-      return { rutinas: r[0].data || [], items: r[1].data || [], sesiones: r[2].data || [] };
+      return { rutinas: r[0].data || [], items: r[1].data || [], sesiones: (r[2].data || []).filter(x => x.notas !== 'descartado') };   // descartado = como si no hubiera entrenado (Kai 17/12)
     } catch (e) { return loc }
   }
   const pushPosible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!cfg.vapid;
