@@ -199,6 +199,7 @@ var LiosDia = (function () {
         fuerte: bien ? 'Vas bien,' : 'Vas por encima,', frase: (normal == null ? 'sin saber aún lo normal a hoy.' : bien ? 'por debajo de lo normal.' : 'más que lo normal a hoy.') + (frac > .05 ? ' A este ritmo cierras la semana en unos ' + usd(Math.round(gs / frac / 10) * 10) + '.' : '') };
     }
     salaDeControl(r, v, tareas, act, ahora);
+    r.detalle = detalle(v.detalle, ahora); r.plan = plan(v.plan, ahora);
     return r;
   }
 
@@ -247,11 +248,46 @@ var LiosDia = (function () {
     } : null;
   }
 
+  /* 17/12, «al kingdom le falta mucha info»: detalle (qué hace cada rol ahora, desde cuándo y en qué proyecto; la cola; las 5 últimas
+     terminadas con su línea de resultado; los proyectos activos) y uso del plan frente al tope del 90 %. Lo sube sync/sincronizar.py
+     (detalle_kingdom). Sin el campo, null: la pantalla dice «sin dato», nunca inventa. */
+  var txt = function (x, n) { x = x == null ? '' : String(x).replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1) + '…' : x };
+  function cuandoTxt(s, ahora) {
+    var t = new Date(s); if (!s || isNaN(t)) return '';
+    return mismoDia(t, ahora) ? hhmm(horas(t)) : mismoDia(t, new Date(ahora - 864e5)) ? 'ayer ' + hhmm(horas(t)) : t.getDate() + '/' + (t.getMonth() + 1) + ' ' + hhmm(horas(t));
+  }
+  function llevaTxt(s, ahora) {
+    var t = new Date(s); if (!s || isNaN(t)) return '';
+    var m = Math.max(0, Math.round((ahora - t) / 60000));
+    return m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '') : Math.floor(m / 1440) + ' d';
+  }
+  function detalle(d, ahora) {
+    if (!d || typeof d !== 'object') return null;
+    var lista = function (a, n) { return (Array.isArray(a) ? a : []).filter(function (x) { return x && x.t }).slice(0, n) };
+    var base = function (x) { return { rol: rolTxt(x.rol), t: txt(x.t, 80), p: txt(x.p, 40) } };
+    return {
+      curso: lista(d.curso, 8).map(function (x) { var b = base(x); b.desde = cuandoTxt(x.desde, ahora); b.lleva = llevaTxt(x.desde, ahora); return b }),
+      cola: lista(d.cola, 5).map(base),
+      ultimas: lista(d.ultimas, 5).map(function (x) { var b = base(x); b.h = cuandoTxt(x.fin, ahora); b.r = txt(x.r, 120); return b }),
+      proyectos: (Array.isArray(d.proyectos) ? d.proyectos : []).filter(function (x) { return x && x.p }).slice(0, 6).map(function (x) {
+        return { p: txt(x.p, 40), estado: txt(x.estado, 40), sig: txt(x.sig, 140), curso: +x.curso || 0, cola: +x.cola || 0, alta: x.alta === true } })
+    };
+  }
+  function plan(p, ahora) {
+    if (!p || typeof p !== 'object') return null;
+    var pct = typeof p.pct === 'number' && isFinite(p.pct) && p.pct >= 0 && p.pct <= 100 ? p.pct : null;
+    var tope = typeof p.tope === 'number' && p.tope > 0 && p.tope <= 100 ? p.tope : 90;
+    var re = new Date(p.reinicio), de = new Date(p.de);
+    return { pct: pct, tope: tope, queda: pct == null ? null : Math.max(0, Math.round((tope - pct) * 10) / 10), pasa: pct != null && pct >= tope,
+      reinicio: isNaN(re) ? '' : DIAS[re.getDay()] + ' ' + re.getDate() + ' · ' + hhmm(horas(re)),
+      hoy: txt(p.hoy, 140), de: isNaN(de) || !p.de ? '' : (mismoDia(de, ahora) ? 'de las ' + hhmm(horas(de)) : 'del ' + de.getDate() + '/' + (de.getMonth() + 1)) };
+  }
+
   /* «lun, mar, jue y vie» para los recordatorios con días */
   var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   function diasTxt(d) { if (!Array.isArray(d) || !d.length || d.length === 7) return ''; var l = d.slice().sort(function (a, b) { return (a || 7) - (b || 7) }).map(function (x) { return DIAS[x] }); return l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] }
 
   return { esCorrer: esCorrer, horario: horario, HORARIO: HORARIO, CAMPOS: CAMPOS, aHoras: aHoras, aTexto: aTexto, tipo: tipo, hitos: hitos, horasComida: horasComida, franja: franja, silencio: silencio, diasTxt: diasTxt,
     kai: kai, caraDeKai: caraDeKai, CARAS: CARAS, iso: iso, cuentas: cuentas, rango: rango, marcas: marcas, siguiente: siguiente, hecho: hecho, falta: falta, fecha: fecha, recsHoy: recsHoy, recsVisibles: recsVisibles,
-    siguienteVez: siguienteVez, entreno: entreno, entrenoTxt: entrenoTxt, kingdom: kingdom, FRANJAS: FRANJAS, ICONO: ICONO, hhmm: hhmm, hm: hm, horas: horas, REP: REP };
+    siguienteVez: siguienteVez, entreno: entreno, entrenoTxt: entrenoTxt, kingdom: kingdom, kingdomDetalle: detalle, kingdomPlan: plan, FRANJAS: FRANJAS, ICONO: ICONO, hhmm: hhmm, hm: hm, horas: horas, REP: REP };
 })();

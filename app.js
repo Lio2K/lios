@@ -532,7 +532,7 @@
     km.append(b, k && k.desde ? 'datos de ' + k.desde : 'sin datos del PC');
     if (!k) return vacio(c);
     if (k.viejo) { const a = el('div', 'k-aviso'); a.setAttribute('role', 'status'); a.append(el('i', 'pip off'), el('p', null, 'El PC no ha subido nada desde ' + (k.desde || 'hace rato') + '.'), el('span', 's', 'Lo de abajo es lo último que llegó: puede haber cambiado.')); c.append(a) }
-    (kv === 'equipo' ? vEquipo : kv === 'calidad' ? vCalidad : vSala)(c, k);
+    (kv === 'equipo' ? vEquipo : kv === 'calidad' ? vCalidad : kv === 'tareas' ? vTareas : vSala)(c, k);
   }
   function director(k) {
     const d = el('section', 'kpanel k-dir'), loi = el('img', 'loi'); loi.src = 'loi.svg'; loi.alt = 'Loi'; loi.width = 96; loi.height = 112;
@@ -572,12 +572,60 @@
     });
     if (!k.salidas.length) ol.append(el('li', 'sal nada', 'Tablero vacío: no hay tareas en marcha ni en cola.'));
     tb.append(ol); c.append(tb);
-    if (k.gasto) {
+    if (k.plan) c.append(planPanel(k.plan, k.gasto));
+    else if (k.gasto) {
       const g = k.gasto, l = el('div', 'kpanel gasto'), ci = el('div', 'cifra'), pi = el('div', 'regla'), s = el('p', 's');
       ci.append(ledEl('brilla', String(Math.round(parseFloat(g.cifra))), g.cifra), el('span', 'mono', '$ ' + g.tope.replace(/\s*\$$/, '')));
       const on = Math.round(g.g / 5), hh = g.h == null ? -1 : Math.min(19, Math.floor(g.h / 5));
       for (let i = 0; i < 20; i++) pi.append(el('i', (i < on ? 'on' : '') + (i === hh ? ' hoy' : '')));
       s.append(el('b', null, g.fuerte), ' ' + g.frase); l.append(kph(el('i', 'pip'), 'gasto del Kingdom', g.pct), ci, pi, s); c.append(l)
+    }
+  }
+  /* 17/12 («al kingdom le falta mucha info»): uso REAL del plan frente al tope del 90 % (lo apunta Loi con get_usage) y la vista TAREAS:
+     qué hace cada rol ahora, desde cuándo y en qué proyecto; lo siguiente en la cola; las 5 últimas con su resultado; los proyectos activos */
+  function planPanel(p, g) {
+    const l = el('section', 'kpanel gasto k-plan'), ci = el('div', 'cifra'), rg = el('div', 'regla2'), fi = el('i'), mk = el('b');
+    l.append(kph(el('i', 'pip' + (p.pasa ? ' late' : '')), 'uso del plan', p.de ? 'dato ' + p.de : 'semana'));
+    ci.append(ledEl(p.pct == null ? 'apagado' : 'brilla' + (p.pasa ? ' rojo' : ''), p.pct == null ? '--' : String(Math.round(p.pct)), p.pct == null ? 'uso del plan: sin dato' : Math.round(p.pct) + ' por ciento'),
+      el('span', 'mono', '% de ' + p.tope + ' %'));
+    fi.style.setProperty('--p', (p.pct == null ? 0 : Math.min(100, p.pct)) + '%'); mk.style.setProperty('--p', p.tope + '%'); rg.append(fi, mk);
+    const s = el('p', 's');
+    if (p.pct == null) s.append(el('b', null, 'Sin dato.'), ' Loi aún no ha apuntado el uso real de esta semana.' + (g ? ' El Kingdom calcula ' + g.cifra + ' ' + g.tope + '.' : ''));
+    else if (p.pasa) s.append(el('b', null, 'En el tope.'), ' El Kingdom se para hasta que se renueve; el 10 % que queda es tuyo.');
+    else s.append(el('b', null, 'Quedan ' + String(p.queda).replace('.', ',') + ' puntos'), ' hasta el tope; el 10 % de arriba es tuyo.');
+    l.append(ci, rg, s);
+    if (p.reinicio) l.append(kph(null, 'se renueva', p.reinicio));
+    if (p.hoy) { const h = el('p', 's hoy'); h.append(el('b', null, 'Hoy: '), p.hoy); l.append(h) }
+    return l
+  }
+  function vTareas(c, k) {
+    const d = k.detalle;
+    if (!d) { const p = el('section', 'kpanel k-nada'); p.append(el('p', 'dice', 'Aún no llega el detalle.'), el('p', 's', 'Tu PC todavía no sube qué hace cada uno. Cuando lo haga, verás aquí cada tarea con su título, desde cuándo va y lo que salió de las últimas.')); c.append(p); return }
+    const panel = (cls, pip, txt, der) => { const p = el('section', 'kpanel kdet ' + cls); p.append(kph(el('i', 'pip' + pip), txt, der)); return p };
+    const fila = (rol, t, s, hm) => { const li = el('li'), tt = el('span', 't'); tt.append(el('b', null, t), el('span', 's', s)); if (hm != null) li.append(el('span', 'hm', hm || '--:--')); li.append(tt, dymo(rol)); return li };
+    const a = panel('k-ya', d.curso.length ? ' late' : ' off', 'ahora mismo', d.curso.length ? d.curso.length + ' trabajando' : 'nadie'), ua = el('ul');
+    d.curso.forEach(x => ua.append(fila(x.rol, x.t, [x.p, x.lleva ? 'lleva ' + x.lleva : ''].filter(Boolean).join(' · '), x.desde)));
+    if (!d.curso.length) ua.append(el('li', 'nada', 'Nadie trabaja ahora.' + (d.cola.length ? ' Lo siguiente espera turno.' : '')));
+    a.append(ua); c.append(a);
+    const b = panel('k-sig', ' blanco', 'lo siguiente', d.cola.length ? 'en cola · ' + d.cola.length : 'cola vacía'), ub = el('ul');
+    d.cola.forEach(x => ub.append(fila(x.rol, x.t, x.p, null)));
+    if (!d.cola.length) ub.append(el('li', 'nada', 'No hay nada esperando turno.'));
+    b.append(ub); c.append(b);
+    const e = panel('k-ult', '', 'últimas terminadas', d.ultimas.length ? String(d.ultimas.length) : ''), ue = el('ul');
+    d.ultimas.forEach(x => { const li = fila(x.rol, x.t, x.p, x.h); if (x.r) li.querySelector('.t').append(el('span', 'r', x.r)); ue.append(li) });
+    if (!d.ultimas.length) ue.append(el('li', 'nada', 'Aún no hay tareas terminadas.'));
+    e.append(ue); c.append(e);
+    if (d.proyectos.length) {
+      const pr = panel('k-proy', ' blanco', 'proyectos activos', String(d.proyectos.length)), up = el('ul');
+      d.proyectos.forEach(x => {
+        const li = el('li'), cab = el('div', 'pc');
+        cab.append(el('b', null, x.p), el('span', 'mono est' + (x.alta ? ' alta' : ''), [x.alta ? 'prioridad alta' : '', x.estado].filter(Boolean).join(' · ')));
+        li.append(cab);
+        if (x.curso || x.cola) li.append(el('span', 'mono cu', [x.curso ? x.curso + ' en curso' : '', x.cola ? x.cola + ' en cola' : ''].filter(Boolean).join(' · ')));
+        if (x.sig) li.append(el('p', 'sig', x.sig));
+        up.append(li)
+      });
+      pr.append(up); c.append(pr)
     }
   }
   function vEquipo(c, k) {
