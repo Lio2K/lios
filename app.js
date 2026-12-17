@@ -570,8 +570,8 @@
     LiosNube.alCambiar(() => { entra() }); await entra();
     $('#formAcceso').onsubmit = async e => {
       e.preventDefault(); correo = $('#correo').value.trim(); $('#accesoErr').textContent = '';
-      try { await LiosNube.enlace(correo); $('#accesoTexto').textContent = 'Enlace enviado. Ábrelo en este móvil o pega el código.'; $('#formCodigo').hidden = false }
-      catch (x) { $('#accesoErr').textContent = 'No se pudo mandar el enlace.' }
+      try { await LiosNube.enlace(correo); $('#accesoTexto').textContent = 'Enlace enviado. Copia el enlace del correo (mantén pulsado el botón) y pégalo aquí.'; $('#formCodigo').hidden = false }
+      catch (x) { $('#accesoErr').textContent = /rate|second|segundo/i.test(x && x.message || '') ? 'Espera un minuto antes de pedir otro enlace.' : 'No se pudo mandar el enlace.'; $('#formCodigo').hidden = false }
     };
     $('#formCodigo').onsubmit = async e => { e.preventDefault(); $('#accesoErr').textContent = ''; try { await LiosNube.codigo(correo, $('#codigo').value.trim()) } catch (x) { $('#accesoErr').textContent = 'Código no válido o caducado.' } }
   }

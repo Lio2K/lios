@@ -75,7 +75,9 @@ const LiosNube = (() => {
   const uuid = () => crypto.randomUUID();
   async function sesion() { if (!sb) return null; const { data } = await sb.auth.getSession(); return data.session }
   async function enlace(correo) { const { error } = await sb.auth.signInWithOtp({ email: correo, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } }); if (error) throw error }
-  async function codigo(correo, token) { const { error } = await sb.auth.verifyOtp({ email: correo, token, type: 'email' }); if (error) throw error }
+  // vale el código de 6 cifras o el enlace del correo pegado entero (la app de Android no puede abrir el enlace)
+  function deEnlace(t) { try { var u = new URL(t); var h = u.searchParams.get('token') || u.searchParams.get('token_hash'); return h ? { token_hash: h, type: u.searchParams.get('type') || 'magiclink' } : null } catch (e) { return null } }
+  async function codigo(correo, token) { const l = deEnlace(token); const { error } = await (l ? sb.auth.verifyOtp(l) : sb.auth.verifyOtp({ email: correo, token, type: 'email' })); if (error) throw error }
   /* Sube la cola. Un id repetido (23505) cuenta como subido: reintentar nunca duplica. Devuelve cuántos quedan. */
   async function subir() {
     if (!sb || !navigator.onLine || !(await sesion())) return (await LiosCola.todos()).length;
