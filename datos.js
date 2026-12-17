@@ -147,15 +147,26 @@ const LiosNube = (() => {
   async function horario() {
     let guardado = null; try { guardado = JSON.parse(localStorage.getItem(HOR)) } catch (e) {}
     if (!sb || !navigator.onLine || !(await sesion())) return guardado;
-    try { const { data, error } = await sb.from('horario').select('tipo,' + LiosDia.CAMPOS.join(',')); if (error || !data || !data.length) return guardado; try { localStorage.setItem(HOR, JSON.stringify(data)) } catch (e) {} return data } catch (e) { return guardado }
+    try {
+      let { data, error } = await sb.from('horario').select('tipo,bloques,' + LiosDia.CAMPOS.join(','));
+      if (error) ({ data, error } = await sb.from('horario').select('tipo,' + LiosDia.CAMPOS.join(',')));   // sin la migración de los bloques (17/12)
+      if (error || !data || !data.length) return guardado; try { localStorage.setItem(HOR, JSON.stringify(data)) } catch (e) {} return data
+    } catch (e) { return guardado }
   }
   /* guarda un tipo de día ('laborable' | 'finde') con sus horas en decimal (null = sin hora); necesita red */
-  async function guardaHorario(tipo, horas) {
+  /* bloques (17/12, página «día»): la rutina entera, solo en la fila 'laborable'. Sin la columna (migración sin aplicar) se sube lo demás y
+     los bloques se quedan en el móvil (lios-bloques, lo guarda app.js); devuelve false en ese caso */
+  async function guardaHorario(tipo, horas, bloques) {
     if (!sb) throw new Error('sin conexión');
     const fila = { tipo, cambiado: new Date().toISOString() }; LiosDia.CAMPOS.forEach(c => { fila[c] = horas[c] == null ? null : LiosDia.aTexto(horas[c]) });
-    const { error } = await sb.from('horario').upsert(fila, { onConflict: 'tipo' }); if (error) throw error;
+    let subidos = !!bloques; if (bloques) fila.bloques = bloques;
+    let { error } = await sb.from('horario').upsert(fila, { onConflict: 'tipo' });
+    if (error && bloques && /bloques/.test(String(error.message))) { delete fila.bloques; subidos = false; ({ error } = await sb.from('horario').upsert(fila, { onConflict: 'tipo' })) }
+    if (error) throw error;
     let l = []; try { l = JSON.parse(localStorage.getItem(HOR)) || [] } catch (e) {}
+    const viejo = l.filter(x => x.tipo === tipo)[0]; if (!fila.bloques && viejo && viejo.bloques) fila.bloques = viejo.bloques;
     try { localStorage.setItem(HOR, JSON.stringify(l.filter(x => x.tipo !== tipo).concat([fila]))) } catch (e) {}
+    return subidos;
   }
   async function quitarRecordatorio(id) { const { error } = await sb.from('recordatorios').update({ activo: false }).eq('id', id); if (error) throw error }
   /* Marcar uno de HOY (#1912): el de una vez se desactiva; el que se repite pasa a su siguiente vez (LiosDia.siguienteVez).
@@ -199,5 +210,5 @@ const LiosNube = (() => {
     if (!pushPosible() || Notification.permission !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription());
   }
-  return { listo, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
+  return { listo, apuntesHoy, recordatorios, horario, guardaHorario, marcar, desmarcar, hechos, entrenoDatos, recordar, quitarRecordatorio, activarAvisos, avisosActivos, pushPosible, sesion, correo: async () => { const s = await sesion(); return s && s.user ? s.user.email || '' : '' }, enlace, codigo, subir, apuntar, vista, kaiHoy, alCambiar: f => sb && sb.auth.onAuthStateChange(f), salir: () => sb && sb.auth.signOut() };
 })();

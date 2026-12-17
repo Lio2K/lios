@@ -1,14 +1,15 @@
 /* LiOS · app (IDEA_19, sin PC). Desde #1912, HOY, SALUD y KINGDOM como la maqueta lios2 aprobada (#1897, diseno/lios2.html), en plano y sin 3D:
-   HOY = arco del día (dia.js) de despertar a dormir del horario del dueño (lios.horario, #1914; se edita en ajustes) con sus hitos, lo siguiente y cuánto falta, tarjeta del entreno que abre Kai, cuatro acciones de un toque (apuntar, comida según la hora,
+   HOY = arco del día (dia.js) de despertar a dormir del horario del dueño (lios.horario, #1914; desde el 17/12 se edita en la página «día») con sus hitos, lo siguiente y cuánto falta, tarjeta del entreno que abre Kai, cuatro acciones de un toque (apuntar, comida según la hora,
    agua y sueño; comida y agua por el servicio de la sección Salud, con su cola sin red), recordatorios de hoy marcables y el consejo de Kai.
-   KINGDOM = la vista que sube el PC dicha en frases (LiosDia.kingdom). Kai, hábitos y agenda son las secciones de antes (Kai no se toca: lo rediseña #1908).
+   KINGDOM = la vista que sube el PC dicha en frases (LiosDia.kingdom). Kai es la sección entrenador. DÍA (17/12, secciones/midia.js) junta rutina, hábitos y agenda.
+   AJUSTES (17/12): la tecla redonda de HOY abre los ajustes de verdad: cuenta, Garmin, avisos y horas de sueño, rutina y acerca de.
    Datos, cola sin red y cifrado en datos.js. El texto del usuario va siempre con textContent; nada de atributos style (CSP): CSSOM y clases. */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], raiz = document.documentElement, app = $('#app'), t = $('#t'), Q = new URLSearchParams(location.search);
   const QUIETO = Q.has('quieto') || matchMedia('(prefers-reduced-motion:reduce)').matches; if (QUIETO) raiz.classList.add('quieto');
-  const TABS = ['hoy', 'kai', 'habitos', 'agenda', 'kingdom'], P = TABS.map(x => $('#p-' + x)).concat($('#p-extra')), EXTRA = 5;
-  const SEC = { kai: 'entrenador', habitos: 'habitos', agenda: 'calendario' }, ALIAS = { entrenador: 'kai', calendario: 'agenda' };
-  const NOMBRE = { hoy: 'hoy', kai: 'kai', habitos: 'hábitos', agenda: 'agenda', kingdom: 'kingdom' };
+  const TABS = ['hoy', 'kai', 'dia', 'kingdom'], P = TABS.map(x => $('#p-' + x)).concat($('#p-extra')), EXTRA = TABS.length;
+  const SEC = { kai: 'entrenador', dia: 'midia' }, ALIAS = { entrenador: 'kai', habitos: 'dia', agenda: 'dia', calendario: 'dia', rutina: 'dia', midia: 'dia' };   // 17/12: hábitos y agenda viven en «día»
+  const NOMBRE = { hoy: 'hoy', kai: 'kai', dia: 'día', kingdom: 'kingdom' };
   const hhmm = LiosDia.hhmm, hm = LiosDia.hm, destino = LiosTexto.destino;
   const icono = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + n); s.append(u); return s };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e };
@@ -20,7 +21,7 @@
   const leeLS = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, ponLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
 
   /* ── estado de HOY: lo de Supabase, lo que espera en la cola y lo guardado en el móvil para cuando no hay red ── */
-  const H = { hor: LiosDia.horario(leeLS('lios-horario')), recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, kaiF: null, dia: new Date().toDateString(), kin: leeLS('lios-kingdom'), ms: [], r: null };
+  const H = { hor: LiosDia.horario(leeLS('lios-horario')), bloques: leeLS('lios-bloques'), recs: leeLS('lios-recs') || [], apuntes: [], cola: [], ent: leeLS('lios-ent-cache') || {}, kaiRutina: null, kaiF: null, dia: new Date().toDateString(), kin: leeLS('lios-kingdom'), ms: [], r: null };
   let srv = null;   // servicio de la sección Salud (comida, agua y sueño de hoy, con su cola sin red)
 
   function inicia() {
@@ -74,9 +75,12 @@
   async function carga() {
     const [recs, ap, cola, ent] = await Promise.all([LiosNube.recordatorios().catch(() => null), LiosNube.apuntesHoy().catch(() => null), LiosCola.todos().catch(() => null), LiosNube.entrenoDatos().catch(() => null)]);
     if (recs) { H.recs = recs; ponLS('lios-recs', recs) } if (ap) H.apuntes = ap; if (cola) H.cola = cola; if (ent) H.ent = ent;
-    pintaHoy(); pintaRecLista(); pintaHorario();
+    pintaHoy(); pintaRecLista(); pintaAjustes();
     LiosNube.vista().catch(() => null).then(v => { if (v) { H.kin = v; pintaHoy() } });
-    LiosNube.horario().catch(() => null).then(f => { if (f) { H.hor = LiosDia.horario(f); pintaHoy(); pintaHorario() } });
+    LiosNube.horario().catch(() => null).then(f => {
+      if (f) { H.hor = LiosDia.horario(f); if (H.hor.bloques && !leeLS('lios-bloques-pend')) { H.bloques = H.hor.bloques; ponLS('lios-bloques', H.bloques) } pintaHoy(); pintaAjustes() }
+      if (leeLS('lios-bloques-pend') && H.bloques) subeRutina(H.bloques, null).catch(() => {})   // lo que se cambió sin red sube ahora
+    });
     LiosNube.kaiHoy().catch(() => null).then(f => { H.kaiRutina = f && f.dia === LiosDia.iso(new Date()) ? f.rutina_id || null : null; H.kaiF = f; pintaKai(f); pintaHoy() })
   }
   /* consejo de Kai: en HOY (lleva a la pestaña kai) y arriba de Kai; sin consejo de hoy no sale nada */
@@ -177,13 +181,15 @@
       const b = el('button', 'rfila'), tic = el('span', 'tic'); b.type = 'button'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', String(x.hecho)); tic.append(icono('ok'));
       b.append(tic, el('span', 't', x.t), el('span', 'd' + (!x.hecho && x.h < h ? ' tarde' : ''), hhmm(x.h)));
       if (x.rep && x.rep !== 'ninguna') b.setAttribute('aria-label', x.t + ', ' + LiosDia.REP[x.rep]);
-      b.onclick = async () => {
-        if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true');
-        try { if (x.hecho) await LiosNube.desmarcar(x.id, new Date()); else { await LiosNube.marcar(x, new Date()); if (navigator.vibrate) navigator.vibrate(20) } await carga() }
-        catch (e) { b.removeAttribute('aria-busy'); aviso('sin red: no se ha podido marcar') }
-      };
+      b.onclick = () => alternaRec(x, b);
       const li = el('li'); li.append(b); ul.append(li)
     })
+  }
+  /* marcar o desmarcar un recordatorio de hoy (HOY y la línea de «día») */
+  async function alternaRec(x, b) {
+    if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true');
+    try { if (x.hecho) await LiosNube.desmarcar(x.id, new Date()); else { await LiosNube.marcar(x, new Date()); if (navigator.vibrate) navigator.vibrate(20) } await carga() }
+    catch (e) { b.removeAttribute('aria-busy'); aviso('sin red: no se ha podido marcar') }
   }
   /* acciones de un toque */
   $('#r-apuntar').onclick = () => abre('#h-apunta');
@@ -207,8 +213,32 @@
       if (e && !e.descanso && e.nombre) l.push({ h: e.hora == null ? 12 : e.hora, t: e.correr ? 'correr' : 'entreno · ' + String(e.nombre).toLowerCase(), k: 'entreno', ic: e.correr ? 'correr' : 'pesa', pend: true, sinHora: e.hora == null });
       return l.sort((a, b) => a.h - b.h)
     },
-    sueno: () => leeLS('lios-sueno-7') || {}
+    sueno: () => leeLS('lios-sueno-7') || {},
+    /* página «día» (17/12): rango de hoy, recordatorios de hoy marcables, el entreno, la rutina y las horas de levantarse y dormir */
+    rango: d => LiosDia.rango(d || new Date(), saludHoy().sueno, H.hor),
+    recsHoy: () => LiosDia.recsHoy(H.recs, LiosNube.hechos(new Date()), new Date()),
+    alternaRec: (x, b) => alternaRec(x, b),
+    entreno: () => LiosDia.entreno({ rutinas: H.ent.rutinas, items: H.ent.items, sesiones: H.ent.sesiones, kaiRutina: H.kaiRutina, ahora: new Date(), horario: H.hor }),
+    horario: () => H.hor,
+    rutina: () => H.bloques,
+    guardaRutina: (l, leg) => subeRutina(l, leg),
+    guardaHora: (tipo, campo, v) => guardaHora(tipo, campo, v),
+    abreHoja: id => abre(id),
+    cierraHoja: () => cierra()
   };
+  /* la rutina en bloques: siempre al móvil (lios-bloques) y, con red, a lios.horario (fila laborable, con los campos de siempre que salen de los bloques).
+     Sin red o sin sesión queda pendiente (lios-bloques-pend) y sube en la siguiente carga. Devuelve 'nube' | 'movil'. */
+  async function subeRutina(l, leg) {
+    H.bloques = l; ponLS('lios-bloques', l); ponLS('lios-bloques-pend', true);
+    if (leg) { H.hor.laborable = Object.assign({}, H.hor.laborable, leg); pintaHoy() }
+    try { const ok = await LiosNube.guardaHorario('laborable', H.hor.laborable, l); ponLS('lios-bloques-pend', !ok); return ok ? 'nube' : 'movil' }   // sin la columna, se reintenta en cada carga
+    catch (e) { return 'movil' }
+  }
+  /* una hora suelta de lios.horario (despertar o dormir), desde ajustes y desde el editor de la rutina; necesita red */
+  async function guardaHora(tipo, campo, v) {
+    const nuevo = Object.assign({}, H.hor[tipo], { [campo]: v });
+    await LiosNube.guardaHorario(tipo, nuevo); H.hor[tipo] = nuevo; pintaHoy()
+  }
   $('#r-comida').onclick = async () => {
     const ah = new Date(), fr = franja(ah), sh = saludHoy();
     if (!srv || sh.comidas.some(c => c.franja === fr)) return ve('salud');
@@ -225,7 +255,7 @@
   function abre(id) { if (hoja) cierra(); hoja = $(id); hoja.inert = false; hoja.classList.add('si'); $('#velo').classList.add('si'); app.classList.add('fuera'); if (id === '#h-apunta') { modo = 'auto'; pintaVa(); setTimeout(() => t.focus({ preventScroll: true }), QUIETO ? 0 : 80) } }
   function cierra() { if (!hoja) return; hoja.classList.remove('si'); hoja.inert = true; hoja = null; $('#velo').classList.remove('si'); app.classList.remove('fuera'); if (location.hash === '#apunta') ruta('hoy') }
   $('#velo').onclick = cierra; addEventListener('keydown', e => { if (e.key === 'Escape') cierra() });
-  $$('.hojaf').forEach(h => { let y0 = null; h.addEventListener('pointerdown', e => { if (e.target.closest('button,input,textarea,select,a')) return; y0 = e.clientY }); h.addEventListener('pointermove', e => { if (y0 != null) h.style.translate = '0 ' + Math.max(0, e.clientY - y0) + 'px' }); const f = e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; h.style.translate = ''; if (d > 80) cierra() }; h.addEventListener('pointerup', f); h.addEventListener('pointercancel', f) });
+  $$('.hojaf').forEach(h => { let y0 = null; h.addEventListener('pointerdown', e => { if (e.target.closest('button,input,textarea,select,a')) return; if (h.classList.contains('alta') && (h.scrollTop > 0 || e.clientY - h.getBoundingClientRect().top > 64)) return; y0 = e.clientY }); h.addEventListener('pointermove', e => { if (y0 != null) h.style.translate = '0 ' + Math.max(0, e.clientY - y0) + 'px' }); const f = e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; h.style.translate = ''; if (d > 80) cierra() }; h.addEventListener('pointerup', f); h.addEventListener('pointercancel', f) });
   /* hoja de información (kingdom): título, texto y botón */
   function abreInfo(titulo, texto, extra) { const c = $('#h-info-c'); c.textContent = ''; const h3 = el('h3', null, titulo); h3.id = 'h-info-t'; c.append(h3); if (texto) c.append(el('p', null, texto)); if (extra) c.append(extra); abre('#h-info') }
 
@@ -312,34 +342,69 @@
     catch (x) { er.textContent = x && x.message === 'permiso' ? 'Sin permiso de notificaciones: no podré avisarte.' : 'No se pudieron activar los avisos en este móvil (' + String((x && (x.name || x.code)) || 'error') + ': ' + String((x && x.message) || '').slice(0, 80) + ').' }
   };
 
-  /* ── ajustes (#1914): el horario del dueño (lios.horario), una hoja con iconos; cada hora se guarda al cambiarla.
-        También deja quitar el aviso de serie «sal al gimnasio» (17:15 los días con rutina). ── */
-  const HOR_FILAS = [['despertar', 'sol', 'me levanto'], ['salir', 'ir', 'salgo de casa'], ['trabajo_ini', 'trabajo', 'empiezo a trabajar'], ['trabajo_fin', 'trabajo', 'salgo del trabajo'],
-    ['comida', 'cubiertos', 'como'], ['gimnasio', 'pesa', 'entreno'], ['dormir', 'luna', 'me acuesto']];
-  let horTipo = 'laborable';
-  function pintaHorario() {
-    const ul = $('#hor-filas'), x = H.hor[horTipo]; ul.textContent = '';
-    $('#hor-lab').setAttribute('aria-pressed', String(horTipo === 'laborable')); $('#hor-fin').setAttribute('aria-pressed', String(horTipo === 'finde'));
-    HOR_FILAS.forEach(([c, ic, txt]) => {
-      const li = el('li', 'hor-fila'), ch = el('span', 'ch c-hoy'), lb = el('label', 't', txt), inp = el('input', 'campo hora'), id = 'hor-' + c;
-      ch.append(icono(ic)); lb.htmlFor = id; inp.id = id; inp.type = 'time'; inp.step = 300; inp.value = LiosDia.aTexto(x[c]);
-      inp.required = c === 'despertar' || c === 'dormir';
-      inp.onchange = async () => {
-        const v = inp.value ? LiosDia.aHoras(inp.value) : null; if (v == null && inp.required) { inp.value = LiosDia.aTexto(x[c]); niega(inp); return }
-        const nuevo = Object.assign({}, H.hor[horTipo], { [c]: v }), tipo = horTipo;
-        try { await LiosNube.guardaHorario(tipo, nuevo); H.hor[tipo] = nuevo; pintaHoy(); aviso('horario guardado') } catch (e) { inp.value = LiosDia.aTexto(x[c]); aviso('sin red: no se ha guardado') }
-      };
-      li.append(ch, lb, inp); ul.append(li)
+  /* ── ajustes (17/12): la tecla redonda de HOY. Una hoja ordenada en grupos: cuenta (correo, datos por subir y salir), reloj (Garmin, garmin.js),
+        avisos y sueño (notificaciones en este móvil, horas de acostarse y levantarse = silencio de noche, aviso de serie «sal al gimnasio»),
+        tu día (abre el editor de la rutina en la página «día») y acerca de. El horario de antes (#1914) se edita ahora en «día». ── */
+  const grupo = (id, canal, titulo) => { const g = $(id), p = el('div', 'aj-placa'), t = el('p', 'aj-tit'); g.textContent = ''; t.append(el('i', 'pip ' + canal), el('span', 'mono', titulo)); g.append(t, p); return p };
+  function ajFila(ic, ti, su, ctl, cls) {
+    const f = el('div', 'aj-fila' + (cls ? ' ' + cls : '')), c = el('span', 'aj-ic'), x = el('div', 'aj-tx');
+    if (typeof ic === 'string') c.append(icono(ic)); else c.append(ic);
+    x.append(el('b', null, ti)); if (su) x.append(typeof su === 'string' ? el('span', 's', su) : su); f.append(c, x); if (ctl) f.append(ctl); return f
+  }
+  const ajBoton = (txt, cls, fn) => { const b = el('button', 'aj-b' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.onclick = fn; return b };
+  function ajHora(tipo, campo, etiqueta) {
+    const l = el('label', 'aj-hora'), i = el('input', 'campo hora'); i.type = 'time'; i.step = 300; i.required = true; i.value = LiosDia.aTexto(H.hor[tipo][campo]);
+    i.setAttribute('aria-label', etiqueta + (tipo === 'finde' ? ' el fin de semana' : ' entre semana'));
+    i.onchange = async () => {
+      const v = LiosDia.aHoras(i.value); if (v == null) { i.value = LiosDia.aTexto(H.hor[tipo][campo]); niega(i); return }
+      try { await guardaHora(tipo, campo, v); aviso('guardado'); pintaAvisos() } catch (e) { i.value = LiosDia.aTexto(H.hor[tipo][campo]); aviso('sin red: no se ha guardado') }
+    };
+    l.append(el('span', 'mono', etiqueta), i); return l
+  }
+  let salirSeguro = false;
+  async function pintaCuenta() {
+    const p = grupo('#aj-cuenta', 'c-hoy', 'cuenta'), co = await LiosNube.correo().catch(() => ''), n = (await LiosCola.todos().catch(() => [])).length;
+    const ini = el('span', 'aj-ini', (co || 'l').slice(0, 1).toUpperCase());
+    const sal = ajBoton(salirSeguro ? '¿seguro? toca otra vez' : 'salir', 'peligro', async () => {
+      if (!salirSeguro) { salirSeguro = true; pintaCuenta(); setTimeout(() => { salirSeguro = false; if (hoja === $('#h-ajustes')) pintaCuenta() }, 4000); return }
+      try { await LiosNube.salir(); cierra(); aviso('sesión cerrada') } catch (e) { aviso('no se pudo cerrar la sesión') }
     });
-    const gym = H.recs.filter(r => /^sal al gimnasio$/i.test(String(r.texto).trim()))[0], g = $('#hor-gym'); g.textContent = '';
+    p.append(ajFila(ini, co || 'sin sesión', co ? 'sesión guardada en este móvil' : 'entra con tu correo', co ? sal : null, 'cuenta'),
+      ajFila('vuelta', 'tus datos', n ? n + (n === 1 ? ' apunte espera' : ' apuntes esperan') + (navigator.onLine ? ' para subir' : ' a tener red') : 'todo subido · lo «solo yo», cifrado'))
+  }
+  async function pintaAvisos() {
+    const p = grupo('#aj-avisos', 'c-age', 'avisos y sueño'), ok = await Promise.race([LiosNube.avisosActivos().catch(() => false), new Promise(r => setTimeout(() => r(false), 1500))]), puede = LiosNube.pushPosible();
+    const est = ok ? el('span', 'aj-on', 'activados') : puede ? ajBoton('activar', 'sec', async e => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await LiosNube.activarAvisos(); aviso('avisos activados'); pintaAvisos() } catch (x) { b.disabled = false; aviso(x && x.message === 'permiso' ? 'sin permiso de notificaciones' : 'no se pudieron activar') }
+    }) : null;
+    p.append(ajFila('campana', 'avisos en este móvil', ok ? 'te llegan los recordatorios aunque la app esté cerrada' : puede ? 'sin activar: los recordatorios no te sonarán' : 'este navegador no deja avisar', est));
+    const L = H.hor.laborable, F = H.hor.finde, s = el('span', 's');
+    s.append('No te aviso de ', el('b', null, hhmm(L.dormir) + ' a ' + hhmm(L.despertar)), ' entre semana ni de ', el('b', null, hhmm(F.dormir) + ' a ' + hhmm(F.despertar)), ' el finde, salvo lo que pongas tú a esa hora.');
+    p.append(ajFila('luna', 'silencio de noche', s, null, 'larga'));
+    for (const [tipo, txt] of [['laborable', 'entre semana'], ['finde', 'fin de semana']]) {
+      const f = el('div', 'aj-horas'); f.append(el('span', 'aj-dia mono', txt), ajHora(tipo, 'dormir', 'me acuesto'), ajHora(tipo, 'despertar', 'me levanto')); p.append(f)
+    }
+    const gym = H.recs.filter(r => /^sal al gimnasio$/i.test(String(r.texto).trim()))[0];
     if (gym) {
-      const q = el('button', 'quita', 'quitar'); q.type = 'button'; q.setAttribute('aria-label', 'Quitar el aviso sal al gimnasio');
-      q.onclick = async () => { try { await LiosNube.quitarRecordatorio(gym.id); aviso('aviso quitado'); carga() } catch (e) { aviso('sin red: no se ha quitado') } };
-      g.append(fila('div', 'c-kai', 'campana', 'aviso «sal al gimnasio»', hhmm(LiosDia.horas(new Date(gym.proxima_at))) + ' · ' + (LiosDia.diasTxt(gym.dias) || LiosDia.REP[gym.repeticion]), q))
+      const q = ajBoton('quitar', 'txt', async () => { try { await LiosNube.quitarRecordatorio(gym.id); aviso('aviso quitado'); carga() } catch (e) { aviso('sin red: no se ha quitado') } });
+      q.setAttribute('aria-label', 'Quitar el aviso sal al gimnasio');
+      p.append(ajFila('pesa', 'aviso «sal al gimnasio»', hhmm(LiosDia.horas(new Date(gym.proxima_at))) + ' · ' + (LiosDia.diasTxt(gym.dias) || LiosDia.REP[gym.repeticion]), q, 'c-kai'))
     }
   }
-  $('#b-ajustes').onclick = () => { pintaHorario(); abre('#h-horario'); if (window.LiosGarmin) LiosGarmin.pinta($('#garmin-caja')) };
-  $('#hor-lab').onclick = () => { horTipo = 'laborable'; pintaHorario() }; $('#hor-fin').onclick = () => { horTipo = 'finde'; pintaHorario() };
+  function pintaRutinaAj() {
+    const p = grupo('#aj-rutina', 'c-age', 'tu día'), b = el('button', 'aj-fila toca'), c = el('span', 'aj-ic'), x = el('div', 'aj-tx'), n = Array.isArray(H.bloques) ? H.bloques.length : null;
+    b.type = 'button'; c.append(icono('dia')); x.append(el('b', null, 'tu rutina'), el('span', 's', n == null ? 'la de serie: trabajo, comida, gimnasio y cena' : n + (n === 1 ? ' bloque' : ' bloques') + ' · cambia nombres, horas y días'));
+    b.append(c, x, icono('chev')); b.onclick = () => { cierra(); ve('dia'); setTimeout(() => window.LiosDiaEditor && window.LiosDiaEditor(), QUIETO ? 0 : 380) }; p.append(b)
+  }
+  async function pintaAcerca() {
+    const p = grupo('#aj-acerca', 'c-kin', 'acerca de'), v = await caches.keys().then(k => (k.filter(x => /^lios-v\d+$/.test(x)).sort().pop() || '').replace('lios-', '')).catch(() => '');
+    const cab = el('div', 'aj-marca'), lo = el('span', 'logo3'); LiosLed.matrizEn(lo, 'LiOS', 'lios'); cab.append(lo, el('span', 'dymo', 'LIO2K™'), el('span', 'mono', (v || 'v—') + ' · pwa'));
+    p.append(cab, el('p', 'aj-txt', 'Tu día, Kai y el Kingdom en el móvil, sin depender del PC. Lo «solo yo» va cifrado y la frase nunca sale de aquí.'),
+      el('p', 'aj-lic mono', 'Archivo y Anybody (OFL) · iconos Lucide (ISC) · supabase-js (MIT) · ejercicios de catálogos libres'))
+  }
+  function pintaAjustes() { if (hoja !== $('#h-ajustes')) return; pintaCuenta(); pintaAvisos(); pintaRutinaAj(); pintaAcerca() }
+  $('#b-ajustes').onclick = () => { abre('#h-ajustes'); pintaAjustes(); if (window.LiosGarmin) LiosGarmin.pinta($('#garmin-caja')) };
 
   /* ── kingdom v23 (#2208): SALA DE CONTROL, como la simulación que le gustó al dueño (IDEA_17/v3/arte/kingdom/ui/sala.html), en tres vistas
      con sub-pestañas: sala (Loi director, contadores LED, te espera y tablero de salidas), equipo (rack: un módulo por rol con piloto, Dymo y LED)
@@ -475,7 +540,7 @@
   let correo = '';
   async function arranca() {
     if (!LiosNube.listo) { $('#acceso').hidden = false; $('#formAcceso').hidden = true; $('#accesoTexto').textContent = 'Falta configurar la app (config.js).'; return }
-    const entra = async () => { const s = await LiosNube.sesion(); $('#acceso').hidden = !!s; if (s) { await LiosNube.subir().catch(() => {}); estado(); carga(); if (act === 4) kingdom() } };
+    const entra = async () => { const s = await LiosNube.sesion(); $('#acceso').hidden = !!s; if (s) { await LiosNube.subir().catch(() => {}); estado(); carga(); if (act === TABS.indexOf('kingdom')) kingdom() } };
     LiosNube.alCambiar(() => { entra() }); await entra();
     $('#formAcceso').onsubmit = async e => {
       e.preventDefault(); correo = $('#correo').value.trim(); $('#accesoErr').textContent = '';

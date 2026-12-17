@@ -47,6 +47,9 @@ var LiosDia = (function () {
       if (o.despertar == null) o.despertar = HORARIO[k].despertar; if (o.dormir == null) o.dormir = HORARIO[k].dormir;
       r[k] = o;
     });
+    /* 17/12 (página «día»): la rutina en bloques va en la fila 'laborable' (lios.horario.bloques); sin la columna o vacía, null */
+    var lab = (filas || []).filter(function (x) { return x && x.tipo === 'laborable' })[0];
+    r.bloques = lab && Array.isArray(lab.bloques) ? lab.bloques : null;
     return r;
   }
   /* tramo del arco: de despertar a dormir del horario. Sábado y domingo: desde que se despertó (sueño de esta noche) si lo hay */

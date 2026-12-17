@@ -10,3 +10,12 @@
 .garmin .g-err{font-size:14px;line-height:1.4;color:var(--c-kin);margin:0 0 12px}
 .garmin .g-nota{font-size:13px;color:var(--gris);margin:8px 0 0}.garmin .g-nota:empty{display:none}
 .garmin .g-form{display:flex;flex-direction:column;gap:10px}
+.garmin a.tecla{text-decoration:none}
+.garmin .g-guia{display:flex;flex-direction:column;gap:12px}
+.garmin .g-pasos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.garmin .g-pasos li{display:flex;align-items:flex-start;gap:12px}
+.garmin .g-num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 var(--mono);color:#0a0a0a;background:var(--blanco)}
+.garmin .g-paso{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--blanco)}.garmin .g-paso small{font-size:13px;color:var(--gris)}
+.garmin .g-planb{margin-top:14px;border-top:1px solid var(--linea);padding-top:10px}
+.garmin .g-planb summary{cursor:pointer;font:400 12px/2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gris)}
+.garmin .g-planb .g-txt{margin:6px 0 10px}

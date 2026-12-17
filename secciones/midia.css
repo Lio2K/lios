@@ -1,0 +1,152 @@
+/* LiOS · página «día» (17/12, DIA_17DIC.md). Solo bajo .sec-vista[data-seccion=midia]; el editor de la rutina y los ajustes son hojas (lios.css).
+   La línea de Kai v26 (N19, «simple no es plano»): relieve, luz de su color, Anybody en el título y movimiento suave; el amarillo del tiempo como acento
+   de la página, cada bloque en el color de su canal (kai naranja, salud azul, hábitos verde, lo neutro blanco) y el LED rojo solo en el «ahora». */
+[data-seccion=midia]{--k:var(--c-age);--rojo-led:#FF2A1F;--sup:linear-gradient(180deg,#191919,#0f0f0f);--relieve:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px #222,0 14px 30px -20px #000}
+[data-seccion=midia] .dj{display:flex;flex-direction:column;gap:12px}
+[data-seccion=midia] h1,[data-seccion=midia] h2,[data-seccion=midia] p{margin:0}
+[data-seccion=midia] .pip.rojo{--c:var(--rojo-led)}
+/* cabecera: el día de la semana en Anybody */
+[data-seccion=midia] .dj-cab{display:flex;flex-direction:column;gap:6px;padding:2px 2px 4px}
+[data-seccion=midia] .dj-h1{font:italic 900 40px/1 var(--rotulo);letter-spacing:-.01em;color:var(--blanco)}
+[data-seccion=midia] .dj-sub{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--gris)}
+[data-seccion=midia] .dj-tipo{font:400 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:999px;color:var(--blanco);box-shadow:inset 0 0 0 1px #2c2c2c}
+[data-seccion=midia] .dj-tipo.finde{color:var(--c-hab);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-hab) 45%,transparent)}
+
+/* ── AHORA: placa con la luz de su canal, el bloque en grande, regla de 24 LED y lo siguiente en cuenta atrás ── */
+[data-seccion=midia] .dj-ahora{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;gap:14px;padding:16px 16px 14px;border-radius:28px;
+  background:radial-gradient(110% 80% at 0% 0%,color-mix(in srgb,var(--c) 20%,transparent),transparent 62%),linear-gradient(180deg,#171717,#0b0b0b);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,#1f1f1f),0 22px 44px -26px color-mix(in srgb,var(--c) 55%,transparent)}
+[data-seccion=midia] .dj-ahora::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 1px 1px,#ffffff10 1px,transparent 1.3px) 0 0/8px 8px;
+  -webkit-mask:linear-gradient(200deg,#000,transparent 55%);mask:linear-gradient(200deg,#000,transparent 55%)}
+[data-seccion=midia] .dj-ahora::after{content:"";position:absolute;top:-40%;bottom:-40%;left:-60%;width:40%;z-index:-1;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 10%,transparent),transparent);
+  rotate:18deg;animation:dj-barre 7s var(--curva) 1.2s infinite}
+@keyframes dj-barre{0%{translate:0 0}55%,100%{translate:420% 0}}
+[data-seccion=midia] .dj-a-ante{display:flex;align-items:center;gap:8px}
+[data-seccion=midia] .dj-a-ante .mono{color:var(--blanco)}
+[data-seccion=midia] .dj-a-ante .d{margin-left:auto;color:var(--gris)}
+[data-seccion=midia] .dj-a-t{display:flex;align-items:center;gap:14px;min-width:0}
+[data-seccion=midia] .dj-a-t>div{min-width:0}
+[data-seccion=midia] .dj-a-n{font:italic 900 32px/1.02 var(--rotulo);letter-spacing:-.01em;overflow-wrap:anywhere}
+[data-seccion=midia] .dj-a-s{font-size:15px;line-height:1.35;color:#C9C9C5;margin-top:6px}
+[data-seccion=midia] .dj-ahora .dj-chip{width:56px;height:56px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 92%,#fff),var(--c));color:#0a0a0a;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px color-mix(in srgb,var(--c) 40%,#000),0 10px 26px -8px color-mix(in srgb,var(--c) 70%,transparent)}
+[data-seccion=midia] .dj-ahora .dj-chip svg{width:26px;height:26px;stroke-width:2.2}
+[data-seccion=midia] .dj-ahora.m-temprano .dj-chip,[data-seccion=midia] .dj-ahora.m-noche .dj-chip{animation:dj-respira 4.5s ease-in-out infinite}
+@keyframes dj-respira{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 1px color-mix(in srgb,var(--c) 40%,#000),0 10px 34px -4px color-mix(in srgb,var(--c) 85%,transparent)}}
+/* regla de 24 LED: lo hecho encendido, el cabezal en blanco, lo que queda apagado pero visible */
+[data-seccion=midia] .dj-regla{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;height:12px}
+[data-seccion=midia] .dj-regla i{border-radius:3px;background:var(--c);opacity:.13}
+[data-seccion=midia] .dj-regla i.on{opacity:1;box-shadow:0 0 6px color-mix(in srgb,var(--c) 55%,transparent)}
+[data-seccion=midia] .dj-regla i.cab{opacity:1;background:var(--blanco);box-shadow:0 0 8px #fff9;animation:dj-cab 1.6s ease-in-out infinite}
+@keyframes dj-cab{50%{opacity:.35}}
+[data-seccion=midia] .dj-ahora:not(.entra) .dj-regla i.on{transition:opacity .4s}
+/* lo siguiente: bajo una raya fina, su hora, su icono y la cuenta atrás en LED de su color */
+[data-seccion=midia] .dj-a-sig{display:flex;align-items:center;gap:12px;padding-top:12px;margin-top:2px;box-shadow:inset 0 1px 0 #ffffff10}
+[data-seccion=midia] .dj-a-q{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+[data-seccion=midia] .dj-a-q p{display:flex;align-items:center;gap:8px;min-width:0}
+[data-seccion=midia] .dj-a-q p svg{width:18px;height:18px;color:var(--c)}
+[data-seccion=midia] .dj-a-q b{font-weight:600;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-seccion=midia] .dj-a-sig .led{height:30px;flex:none;color:var(--c)}
+
+/* títulos de cada parte, con su acción en texto: aquí no hay teclas llenas (lo que se toca son los hábitos y los avisos) */
+[data-seccion=midia] .dj-tit{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px}
+[data-seccion=midia] .dj-tit h2{font-size:18px;font-weight:600;letter-spacing:-.01em}
+[data-seccion=midia] .dj-tit .d{margin-left:auto;color:var(--blanco)}
+[data-seccion=midia] .dj-txt{min-height:44px;padding:0 4px 0 10px;margin-left:auto;font-size:15px;font-weight:600;color:var(--k)}
+[data-seccion=midia] .dj-tit .d+.dj-txt{margin-left:4px}
+[data-seccion=midia] .dj-txt:active{opacity:.6}
+
+/* ── la línea de hoy: hora, riel con su ficha y el cuerpo. Lo pasado, apagado; el bloque de ahora, en tarjeta con luz y barra ── */
+[data-seccion=midia] .dj-linea{display:flex;flex-direction:column}
+[data-seccion=midia] .dj-f{display:grid;grid-template-columns:44px 34px minmax(0,1fr);align-items:stretch;min-height:54px}
+[data-seccion=midia] .dj-h{padding-top:17px;font-size:12px;color:var(--gris)}
+[data-seccion=midia] .dj-nodo{position:relative;display:flex;justify-content:center}
+[data-seccion=midia] .dj-nodo::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#1f1f1f}
+[data-seccion=midia] .dj-f:first-child .dj-nodo::before{top:24px}[data-seccion=midia] .dj-f:last-child .dj-nodo::before{bottom:calc(100% - 24px)}
+[data-seccion=midia] .dj-f.pasado .dj-nodo::before,[data-seccion=midia] .dj-f.ahora .dj-nodo::before{background:linear-gradient(color-mix(in srgb,var(--c) 45%,#222),color-mix(in srgb,var(--c) 45%,#222))}
+[data-seccion=midia] .dj-chip{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:30px;height:30px;margin-top:10px;border-radius:10px;background:#0c0c0c;color:var(--c);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 50%,#222),0 0 0 4px #000}
+[data-seccion=midia] .dj-chip svg{width:16px;height:16px}
+[data-seccion=midia] .dj-c{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:8px 0 8px 10px;text-align:left}
+[data-seccion=midia] .dj-c b{font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+[data-seccion=midia] .dj-c .s{font-size:13.5px;color:var(--gris);line-height:1.3}
+[data-seccion=midia] .dj-kai{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--blanco);margin-top:2px}
+[data-seccion=midia] .dj-kai .pip{--c:var(--c-kai);width:6px;height:6px}
+[data-seccion=midia] .dj-f.pasado .dj-c b{color:#8F8F8B;font-weight:400}[data-seccion=midia] .dj-f.pasado .dj-chip{color:#6a6a66;box-shadow:inset 0 0 0 1.5px #262626,0 0 0 4px #000}
+[data-seccion=midia] .dj-f.pasado .dj-h{color:#5f5f5b}
+[data-seccion=midia] .k-despertar .dj-c b,[data-seccion=midia] .k-dormir .dj-c b{font-weight:400;color:#C9C9C5}
+[data-seccion=midia] .dj-f.ahora .dj-h{color:var(--blanco)}
+[data-seccion=midia] .dj-f.ahora .dj-chip{background:var(--c);color:#0a0a0a;box-shadow:0 0 0 4px #000,0 0 16px color-mix(in srgb,var(--c) 70%,transparent)}
+[data-seccion=midia] .dj-f.ahora .dj-c{margin:4px 0;padding:12px 14px;border-radius:18px;background:radial-gradient(120% 120% at 0 0,color-mix(in srgb,var(--c) 14%,transparent),transparent 70%),var(--sup);box-shadow:var(--relieve)}
+[data-seccion=midia] .dj-p{display:block;height:4px;border-radius:4px;background:#ffffff12;margin-top:8px;overflow:hidden}
+[data-seccion=midia] .dj-p i{display:block;height:100%;width:var(--p,0%);border-radius:4px;background:var(--c);box-shadow:0 0 8px var(--c)}
+/* recordatorio marcable dentro de la línea */
+[data-seccion=midia] .dj-rec{flex-direction:row;align-items:center;gap:12px;min-height:54px;width:100%;--k:var(--c-age)}
+[data-seccion=midia] .dj-rec .t{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+[data-seccion=midia] .dj-rec .mono{font-size:10.5px}[data-seccion=midia] .dj-rec .tarde{color:var(--c-age)}
+[data-seccion=midia] .dj-rec[aria-busy=true]{opacity:.5}
+[data-seccion=midia] .k-rec .dj-chip,[data-seccion=midia] .k-nota .dj-chip{width:22px;height:22px;margin-top:16px;border-radius:50%}
+[data-seccion=midia] .k-rec .dj-chip svg,[data-seccion=midia] .k-nota .dj-chip svg{width:12px;height:12px}
+/* lo de antes, plegado en una fila */
+[data-seccion=midia] .dj-antes{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 0 0 10px;text-align:left;color:var(--gris);font-size:14px}
+[data-seccion=midia] .dj-antes span:nth-child(2){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-seccion=midia] .dj-antes svg{width:16px;height:16px;rotate:90deg}
+[data-seccion=midia] .plegado .dj-chip{width:10px;height:10px;margin-top:22px;border-radius:50%;background:#2a2a2a;box-shadow:0 0 0 4px #000}
+[data-seccion=midia] .plegado .dj-nodo::before{background:#2a2a2a}
+/* el momento: raya roja de LED con su piloto que late */
+[data-seccion=midia] .dj-ya{display:grid;grid-template-columns:44px 34px minmax(0,1fr);align-items:center;height:22px}
+[data-seccion=midia] .dj-ya .mono{font-size:11px;color:var(--rojo-led)}
+[data-seccion=midia] .dj-ya .dj-nodo{height:100%;align-items:center}
+[data-seccion=midia] .dj-ya .dj-nodo::before{background:#1f1f1f}
+[data-seccion=midia] .dj-ya .dj-nodo i{position:relative;z-index:1;width:10px;height:10px;border-radius:50%;background:var(--rojo-led);box-shadow:0 0 0 3px #000,0 0 10px 2px #ff2a1f99;animation:late3 1.4s ease-in-out infinite}
+[data-seccion=midia] .dj-raya{height:2px;border-radius:2px;margin-left:4px;background:linear-gradient(90deg,var(--rojo-led),#ff2a1f00);box-shadow:0 0 6px #ff2a1f66}
+
+/* ── hábitos de hoy: losetas en relieve; encendida = verde con su piloto ── */
+[data-seccion=midia] .dj-habs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[data-seccion=midia] .dj-hb{position:relative;display:flex;align-items:center;gap:11px;min-height:72px;padding:12px;border-radius:20px;text-align:left;background:var(--sup);box-shadow:var(--relieve);
+  transition:box-shadow .3s,background .3s;--c:var(--c-hab)}
+[data-seccion=midia] .dj-hb:active{scale:.97}
+[data-seccion=midia] .dj-hi{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;background:#080808;color:var(--gris);box-shadow:inset 0 1px 2px #000,inset 0 0 0 1px #1e1e1e;transition:color .3s,background .3s}
+[data-seccion=midia] .dj-hi svg{width:21px;height:21px;stroke-width:1.8}
+[data-seccion=midia] .dj-hn{min-width:0;display:flex;flex-direction:column;gap:4px}
+[data-seccion=midia] .dj-hn b{font-weight:600;font-size:14.5px;line-height:1.2;overflow-wrap:anywhere}
+[data-seccion=midia] .dj-hn .mono{font-size:10.5px}
+[data-seccion=midia] .dj-hl{position:absolute;top:10px;right:10px;width:6px;height:6px;border-radius:50%;background:var(--c);opacity:.15;transition:opacity .3s,box-shadow .3s}
+[data-seccion=midia] .dj-hb[aria-pressed=true]{background:radial-gradient(120% 120% at 0 0,color-mix(in srgb,var(--c) 18%,transparent),transparent 70%),var(--sup);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,#222),0 12px 26px -18px color-mix(in srgb,var(--c) 70%,transparent)}
+[data-seccion=midia] .dj-hb[aria-pressed=true] .dj-hi{background:var(--c);color:#04140c;box-shadow:0 0 14px color-mix(in srgb,var(--c) 55%,transparent)}
+[data-seccion=midia] .dj-hb[aria-pressed=true] .dj-hl{opacity:1;box-shadow:0 0 6px 1px var(--c)}
+[data-seccion=midia] .dj-hb[aria-pressed=true] .dj-hn .mono{color:var(--c)}
+[data-seccion=midia] .dj-hb.nuevo{background:none;box-shadow:inset 0 0 0 1.5px #262626}
+[data-seccion=midia] .dj-hb.nuevo .dj-hl{display:none}
+[data-seccion=midia] .dj-hx{position:absolute;top:8px;right:8px;width:16px;height:16px;color:var(--gris)}
+[data-seccion=midia] .dj-hb.nuevo .dj-hx{color:var(--c)}
+[data-seccion=midia] .dj-hb.quitar .dj-hl{display:none}[data-seccion=midia] .dj-hb.quitar{box-shadow:inset 0 0 0 1.5px #3a1714}[data-seccion=midia] .dj-hb.quitar .dj-hx{color:#FF5A4E}
+
+/* ── próximos días: una placa con una fila por día; el finde en verde ── */
+[data-seccion=midia] .dj-prox{display:flex;flex-direction:column;padding:4px 14px;border-radius:24px;background:var(--sup);box-shadow:var(--relieve)}
+[data-seccion=midia] .dj-d{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;min-height:58px;padding:10px 0}
+[data-seccion=midia] .dj-d+.dj-d{box-shadow:inset 0 1px 0 #1d1d1d}
+[data-seccion=midia] .dj-fe{display:flex;flex-direction:column;gap:2px}
+[data-seccion=midia] .dj-fe .mono{font-size:10.5px}
+[data-seccion=midia] .dj-fe b{font:italic 900 24px/1 var(--rotulo);color:var(--blanco)}
+[data-seccion=midia] .dj-d.finde .dj-fe b{color:var(--c-hab)}
+[data-seccion=midia] .dj-d.vacio .dj-fe b{color:#6a6a66}[data-seccion=midia] .dj-d.finde.vacio .dj-fe b{color:color-mix(in srgb,var(--c-hab) 60%,#000)}
+[data-seccion=midia] .dj-cs{display:flex;flex-direction:column;gap:6px;min-width:0}
+[data-seccion=midia] .dj-cx{display:grid;grid-template-columns:8px 44px minmax(0,1fr);align-items:center;gap:8px;font-size:14.5px;line-height:1.3}
+[data-seccion=midia] .dj-cx .pip{width:6px;height:6px}
+[data-seccion=midia] .dj-cx .mono{font-size:11px;color:var(--gris)}
+[data-seccion=midia] .dj-cx span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-seccion=midia] .dj-libre{font-size:14px;color:#6f6f6b}[data-seccion=midia] .dj-d.finde .dj-libre{color:color-mix(in srgb,var(--c-hab) 70%,#888)}
+[data-seccion=midia] .dj-cmas{font-size:10.5px;padding-left:16px}
+
+[data-seccion=midia] .dj-txt svg{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+
+/* entrada (solo la primera vez): las partes suben escalonadas; luego, al repintar cada minuto, nada se vuelve a animar */
+[data-seccion=midia] .dj.entra>*{animation:dj-entra .5s var(--c-muelle) both}
+[data-seccion=midia] .dj.entra>:nth-child(2){animation-delay:60ms}[data-seccion=midia] .dj.entra>:nth-child(3),[data-seccion=midia] .dj.entra>:nth-child(4){animation-delay:120ms}
+[data-seccion=midia] .dj.entra>:nth-child(5),[data-seccion=midia] .dj.entra>:nth-child(6){animation-delay:180ms}[data-seccion=midia] .dj.entra>:nth-child(n+7){animation-delay:240ms}
+@keyframes dj-entra{from{opacity:0;translate:0 14px}}
+@media (max-width:370px){[data-seccion=midia] .dj-h1{font-size:34px}[data-seccion=midia] .dj-a-n{font-size:28px}[data-seccion=midia] .dj-hb{padding:10px;gap:9px}[data-seccion=midia] .dj-hi{width:34px;height:34px}}
+@media (prefers-reduced-motion:reduce){[data-seccion=midia] *{animation:none!important;transition:none!important}}
+.quieto [data-seccion=midia] *{animation:none!important;transition:none!important}

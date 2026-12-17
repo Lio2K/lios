@@ -1,4 +1,7 @@
 /* LiOS · Garmin en ajustes: vincular la cuenta desde el móvil sin que el PC sea alcanzable (sin VPN).
+   Vía principal (API personal OFICIAL de Garmin): «vincular garmin» abre su página de llaves en otra pestaña; el dueño
+   inicia sesión, crea y copia su llave, vuelve y la pega. La llave va cifrada al PC (tipo 'llave') igual que abajo.
+   Plan B plegado: correo y contraseña (+ código si Garmin lo pide).
    El PC (sync/garmin.py) publica una llave pública RSA en lios.garmin_vinculo; aquí se cifra {email, password, t}
    (RSA-OAEP-SHA256 envuelve una clave AES-GCM-256; 'g1.<kid>.<clave>.<iv>.<ct>', AAD 'lios-garmin|g1|<kid>|<tipo>|<id>')
    y se deja SOLO el cifrado en lios.garmin_peticion. El PC la borra al leerla, entra en Garmin y guarda solo tokens.
@@ -51,8 +54,7 @@ var LiosGarmin = (function () {
     var c = el('input', 'campo'); c.type = 'email'; c.placeholder = 'correo de Garmin'; c.autocomplete = 'off'; c.required = true; c.setAttribute('aria-label', 'Correo de Garmin');
     var p = el('input', 'campo'); p.type = 'password'; p.placeholder = 'contraseña de Garmin'; p.autocomplete = 'off'; p.required = true; p.setAttribute('aria-label', 'Contraseña de Garmin');
     var ok = boton('vincular', true); ok.type = 'submit';
-    var no = boton('cancelar'); no.onclick = function () { pinta(caja) };
-    f.append(c, p, ok, no);
+    f.append(c, p, ok);
     f.onsubmit = async function (e) {
       e.preventDefault(); if (pidiendo) return; pidiendo = true; ok.disabled = true;
       var datos = { email: c.value.trim(), password: p.value }; p.value = '';
@@ -73,6 +75,35 @@ var LiosGarmin = (function () {
     };
     return f
   }
+  var GARMIN = 'https://connect.garmin.com/app/settings/personalApiToken';
+  function abreGarmin(txt, prin) {
+    var a = el('a', 'tecla ancha' + (prin ? ' prin c-hoy' : ''), txt); a.href = GARMIN; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a
+  }
+  /* guía de 3 pasos + campo para pegar la llave */
+  function guiaLlave(v) {
+    var g = el('div', 'g-guia'), ol = el('ol', 'g-pasos');
+    [['inicia sesión en Garmin', 'se ha abierto en otra pestaña'], ['crea tu llave y cópiala', '«Create Key», acepta, elige 1 año y copia: solo se ve una vez'],
+      ['vuelve aquí y pégala', 'va cifrada a tu PC; nadie más la ve']].forEach(function (x, i) {
+      var li = el('li'), n = el('span', 'g-num', String(i + 1)), t = el('span', 'g-paso'); t.append(el('b', null, x[0]), el('small', null, x[1])); li.append(n, t); ol.append(li)
+    });
+    var f = el('form', 'g-form'); f.autocomplete = 'off';
+    var c = el('input', 'campo'); c.type = 'password'; c.placeholder = 'pega aquí tu llave'; c.autocomplete = 'off'; c.spellcheck = false; c.required = true;
+    c.setAttribute('autocapitalize', 'none'); c.setAttribute('aria-label', 'Llave de Garmin');
+    var ok = boton('vincular', true); ok.type = 'submit';
+    f.append(c, ok);
+    f.onsubmit = async function (e) {
+      e.preventDefault(); if (pidiendo) return;
+      var x = c.value.trim(); if (!x) return; pidiendo = true; ok.disabled = true; c.value = '';
+      try { await pide('llave', v, { llave: x }); x = null; pinta(caja) }
+      catch (er) { x = null; ok.disabled = false; nota('No se pudo mandar. ¿Tienes red?') } finally { pidiendo = false }
+    };
+    g.append(ol, f, abreGarmin('abrir Garmin otra vez'));
+    return g
+  }
+  function planB(v) {
+    var dt = el('details', 'g-planb'), sm = el('summary', null, 'plan B: con correo y contraseña');
+    dt.append(sm, el('p', 'g-txt', 'Si la llave no te va. Garmin puede pedirte un código.'), formulario(v)); return dt
+  }
   function nota(t) { var n = caja && caja.querySelector('.g-nota'); if (n) n.textContent = t }
 
   /* pinta el bloque en `caja` y, mientras algo está en marcha y la hoja sigue abierta, se mira cada 4 s */
@@ -89,21 +120,24 @@ var LiosGarmin = (function () {
     var v = e.v, st = v && v.estado, pend = e.pend || [];
     if (e.sin) { txt.textContent = e.sin }
     else if (!v || !v.clave_publica) { txt.textContent = 'El PC aún no ha preparado el vínculo. Tiene que estar encendido.' }
-    else if (pend.indexOf('login') >= 0 || pend.indexOf('mfa') >= 0 || st === 'vinculando') { tit.append(el('span', 'g-pil g-va', 'vinculando…')); txt.textContent = 'El PC lo recoge en menos de un minuto (tiene que estar encendido).' }
+    else if (pend.indexOf('login') >= 0 || pend.indexOf('mfa') >= 0 || pend.indexOf('llave') >= 0 || st === 'vinculando') { tit.append(el('span', 'g-pil g-va', 'vinculando…')); txt.textContent = 'El PC lo recoge en menos de un minuto (tiene que estar encendido).' }
     else if (pend.indexOf('desvincular') >= 0) { tit.append(el('span', 'g-pil g-va', 'desvinculando…')); txt.textContent = 'El PC borra el acceso en menos de un minuto.' }
     else if (st === 'pide_codigo') { tit.append(el('span', 'g-pil g-va', 'falta el código')); txt.textContent = 'Garmin te ha mandado un código (correo o app). Escríbelo aquí:'; caja.append(codigo(v)) }
     else if (st === 'vinculado') {
       tit.append(el('span', 'g-pil g-si', 'vinculado'));
       txt.textContent = v.ultima_sync ? 'Última sincronización: ' + cuando(v.ultima_sync) + '. Se pone al día cada 30 min con el PC encendido.' : 'Trayendo tus datos (la primera vez, los últimos 60 días)…';
       if (v.error) caja.append(el('p', 'g-err', v.error));
+      var nueva = boton('pegar una llave nueva'); nueva.onclick = function () { nueva.replaceWith(guiaLlave(v)) };
+      caja.append(el('p', 'g-txt', 'Si la llave caduca, Garmin te avisa por correo: crea otra y pégala aquí.'), nueva);
       var q = boton('desvincular'), seguro = false;
       q.onclick = async function () { if (!seguro) { seguro = true; q.textContent = '¿seguro? toca otra vez'; return } q.disabled = true; try { await pide('desvincular', v); pinta(caja) } catch (x) { q.disabled = false; nota('No se pudo mandar. ¿Tienes red?') } };
       caja.append(q)
     } else {
       tit.append(el('span', 'g-pil', 'sin vincular'));
-      txt.textContent = 'Tu sueño, pulso, pasos y carreras del reloj, para Kai. La contraseña va cifrada al PC y no se guarda: solo el acceso.';
+      txt.textContent = 'Tu sueño, pulso, pasos y carreras del reloj, para Kai. Te llevo a Garmin, inicias sesión, copias tu llave y la pegas aquí.';
       if (st === 'error' && v.error) caja.append(el('p', 'g-err', v.error));
-      var b = boton('vincular garmin', true); b.onclick = function () { b.replaceWith(formulario(v)) }; caja.append(b)
+      var b = abreGarmin('vincular garmin', true); b.onclick = function () { setTimeout(function () { b.replaceWith(guiaLlave(v)) }, 0) };
+      caja.append(b, planB(v))
     }
     caja.append(n); sigue(e)
   }

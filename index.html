@@ -19,6 +19,7 @@
 <body>
 <svg class="svg-oculto" width="0" height="0" aria-hidden="true"><defs id="iconos">
   <symbol id="i-hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v3"/></symbol>
+  <symbol id="i-dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 6.500V4M5.300 9.800 3.800 8.300M18.700 9.800l1.500-1.500"/></symbol>
   <symbol id="i-pesa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 9.500v5M6 6.500v11M18 6.500v11M21.500 9.500v5M6 12h12"/></symbol>
   <symbol id="i-hab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.400 2.400 4.600-5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></symbol>
@@ -91,20 +92,21 @@
   <symbol id="l-pen-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></symbol>
   <symbol id="l-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
   <symbol id="l-bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></symbol>
+  <symbol id="l-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 </defs></svg>
 
 <div class="app sin3d" id="app">
 
 <section class="pagina plana" id="p-hoy" role="tabpanel" aria-label="Hoy">
- <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch1 · hoy</span></span><button type="button" class="tecla redondo ajustes" id="b-ajustes" aria-label="Ajustes: tu horario"><svg class="i"><use href="#i-ajustes"/></svg></button></header>
+ <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch1 · hoy</span></span><button type="button" class="tecla redondo ajustes" id="b-ajustes" aria-label="Ajustes"><svg class="i"><use href="#i-ajustes"/></svg></button></header>
  <div class="reloj"><h1 class="sr">hoy</h1><span class="led brilla" id="ahora"></span><p class="mono" id="fecha"></p></div>
  <div class="pista24" aria-hidden="true"><div class="barras" id="arco-base"></div><i class="cursor" id="arco-hecho"></i><div class="horas mono"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
  <div class="placa inst" id="arco-marcas">
   <div class="celda fila c-kai"><span class="kai-av aro3" id="e-ficha"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="60" height="60" alt=""><svg class="aro" viewBox="0 0 74 74" id="e-aro" aria-hidden="true"></svg></span>
    <div class="q"><p class="lbl"><i class="pip"></i><span class="mono" id="e-ante">kai</span></p><span class="led brilla" id="e-dato"></span><p class="txt" id="e-s"></p></div>
    <button type="button" class="tecla prin flecha" id="b-empezar" aria-label="Abrir el entreno en kai"><svg class="i"><use id="e-ico" href="#i-play"/></svg></button></div>
-  <a class="celda b2 c-hab" href="#habitos" id="i-hab-c"><p class="lbl"><i class="pip"></i><span class="mono">hábitos</span></p><span class="led brilla" id="h-n"></span><span class="leds6" id="h-leds"></span></a>
-  <a class="celda b2 c-age" href="#agenda" id="i-age-c"><p class="lbl"><i class="pip"></i><span class="mono" id="queda-l">agenda</span></p><span class="led brilla" id="queda-n"></span><p class="txt" id="queda"></p></a>
+  <a class="celda b2 c-hab" href="#dia" id="i-hab-c"><p class="lbl"><i class="pip"></i><span class="mono">hábitos</span></p><span class="led brilla" id="h-n"></span><span class="leds6" id="h-leds"></span></a>
+  <a class="celda b2 c-age" href="#dia" id="i-age-c"><p class="lbl"><i class="pip"></i><span class="mono" id="queda-l">agenda</span></p><span class="led brilla" id="queda-n"></span><p class="txt" id="queda"></p></a>
   <a class="celda c-sal" href="#salud" id="r-sueno"><p class="lbl"><i class="pip"></i><span class="mono">salud · sueño</span></p><span class="led brilla" id="t-sueno"></span><p class="txt" id="t-agua-s"></p></a>
   <a class="celda c-kin" href="#kingdom" id="i-kin-c"><p class="lbl"><i class="pip"></i><span class="mono">kingdom</span></p><span class="dato"><span class="led brilla" id="k-n"></span><svg class="giro" id="k-giro" viewBox="0 0 28 28" aria-hidden="true"></svg></span><p class="txt" id="k-txt"></p></a>
  </div>
@@ -124,18 +126,12 @@
  <p class="consejo" id="kai-ent" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><span class="c-t"><b>kai</b><span class="c"></span></span></p>
  <div class="panel" id="panel-kai"></div>
 </section>
-<section class="pagina plana" id="p-habitos" role="tabpanel" aria-label="Hábitos">
- <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch3 · hábitos</span></span></header>
- <div class="cab3"><h1 class="mtx" data-matriz="HABITOS">hábitos</h1><p class="mono" id="hab-sub">hoy</p></div>
- <div class="panel" id="panel-habitos"></div>
-</section>
-<section class="pagina plana" id="p-agenda" role="tabpanel" aria-label="Agenda">
- <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch4 · agenda</span></span></header>
- <div class="cab3"><h1 class="mtx" data-matriz="AGENDA">agenda</h1><p class="mono" id="age-sub"></p></div>
- <div class="panel" id="panel-agenda"></div>
+<section class="pagina plana" id="p-dia" role="tabpanel" aria-label="Día">
+ <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch3 · día</span></span></header>
+ <div class="panel" id="panel-dia"></div>
 </section>
 <section class="pagina plana" id="p-kingdom" role="tabpanel" aria-label="Kingdom">
- <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch6 · kingdom</span></span></header>
+ <header class="top3"><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono">ch4 · kingdom</span></span></header>
  <div class="cab3"><h1 class="mtx" data-matriz="KINGDOM">kingdom</h1><p class="mono" id="kinMeta">tu equipo</p></div>
  <div class="kseg" role="tablist" aria-label="Vista del Kingdom"><button type="button" role="tab" aria-selected="true" data-kv="sala">sala</button><button type="button" role="tab" aria-selected="false" data-kv="equipo">equipo</button><button type="button" role="tab" aria-selected="false" data-kv="calidad">calidad</button></div>
  <div class="k-cuerpo" id="k-cuerpo"><p class="vacia">Cargando…</p></div>
@@ -150,8 +146,7 @@
 <nav class="barra" role="tablist" aria-label="Apartados"><i class="luz"></i>
  <button type="button" role="tab" aria-selected="true" data-r="hoy"><svg class="i"><use href="#i-hoy"/></svg>hoy</button>
  <button type="button" role="tab" aria-selected="false" data-r="kai"><img class="kai-tab" src="kai/avatar-96.webp" width="22" height="22" alt="">kai</button>
- <button type="button" role="tab" aria-selected="false" data-r="habitos"><svg class="i"><use href="#i-hab"/></svg>hábitos</button>
- <button type="button" role="tab" aria-selected="false" data-r="agenda"><svg class="i"><use href="#i-cal"/></svg>agenda</button>
+ <button type="button" role="tab" aria-selected="false" data-r="dia"><svg class="i"><use href="#i-dia"/></svg>día</button>
  <button type="button" role="tab" aria-selected="false" data-r="kingdom"><svg class="i"><use href="#i-king"/></svg>kingdom</button>
 </nav>
 
@@ -174,13 +169,14 @@
  <div class="acc"><button type="button" class="solo" id="solo" aria-pressed="false"><svg class="i"><use href="#i-candado"/></svg>solo yo</button></div>
 </form>
 <section class="hojaf" id="h-info" role="dialog" aria-labelledby="h-info-t" inert><i class="tirador"></i><div class="h-info" id="h-info-c"></div></section>
-<section class="hojaf" id="h-horario" role="dialog" aria-labelledby="h-horario-t" inert><i class="tirador"></i><h3 id="h-horario-t">tu horario</h3>
- <p class="s">El arco de hoy, la comida y los avisos salen de aquí. Entre que te acuestas y te levantas no te aviso, salvo lo que pongas tú a esa hora.</p>
- <div class="hor-tipo" role="group" aria-label="Tipo de día"><button type="button" class="tecla dest c-hoy" id="hor-lab" aria-pressed="true"><svg class="i"><use href="#i-trabajo"/></svg>entre semana</button><button type="button" class="tecla dest c-age" id="hor-fin" aria-pressed="false"><svg class="i"><use href="#i-sol"/></svg>fin de semana</button></div>
- <ul class="hor-filas" id="hor-filas"></ul>
- <div class="hor-gym" id="hor-gym"></div>
- <div class="garmin" id="garmin-caja"></div>
+<section class="hojaf alta" id="h-ajustes" role="dialog" aria-labelledby="h-ajustes-t" inert><i class="tirador"></i><h3 id="h-ajustes-t">Ajustes</h3>
+ <div class="aj-grupo" id="aj-cuenta"></div>
+ <div class="aj-grupo"><p class="aj-tit"><i class="pip c-hab"></i><span class="mono">reloj · garmin</span></p><div class="garmin" id="garmin-caja"></div></div>
+ <div class="aj-grupo" id="aj-avisos"></div>
+ <div class="aj-grupo" id="aj-rutina"></div>
+ <div class="aj-grupo" id="aj-acerca"></div>
 </section>
+<section class="hojaf alta" id="h-rutina" role="dialog" aria-labelledby="h-rutina-t" inert><i class="tirador"></i><h3 id="h-rutina-t">Tu rutina</h3><div id="rut-caja"></div></section>
 <div class="aviso" id="aviso" role="status"></div>
 
 <section class="acceso" id="acceso" hidden>
