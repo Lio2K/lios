@@ -63,6 +63,8 @@ var LiosEntrenador = (function () {
   /* Barra olímpica (#1889): 20 kg de barra y el resto en discos, la mitad por lado, de mayor a menor (lo mismo que carga la barra 3D). */
   var DISCOS = [20, 10, 5, 2.5, 1.25];
   function discos(total) { var q = (Number(total) - 20) / 2, l = []; DISCOS.forEach(function (p) { while (q >= p - 1e-6) { l.push(p); q -= p } }); return l }
+  /* 17/12: con mancuernas el peso apuntado es el de las DOS (50 = dos de 25) y las mancuernas van de 2,5 en 2,5: se sube de 5 en 5. */
+  var pasoDe = function (e) { var q = norm(e && e.equipo) + ' ' + norm(e && e.nombre); return q.indexOf('mancuerna') >= 0 || q.indexOf('dumbbell') >= 0 ? 5 : PASO_PESO };
   var esBarra = function (e) { var q = norm(e && e.equipo); return q.indexOf('barra') >= 0 || q.indexOf('barbell') >= 0 };
   /* Propuesta de Kai (doble progresión): si la última vez llegó a las reps objetivo, sube un paso de peso; si no, repite el peso buscando las reps.
      `ya` = ese ejercicio ya tiene series hoy: sigue con lo de la serie anterior. */
@@ -74,10 +76,10 @@ var LiosEntrenador = (function () {
     /* 17/12 v26: con 0 kg (sin peso apuntado) no hay «Sigue con 0 kg»: sin pista */
     if (ya) return { peso_kg: ultima.peso_kg, reps: ultima.reps, txt: 'sigue con ' + kg(ultima.peso_kg) + ' × ' + ultima.reps, pista: +ultima.peso_kg > 0 ? 'Sigue con ' + kg(ultima.peso_kg) + ' kg' : '', sube: false };
     var pv = (o.previas || []).filter(function (p) { return p && p.reps != null }), llega = pv.length ? pv.every(function (p) { return +p.reps >= obj }) : ultima.reps >= obj;
-    var s = +o.sensacion || 0;
-    if (ultima.peso_kg > 0 && s === 1) { var b = Math.max(0, Math.round(ultima.peso_kg * 0.9 / PASO_PESO) * PASO_PESO); return { peso_kg: b, reps: obj, txt: 'Kai propone bajar a ' + kg(b) + ' kg', pista: 'Hoy vas justo: baja a ' + kg(b) + ' kg', sube: false, baja: true } }
+    var s = +o.sensacion || 0, PASO = +o.paso || PASO_PESO;
+    if (ultima.peso_kg > 0 && s === 1) { var b = Math.max(0, Math.round(ultima.peso_kg * 0.9 / PASO) * PASO); return { peso_kg: b, reps: obj, txt: 'Kai propone bajar a ' + kg(b) + ' kg', pista: 'Hoy vas justo: baja a ' + kg(b) + ' kg', sube: false, baja: true } }
     if (ultima.peso_kg > 0 && llega && s === 2) return { peso_kg: ultima.peso_kg, reps: obj, txt: 'Kai propone repetir ' + kg(ultima.peso_kg) + ' kg', pista: 'Tocaba subir, pero vas cansado: mantén ' + kg(ultima.peso_kg) + ' kg', sube: false };
-    if (ultima.peso_kg > 0 && llega) { var n = ajusta(ultima.peso_kg, PASO_PESO, 0, 1000); return { peso_kg: n, reps: obj, txt: 'Kai propone subir ' + kg(PASO_PESO) + ' kg', pista: 'Sube a ' + kg(n) + ' kg: llegaste a ' + obj + ' repes', sube: true } }
+    if (ultima.peso_kg > 0 && llega) { var n = ajusta(ultima.peso_kg, PASO, 0, 1000); return { peso_kg: n, reps: obj, txt: 'Kai propone subir ' + kg(PASO) + ' kg', pista: 'Sube a ' + kg(n) + ' kg: llegaste a ' + obj + ' repes', sube: true } }
     return { peso_kg: ultima.peso_kg, reps: obj, txt: 'Kai propone repetir ' + kg(ultima.peso_kg) + ' kg', pista: ultima.peso_kg > 0 ? 'Repite ' + kg(ultima.peso_kg) + ' kg hasta hacer ' + obj + ' repes' : 'Busca ' + obj + ' repes', sube: false };
   }
   /* Series de hoy de un ejercicio, para las casillas: «82,5 × 8» (las de antes de #1889 no guardaban peso: «✓»). */
@@ -453,7 +455,7 @@ var LiosEntrenador = (function () {
   return { GIMNASIOS: GIMNASIOS, DURA_MAX: DURA_MAX, cierre: cierre, valida: valida, ultimoGimnasio: ultimoGimnasio, previasEn: previasEn, recomendados: recomendados, rm1: rm1, historialEj: historialEj, recordsEj: recordsEj, semanas: semanas, racha: racha, lunesDe: lunesDe,
     esCorrer: esCorrer, semana: semana, asignaDia: asignaDia, encolaSemana: encolaSemana, deshazSemana: deshazSemana, aplicaSemana: aplicaSemana, porDias: porDias, esDescanso: esDescanso, musculo: musculo, NOMBRE_M: NOMBRE_M, DETRAS: DETRAS, supera: supera, previas: previas, alternativasDe: alternativasDe, cambia: cambia, records: records, constancia: constancia, semanaMusculos: semanaMusculos, nivel: nivel, zonas: zonas, diasPlan: diasPlan,
     rutasFoto: rutasFoto, firmadas: firmadas, guardaFirma: guardaFirma, imagenDe: imagenDe, fotograma: fotograma, FOTO_MS: FOTO_MS, FIRMA_S: FIRMA_S, hoyISO: hoyISO, mm: mm, kg: kg, rutinaDelDia: rutinaDelDia, propuesta: propuesta, ajusta: ajusta, restante: restante, memoria: memoria, indexedDb: indexedDb, subir: subir, entreno: entreno,
-    filtraEjercicios: filtraEjercicios, estira: estira, grupos: grupos, discos: discos, esBarra: esBarra, propuestaKai: propuestaKai, seriesDe: seriesDe, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
+    filtraEjercicios: filtraEjercicios, estira: estira, grupos: grupos, discos: discos, esBarra: esBarra, pasoDe: pasoDe, propuestaKai: propuestaKai, seriesDe: seriesDe, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
 })();
 
 
@@ -665,7 +667,7 @@ LiosSecciones.registra({
     /* lo que toca hoy en una frase: «Hoy: Torso · 5 ejercicios · sube 2,5 kg en press inclinado» */
     function resumenPlan(nombre, its, g, sens) {
       var pv = E.previasEn(datos.series, datos.sesiones, null, g), sube = [];
-      its.forEach(function (q) { var p = E.propuestaKai(ultimaDe(q.ejercicio_id, pv), q, false, { previas: pv[q.ejercicio_id], sensacion: sens }); if (p.sube) sube.push(minus(ej(q.ejercicio_id).nombre)) });
+      its.forEach(function (q) { var p = E.propuestaKai(ultimaDe(q.ejercicio_id, pv), q, false, { previas: pv[q.ejercicio_id], sensacion: sens, paso: E.pasoDe(ej(q.ejercicio_id)) }); if (p.sube) sube.push(minus(ej(q.ejercicio_id).nombre)) });
       var t = 'Hoy: ' + nombre + ' · ' + its.length + (its.length === 1 ? ' ejercicio' : ' ejercicios');
       return t + (sube.length ? ' · sube ' + E.kg(E.PASO_PESO) + ' kg en ' + y(sube.slice(0, 2)) + (sube.length > 2 ? ' y ' + (sube.length - 2) + ' más' : '') : '');
     }
@@ -711,7 +713,7 @@ LiosSecciones.registra({
       var l = h('ul', 'sesion'), pv = E.previasEn(datos.series, datos.sesiones, ent.estado() && ent.estado().id, (plan && plan.gimnasio) || E.ultimoGimnasio(datos.sesiones));
       items.forEach(function (q) {
         var e = ej(q.ejercicio_id), n = Math.max(q.series_obj || 3, 1), hs = hechasDe(q.ejercicio_id).length, u = ultimaDe(q.ejercicio_id, pv);
-        var p = !conHechas && E.propuestaKai(u, q, false, { previas: pv[q.ejercicio_id] });
+        var p = !conHechas && E.propuestaKai(u, q, false, { previas: pv[q.ejercicio_id], paso: E.pasoDe(ej(q.ejercicio_id)) });
         l.appendChild(h('li', 'ej', null, [mini(e), h('span', 'n', null, [h('span', 'so', n + ' series × ' + (q.reps_obj || 8)), h('b', null, e.nombre),
           conHechas ? h('span', 's', hs + ' de ' + n + ' hechas') : u && u.peso_kg ? h('span', 's' + (p && p.sube ? ' sube' : ''), p && p.sube ? 'sube a ' + E.kg(p.peso_kg) + ' kg' : 'última: ' + E.kg(u.peso_kg) + ' kg') : null])]));
       });
@@ -846,7 +848,7 @@ LiosSecciones.registra({
     /* filas de un ítem: hechas (de la sesión) y pendientes (lo escrito a mano o lo que propone Kai) */
     function filas(it, pv) {
       var id = it.ejercicio_id, hs = hechasDe(id), n = Math.max(it.series_obj || 3, hs.length), pend = (plan.borr && plan.borr[id]) || [];
-      var u = hs.length ? hs[hs.length - 1] : (pv.length ? pv[pv.length - 1] : datos.ultima[id] || null), p = E.propuestaKai(u, it, hs.length > 0, { previas: hs.length ? null : pv, sensacion: plan.sensacion }), r = [];
+      var u = hs.length ? hs[hs.length - 1] : (pv.length ? pv[pv.length - 1] : datos.ultima[id] || null), p = E.propuestaKai(u, it, hs.length > 0, { previas: hs.length ? null : pv, sensacion: plan.sensacion, paso: E.pasoDe(ej(id)) }), r = [];
       for (var k = 0; k < n; k++) {
         if (k < hs.length) r.push({ hecha: true, id: hs[k].id, peso_kg: +hs[k].peso_kg || 0, reps: +hs[k].reps || 0, previa: pv[k] || null, pr: E.supera(hs[k], pv[k]) });
         else { var b = pend[k - hs.length] || {}; r.push({ hecha: false, j: k - hs.length, peso_kg: b.peso_kg != null ? b.peso_kg : p.peso_kg, reps: b.reps != null ? b.reps : p.reps, previa: pv[k] || null }) }
@@ -1185,7 +1187,7 @@ LiosSecciones.registra({
       R.appendChild(h('div', 'fi-cab', null, [foto(e, 'grande'), h('div', 'eje-t', null, [h('span', 's', [mayus(minus(e.grupo_muscular)), minus(e.equipo)].filter(Boolean).join(' · ')), h('span', 's', hist.length + (hist.length === 1 ? ' sesión' : ' sesiones'))])]));
       var pvG = E.previasEn(datos.series, datos.sesiones, null, (plan && plan.gimnasio) || E.ultimoGimnasio(datos.sesiones)), it = { reps_obj: 8 };
       datos.items.forEach(function (q) { if (q.ejercicio_id === id) it = q });
-      var p = E.propuestaKai(ultimaDe(id, pvG), it, false, { previas: pvG[id] });
+      var p = E.propuestaKai(ultimaDe(id, pvG), it, false, { previas: pvG[id], paso: E.pasoDe(ej(id)) });
       R.appendChild(h('p', 'e-pista' + (p.sube ? ' sube' : ''), null, [ico(p.sube ? 'flecha' : 'kai'), h('span', null, 'Próxima vez: ' + minus(p.pista.charAt(0)) + p.pista.slice(1))]));
       R.appendChild(tit('Récords', null));
       var fila = function (t, v, f) { return h('li', 'rec', null, [h('span', null, t), h('b', null, v), f ? h('span', 's', cuando(f, ahora)) : null]) };
