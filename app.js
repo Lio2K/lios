@@ -1,6 +1,7 @@
 /* LiOS · app (IDEA_19, sin PC). Desde #1912, HOY, SALUD y KINGDOM como la maqueta lios2 aprobada (#1897, diseno/lios2.html), en plano y sin 3D:
    HOY = arco del día (dia.js) de despertar a dormir del horario del dueño (lios.horario, #1914; desde el 17/12 se edita en la página «día») con sus hitos, lo siguiente y cuánto falta, tarjeta del entreno que abre Kai, cuatro acciones de un toque (apuntar, comida según la hora,
-   agua y sueño; comida y agua por el servicio de la sección Salud, con su cola sin red), recordatorios de hoy marcables y el consejo de Kai.
+   días y sueño; la comida por el servicio de la sección Salud, con su cola sin red), recordatorios de hoy marcables y el consejo de Kai.
+   17/12: fuera el agua (bebe su litro en la oficina y litro y medio en el gimnasio; si un día lo quiere, lo crea como hábito): la tecla lleva al calendario de «día».
    KINGDOM = la vista que sube el PC dicha en frases (LiosDia.kingdom). Kai es la sección entrenador. DÍA (17/12, secciones/midia.js) junta rutina, hábitos y agenda.
    AJUSTES (17/12): la tecla redonda de HOY abre los ajustes de verdad: cuenta, Garmin, avisos y horas de sueño, rutina y acerca de.
    Datos, cola sin red y cifrado en datos.js. El texto del usuario va siempre con textContent; nada de atributos style (CSP): CSSOM y clases. */
@@ -41,9 +42,9 @@
     const pest = i < EXTRA ? i : 0;
     $$('.barra [role=tab]').forEach((b, j) => b.setAttribute('aria-selected', j === pest)); $('.barra').style.setProperty('--i', pest);
     app.classList.toggle('fuera-hoy', i !== 0); app.classList.toggle('en-sesion', i === 1 && kaiSes);
-    P[i].scrollTop = 0
+    P[i].scrollTop = 0; revisa()
   }
-  const ruta = id => { if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id) };
+  const ruta = id => { if (location.hash !== '#' + id) history.replaceState(history.state, '', '#' + id) };   // conserva la marca de la hoja (hojas.js)
   function monta(sec, panel) {
     const f = panel.querySelector(':scope>.fallo'); if (f) f.remove();
     return LiosSecciones.abre(sec, panel).catch(() => { panel.append(el('p', 'vacia fallo', 'No se pudo cargar esta sección. Prueba otra vez.')); return null })
@@ -100,6 +101,15 @@
       if (!QUIETO) { const av = im.parentNode; av.classList.remove('kai-cambia'); void av.offsetWidth; av.classList.add('kai-cambia') }
     }
   }
+  /* 17/12 · Kai en HOY: con el entreno hecho, «Torso · 6 ejercicios · 4.320 kg · 2 suben · Bici estática 39 min» (LiosEntrenador.lineaResumen) */
+  function resumenKai(n) {
+    const va = () => {
+      const E = window.LiosEntrenador, C = window.LiosCuerpo, c = leeLS('lios-ent-cache'), hoy = LiosDia.iso(new Date()); if (!E || !E.resumenDia || !c) return;
+      const g = C && C.datos(), ses = (c.sesiones || []).filter(x => x && x.fecha === hoy);
+      const t = E.lineaResumen(E.resumenDia(c, hoy, g && g.acts ? { cardio: C.cardio(g.acts), fuerza: C.empareja(ses, g.acts) } : null)); if (t) n.textContent = t;
+    };
+    if (window.LiosEntrenador) va(); else LiosSecciones.cargar('entrenador').then(va).catch(() => {});
+  }
   /* la acción de comida según la hora y el horario (#1914): desayuno, comida o cena */
   const franja = d => LiosDia.franja(d, H.hor);
   const saludHoy = () => srv ? srv.alDia() : (leeLS('lios-salud-hoy') || { comidas: [], agua: 0, sueno: null });
@@ -127,6 +137,7 @@
     LiosLed.pon($('#e-dato'), futuro ? cuenta((e.hora - h) * 60) : e && e.hora != null ? hhmm(e.hora) : '-:--', null, futuro ? et.ante : et.dato);
     $('#e-s').textContent = futuro ? et.dato + ' · ' + hhmm(e.hora) : e && !e.descanso && !e.correr && e.nombre ? et.dato + (e.ejercicios ? ' · ' + e.ejercicios + ' ejercicios' : '') : et.s;
     $('#e-ico').setAttribute('href', e && e.correr ? '#i-correr' : '#i-play');   // #2047
+    if (e && e.hecho) resumenKai($('#e-s'));   // 17/12: hecho → lo entrenado hoy en corto (secciones/entrenador.js), no la rutina
     pintaAro($('#e-aro'), e && e.hecho ? 1 : 0);
     $('#b-empezar').setAttribute('aria-label', e && !e.descanso && !e.correr ? 'Abrir el entreno de ' + e.nombre + ' en kai' : 'Abrir kai');
     /* hábitos (sección hábitos, guardados en el móvil): cuántos hoy y un LED por hábito */
@@ -137,11 +148,9 @@
     const fr = franja(ah), hecha = (sh.comidas || []).some(c => c.franja === fr && sh.dia === LiosDia.iso(ah));
     $('#t-comida').textContent = fr; $('#r-comida-i').setAttribute('href', '#i-' + LiosDia.ICONO[fr]); $('#r-plato').classList.toggle('on', hecha); $('#r-comida').classList.toggle('on', hecha);
     $('#r-comida').setAttribute('aria-label', hecha ? fr + ' apuntada; abre salud' : 'Apuntar ' + fr + ', ración normal');
-    const ag = sh.dia === LiosDia.iso(ah) ? sh.agua || 0 : 0; $('#t-agua').textContent = ag + '/6'; $('#r-agua').classList.toggle('on', ag > 0);
-    $('#r-agua').setAttribute('aria-label', ag + ' de 6 vasos de agua; un toque suma uno');
-    /* salud: sueño de esta noche en LED y los vasos */
+    /* salud: sueño de esta noche en LED */
     const sm = sh.sueno && sh.sueno.noche === LiosDia.iso(ah) && sh.sueno.horas != null ? Math.round(sh.sueno.horas * 60) : null, su = sm == null ? 'sueño' : Math.floor(sm / 60) + ' h ' + String(sm % 60).padStart(2, '0');
-    LiosLed.pon($('#t-sueno'), sm == null ? '-:--' : cuenta(sm), sm == null ? null : 'h',  sm == null ? 'sin apuntar' : su); $('#t-agua-s').textContent = ag + ' de 6 vasos';
+    LiosLed.pon($('#t-sueno'), sm == null ? '-:--' : cuenta(sm), sm == null ? null : 'h',  sm == null ? 'sin apuntar' : su); $('#t-sueno-s').textContent = sm == null ? 'sin apuntar' : 'esta noche';
     $('#r-sueno').setAttribute('aria-label', sm == null ? 'Apuntar el sueño en salud' : 'Dormiste ' + su + '; abre salud');
     /* kingdom: cuántas cosas en marcha (la última vista que subió el PC) */
     const k = LiosDia.kingdom(H.kin, ah), n = k ? k.ahora.length : 0;
@@ -219,6 +228,7 @@
     },
     sueno: () => leeLS('lios-sueno-7') || {},
     garmin: () => H.g,
+    ent: () => H.ent,   // calendario de «día» (17/12): rutinas, ejercicios y sesiones
     /* página «día» (17/12): rango de hoy, recordatorios de hoy marcables, el entreno, la rutina y las horas de levantarse y dormir */
     rango: d => LiosDia.rango(d || new Date(), saludHoy().sueno, H.hor),
     recsHoy: () => LiosDia.recsHoy(H.recs, LiosNube.hechos(new Date()), new Date()),
@@ -249,18 +259,73 @@
     if (!srv || sh.comidas.some(c => c.franja === fr)) return ve('salud');
     try { await srv.apuntaComida(fr, 2, null); bota($('#r-comida')); aviso(fr + ' apuntada · ración normal'); if (navigator.vibrate) navigator.vibrate(20) } catch (e) { aviso('no se ha guardado la comida') }
   };
-  $('#r-agua').onclick = async () => {
-    if (!srv) return ve('salud');
-    const a = srv.alDia().agua || 0; if (a >= 6) return ve('salud');
-    try { await srv.ponAgua(a + 1); bota($('#r-agua')) } catch (e) { aviso('no se ha guardado el agua') }
-  };
+  /* 17/12: la tecla del agua pasa a «días»: el calendario de la página «día» */
+  $('#r-dias').onclick = () => { ve('dia'); setTimeout(() => { const c = $('#p-dia .dj-cal'); if (c) $('#p-dia').scrollTo({ top: c.offsetTop - 120, behavior: QUIETO ? 'auto' : 'smooth' }) }, QUIETO ? 60 : 420) };
 
-  /* ── hojas que suben ── */
+  /* ── hojas que suben (17/12: se vuelve atrás de todas las maneras) ──
+        · arrastrando hacia abajo, desde el tirador o desde cualquier sitio si lo de dentro está arriba del todo (hojas.js);
+        · con su ✕ arriba a la derecha (a los diálogos de las secciones que no traen uno se lo pone app.js);
+        · con el atrás del móvil o de Chrome: cada hoja, diálogo de sección, subpantalla (cabecera con «Volver») y pestaña que no sea
+          HOY tiene su entrada en el historial y popstate cierra la de arriba (hojas.js); y con Escape en el ordenador.
+        Lo abierto se lee del DOM: así entran también las capas de Kai, hábitos y el chat sin tocar sus ficheros. Un diálogo se cierra
+        con su velo, su botón «Cerrar…/Volver…» o [data-cierra], o con un Escape suyo. Una subpantalla marca su botón con [data-atras]. */
   let hoja = null;
-  function abre(id) { if (hoja) cierra(); hoja = $(id); hoja.inert = false; hoja.classList.add('si'); $('#velo').classList.add('si'); app.classList.add('fuera'); if (id === '#h-apunta') { modo = 'auto'; pintaVa(); setTimeout(() => t.focus({ preventScroll: true }), QUIETO ? 0 : 80) } }
-  function cierra() { if (!hoja) return; hoja.classList.remove('si'); hoja.inert = true; hoja = null; $('#velo').classList.remove('si'); app.classList.remove('fuera'); if (location.hash === '#apunta') ruta('hoy') }
-  $('#velo').onclick = cierra; addEventListener('keydown', e => { if (e.key === 'Escape') cierra() });
-  $$('.hojaf').forEach(h => { let y0 = null; h.addEventListener('pointerdown', e => { if (e.target.closest('button,input,textarea,select,a')) return; if (h.classList.contains('alta') && (h.scrollTop > 0 || e.clientY - h.getBoundingClientRect().top > 64)) return; y0 = e.clientY }); h.addEventListener('pointermove', e => { if (y0 != null) h.style.translate = '0 ' + Math.max(0, e.clientY - y0) + 'px' }); const f = e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; h.style.translate = ''; if (d > 80) cierra() }; h.addEventListener('pointerup', f); h.addEventListener('pointercancel', f) });
+  const DLG = '[role=dialog]', CIERRA = '[data-cierra],button[aria-label^="Cerrar"]:not(.hoja-x),button[aria-label^="Volver"]:not(.hoja-x)';
+  function abre(id) { if (hoja) cierra(true); hoja = $(id); hoja.inert = false; hoja.classList.add('si'); $('#velo').classList.add('si'); app.classList.add('fuera'); revisa(); if (id === '#h-apunta') { modo = 'auto'; pintaVa(); setTimeout(() => t.focus({ preventScroll: true }), QUIETO ? 0 : 80) } }
+  function cierra(sigue) { if (!hoja) return; hoja.classList.remove('si'); hoja.inert = true; hoja = null; $('#velo').classList.remove('si'); app.classList.remove('fuera'); if (location.hash === '#apunta') ruta('hoy'); if (sigue !== true) revisa() }
+  $('#velo').onclick = () => cierra();
+  const subpantalla = p => p && p.querySelector('[data-atras],.ent-cab>button[aria-label="Volver"]');
+  const visible = d => d.isConnected && !d.inert && !d.closest('[hidden],[inert]');
+  const claveDlg = d => 'd:' + (d.getAttribute('aria-label') || d.getAttribute('aria-labelledby') || d.className);
+  /* el velo de su capa, su botón de cerrar o, si no, un Escape suyo */
+  let sintetico = false;
+  function cierraDlg(d) {
+    if (d.classList.contains('hojaf')) return cierra();
+    const p = d.parentElement, v = p && p !== app && p !== document.body ? [...p.children].find(x => x.tagName === 'BUTTON' && /velo/.test(x.className)) : null, b = v || d.querySelector(CIERRA);
+    if (b) return b.click();
+    sintetico = true; try { d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) } finally { sintetico = false }
+  }
+  const buscaDlg = k => $$(DLG).find(d => !d.classList.contains('hojaf') && visible(d) && claveDlg(d) === k);
+  /* lo abierto ahora, de abajo arriba: pestaña fuera de HOY, subpantalla de la página, hoja de app.js y diálogos de las secciones */
+  function abiertas() {
+    const l = [];
+    if (act > 0) l.push({ k: 'pag', cerrar: () => ve('hoy') });
+    if (subpantalla(P[act])) l.push({ k: 'sub:' + act, cerrar: () => { const b = subpantalla(P[act]); if (b) b.click() } });
+    if (hoja) l.push({ k: '#' + hoja.id, cerrar: () => cierra() });
+    $$(DLG).forEach(d => { if (d.classList.contains('hojaf') || !visible(d)) return; const k = claveDlg(d); l.push({ k, cerrar: () => { const x = buscaDlg(k); if (x) cierraDlg(x) } }) });
+    return l;
+  }
+  const PILA = LiosHojas.pila(window, { lee: abiertas });
+  function revisa() { PILA.revisa() }
+  /* ✕ visible: las hojas de app.js lo llevan siempre; a un diálogo de sección sin botón de cerrar se le pone uno */
+  const cruz = f => { const b = el('button', 'hoja-x'); b.type = 'button'; b.setAttribute('aria-label', 'Cerrar'); b.append(icono('x')); b.onclick = f; return b };
+  $$('.hojaf').forEach(h => h.prepend(cruz(() => cierra())));
+  function ponCruces() {
+    $$(DLG).forEach(d => {
+      if (d.classList.contains('hojaf') || !visible(d) || d.querySelector(CIERRA + ',.hoja-x') || (d.classList.contains('kc') && !d.classList.contains('hoja'))) return;
+      if (getComputedStyle(d).position === 'static') d.style.position = 'relative';
+      d.prepend(cruz(() => cierraDlg(d)));
+    });
+  }
+  new MutationObserver(() => { ponCruces(); revisa() }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['inert', 'hidden'] });
+  /* Escape (ordenador): cierra lo de arriba si es una hoja o un diálogo; va antes que los Escape de cada sección para no cerrar dos */
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || sintetico) return;
+    const c = PILA.cima(); if (!c || (c.k[0] !== '#' && c.k.slice(0, 2) !== 'd:')) return;
+    e.preventDefault(); e.stopPropagation(); c.cerrar()
+  }, true);
+  /* arrastrar hacia abajo para cerrar: hojas de app.js y diálogos de secciones (menos el chat a pantalla entera) */
+  LiosHojas.arrastre(document, {
+    hoja: n => { const d = n.closest(DLG); return d && visible(d) && !(d.classList.contains('kc') && !d.classList.contains('hoja')) ? d : null },
+    cerrar: d => cierraDlg(d),
+    quieto: () => QUIETO
+  });
+  /* enlaces internos (#dia, #salud…): sin entrada nueva en el historial; la pestaña ya pone la suya y el atrás vuelve a HOY */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const h = a.getAttribute('href').slice(1); if (!h) return;
+    e.preventDefault(); if (h === 'apunta') { if (act !== 0) ve('hoy'); abre('#h-apunta') } else ve(h)
+  });
   /* hoja de información (kingdom): título, texto y botón */
   function abreInfo(titulo, texto, extra) { const c = $('#h-info-c'); c.textContent = ''; const h3 = el('h3', null, titulo); h3.id = 'h-info-t'; c.append(h3); if (texto) c.append(el('p', null, texto)); if (extra) c.append(extra); abre('#h-info') }
 

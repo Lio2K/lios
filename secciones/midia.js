@@ -1,5 +1,6 @@
 /* LiOS · página «día» (17/12, DIA_17DIC.md): su rutina, sus hábitos y su agenda en UNA página (antes eran «rutina» en ajustes, hábitos y agenda).
-   Arriba, lo de ahora y lo siguiente; debajo, la línea de hoy (rutina + recordatorios + apuntes con hora), los hábitos de hoy y los próximos días.
+   Arriba, lo de ahora y lo siguiente; debajo, la línea de hoy (rutina + recordatorios + apuntes con hora), los hábitos de hoy y el calendario
+   (17/12: 4 semanas; tocar un día lo abre en bloques de tiempo, con lo que pasó si ya pasó: entreno, reloj, sueño y hábitos).
    LiosJornada = lógica pura (sin DOM; la prueba prueba_jornada.js). La rutina son bloques {id, t, ic, de, a, dias, k}: horas en decimal, `a` null = un
    momento suelto, `dias` 0 = domingo, `k` = el campo de lios.horario que alimenta (salir, trabajo, comida, gimnasio) para que HOY, la comida por hora
    y la hora del entreno sigan saliendo de ahí. Se guardan en lios.horario.bloques (fila 'laborable'; migración 20261217160000) y en el móvil. */
@@ -9,8 +10,9 @@ var LiosJornada = (function () {
   var ICONOS = {
     trabajo: ['i-trabajo', 'c-age'], ir: ['l-footprints', 'c-age'], casa: ['l-house', 'c-age'], cubiertos: ['i-cubiertos', 'c-sal'], taza: ['i-taza', 'c-sal'],
     cuenco: ['i-cuenco', 'c-sal'], pesa: ['i-pesa', 'c-kai'], correr: ['i-correr', 'c-kai'], libro: ['l-book-open', 'c-hab'], mente: ['l-brain', 'c-hab'],
-    cafe: ['l-coffee', 'c-hab'], libre: ['l-sparkles', 'c-hab'], pluma: ['l-pen-line', 'c-hab'], cama: ['l-bed', 'c-sal'], sol: ['i-sol', 'c-sal'], luna: ['i-luna', 'c-sal']
+    cafe: ['l-coffee', 'c-hab'], libre: ['l-sparkles', 'c-hab'], pluma: ['l-pen-line', 'c-hab'], cama: ['l-bed', 'c-sal'], sol: ['i-sol', 'c-sal'], luna: ['i-luna', 'c-sal'], cardio: ['i-crono', 'c-kai']
   };
+  var FIJOS = ['sol', 'luna', 'cardio'];   // iconos que pone la app (no se eligen en el editor)
   var CLAVES = ['salir', 'trabajo', 'comida', 'gimnasio'];
   var hhmm = function (h) { var m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
   var aHoras = function (t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m && +m[1] < 24 && +m[2] < 60 ? +m[1] + +m[2] / 60 : null };
@@ -61,14 +63,18 @@ var LiosJornada = (function () {
     return r;
   }
   /* la línea de un día: me levanto, bloques, recordatorios (marcables), apuntes con hora y a dormir. o = {bloques, rango {de, a}, ahora, recs, notas}
-     Cada cosa: {k, de, a, t, ic, canal, estado: 'pasado' | 'ahora' | 'luego', p (0-1, lo hecho del bloque de ahora)} */
+     Cada cosa: {k, de, a, t, ic, canal, estado: 'pasado' | 'ahora' | 'luego', p (0-1, lo hecho del bloque de ahora)}
+     Calendario (17/12): o.dia = el día que se pinta (sin él, hoy); un día pasado va entero 'pasado' y uno futuro, 'luego'. o.extra = entrenos y
+     actividades del reloj {k, de, a, t, ic, s, hecho}; o.kai = lo que toca en el bloque del gimnasio; o.sueno = {de, cama, horas} reales del reloj. */
   function linea(o) {
-    var h = horas(o.ahora), r = o.rango, l = [];
-    l.push({ k: 'despertar', de: r.de, a: null, t: 'me levanto', ic: 'sol', o: 0 });
-    delDia(o.bloques, o.ahora).forEach(function (b) { l.push({ k: 'bloque', id: b.id, de: b.de, a: b.a, t: b.t, ic: b.ic, clave: b.k, o: 1 }) });
+    var dia = o.dia || o.ahora, rel = relativo(dia, o.ahora), h = rel === 'hoy' ? horas(o.ahora) : rel === 'pasado' ? 99 : -1, r = o.rango, l = [], su = o.sueno || {};
+    var pas = rel === 'pasado';
+    l.push({ k: 'despertar', de: num(su.de) ? su.de : r.de, a: null, t: pas ? 'me levanté' : 'me levanto', ic: 'sol', s: num(su.horas) ? 'dormiste ' + dur(su.horas * 60) : null, o: 0 });
+    delDia(o.bloques, dia).forEach(function (b) { l.push({ k: 'bloque', id: b.id, de: b.de, a: b.a, t: b.t, ic: b.ic, clave: b.k, kai: b.k === 'gimnasio' ? o.kai || null : null, o: 1 }) });
+    (o.extra || []).forEach(function (x) { if (num(x.de)) l.push({ k: x.k || 'entreno', de: x.de, a: num(x.a) && x.a > x.de ? x.a : null, t: String(x.t || ''), ic: ICONOS[x.ic] ? x.ic : 'pesa', s: x.s || null, hecho: !!x.hecho, sinHora: !!x.sinHora, o: 1.5 }) });
     (o.recs || []).forEach(function (x) { if (num(x.h)) l.push({ k: 'rec', de: x.h, a: null, t: String(x.t), ic: 'campana', hecho: !!x.hecho, ref: x, o: 2 }) });
     (o.notas || []).forEach(function (x) { if (num(x.h)) l.push({ k: 'nota', de: x.h, a: null, t: String(x.t), ic: 'cal', o: 2 }) });
-    l.push({ k: 'dormir', de: r.a, a: null, t: 'a dormir', ic: 'luna', o: 3 });
+    l.push({ k: 'dormir', de: num(su.cama) ? su.cama : r.a, a: null, t: 'a dormir', ic: 'luna', o: 3 });
     l.sort(function (x, y) { return x.de - y.de || x.o - y.o });
     l.forEach(function (x) {
       x.canal = x.k === 'rec' || x.k === 'nota' ? 'c-age' : (ICONOS[x.ic] || ICONOS.libre)[1];
@@ -77,6 +83,41 @@ var LiosJornada = (function () {
       if (x.estado === 'ahora') x.p = (h - x.de) / (x.a - x.de);
     });
     return l;
+  }
+  var isoDe = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+  /* 'pasado', 'hoy' o 'futuro' (por fecha, no por hora) */
+  function relativo(d, ahora) { var a = isoDe(d), b = isoDe(ahora); return a === b ? 'hoy' : a < b ? 'pasado' : 'futuro' }
+  /* fechas del calendario: semanas enteras, lunes primero, desde el lunes de hace `atras` semanas hasta el domingo que cubre hoy + `adelante` días */
+  function semanas(ahora, atras, adelante) {
+    var hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()), ini = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - (hoy.getDay() + 6) % 7 - 7 * (atras || 0));
+    var tope = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + (adelante || 0)), fin = new Date(tope.getFullYear(), tope.getMonth(), tope.getDate() + (7 - tope.getDay()) % 7), r = [];
+    for (var d = ini; d <= fin; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) r.push(d);
+    return r;
+  }
+  /* un día del calendario, entero: la línea en bloques de tiempo y el resumen para su casilla.
+     o = {d, ahora, bloques, rango, recs [{h, t, hecho}], notas, plan (LiosDia.entreno de ese día: {nombre, correr, descanso, hora}), sesiones [{t, de, a, series, correr}]
+     (entrenos de LiOS ese día), acts [{t, de, a, ic, s, fuerza}] (reloj), sueno {de, cama, horas}, habs {n, total}}.
+     Pasado: lo que pasó (entrenos, reloj, sueño, hábitos). Hoy y futuro: lo que toca (rutina, entreno del plan en el gimnasio, recordatorios). */
+  function dia(o) {
+    var d = o.d, rel = relativo(d, o.ahora), finde = d.getDay() === 0 || d.getDay() === 6, bl = delDia(o.bloques, d), ext = [], ses = o.sesiones || [], plan = o.plan, kai = null;
+    var acts = (o.acts || []).filter(function (a) { return !(a.fuerza && ses.length) });   // la fuerza del reloj ya es el entreno de LiOS
+    ses.forEach(function (s) { ext.push({ k: 'entreno', de: s.de, a: s.a, t: s.t || 'entreno', ic: s.correr ? 'correr' : 'pesa', s: s.series ? s.series + ' series' : 'hecho', hecho: true }) });
+    acts.forEach(function (a) { ext.push({ k: 'act', de: a.de, a: a.a, t: a.t, ic: a.ic || 'cardio', s: a.s || null, hecho: true }) });
+    var gym = bl.some(function (b) { return b.k === 'gimnasio' }), hecho = ses.length > 0 || acts.some(function (a) { return a.ic !== 'cardio' || a.fuerza });
+    if (plan && !hecho && rel !== 'pasado') {
+      if (plan.descanso) kai = 'descanso';
+      else {
+        kai = plan.correr ? 'correr' : plan.nombre;
+        if (!gym) ext.push({ k: 'entreno', de: num(plan.hora) ? plan.hora : Math.max(o.rango.de + 2, 10), t: plan.correr ? 'correr' : plan.nombre, ic: plan.correr ? 'correr' : 'pesa', s: 'toca', sinHora: !num(plan.hora) });
+      }
+    }
+    var l = linea({ bloques: o.bloques, rango: o.rango, ahora: o.ahora, dia: d, recs: o.recs, notas: o.notas, extra: ext, kai: kai, sueno: rel === 'futuro' ? null : o.sueno });
+    var ent = ses.length ? { ic: ses[0].correr ? 'correr' : 'pesa', t: ses[0].t || 'entreno', hecho: true } : acts.length ? { ic: acts[0].ic || 'cardio', t: acts[0].t, hecho: true }
+      : plan && plan.descanso ? { ic: 'luna', t: 'descanso', descanso: true } : plan && rel !== 'pasado' ? { ic: plan.correr ? 'correr' : 'pesa', t: plan.correr ? 'correr' : plan.nombre, hecho: false }
+      : plan && rel === 'pasado' ? { ic: plan.correr ? 'correr' : 'pesa', t: plan.correr ? 'correr' : plan.nombre, falta: true } : null;
+    return { d: d, iso: isoDe(d), rel: rel, finde: finde, linea: l,
+      resumen: { ent: ent, recs: (o.recs || []).length + (o.notas || []).length, habs: o.habs && o.habs.total ? o.habs : null, sueno: rel !== 'futuro' && o.sueno && num(o.sueno.horas) ? o.sueno.horas : null,
+        trabajo: bl.some(function (b) { return b.k === 'trabajo' }), libre: !bl.length } };
   }
   /* lo de ahora y lo siguiente (tarjeta de arriba). modo: 'bloque' (dentro de uno), 'libre' (entre dos cosas), 'temprano' (antes de levantarse), 'noche' (tras acostarse).
      sig = lo siguiente que queda (un recordatorio hecho no cuenta). desde/hasta y p = el tramo de la barra; queda y falta en minutos. */
@@ -112,7 +153,7 @@ var LiosJornada = (function () {
     for (var i = 1; i <= n; i++) { var d = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate() + i); r.push({ d: d, i: i, finde: d.getDay() === 0 || d.getDay() === 6, cosas: (dia ? dia(d) : []).slice().sort(function (x, y) { return x.h - y.h }) }) }
     return r;
   }
-  return { ICONOS: ICONOS, CLAVES: CLAVES, LAB: LAB, deSerie: deSerie, limpia: limpia, delDia: delDia, legado: legado, linea: linea, momento: momento, cambia: cambia, mueve: mueve, quita: quita, nuevo: nuevo, proximos: proximos, dur: dur, hhmm: hhmm, aHoras: aHoras };
+  return { ICONOS: ICONOS, FIJOS: FIJOS, CLAVES: CLAVES, relativo: relativo, semanas: semanas, dia: dia, LAB: LAB, deSerie: deSerie, limpia: limpia, delDia: delDia, legado: legado, linea: linea, momento: momento, cambia: cambia, mueve: mueve, quita: quita, nuevo: nuevo, proximos: proximos, dur: dur, hhmm: hhmm, aHoras: aHoras };
 })();
 if (typeof module !== 'undefined') module.exports = LiosJornada;
 
@@ -132,14 +173,14 @@ if (typeof LiosSecciones !== 'undefined') LiosSecciones.registra({ id: 'midia', 
   var bloques = function () { var b = A.rutina(); return Array.isArray(b) ? J.limpia(b) : J.deSerie(A.horario()) };
   var verAntes = false, editaHab = false;
 
-  var cab = h('header', 'dj-cab'), hero = h('section', 'dj-ahora'), suenoN = h('div', 'cu-n'), linea = h('ol', 'dj-linea'), hab = h('div', 'dj-habs'), prox = h('ol', 'dj-prox');
+  var cab = h('header', 'dj-cab'), hero = h('section', 'dj-ahora'), suenoN = h('div', 'cu-n'), linea = h('ol', 'dj-linea'), hab = h('div', 'dj-habs'), cal = h('div', 'dj-cal'), calMes = h('span', 'mono d');
   var nHab = h('span', 'mono d'), bEdHab = boton('dj-txt', 'editar', function () { editaHab = !editaHab; pintaHab() });
   var tit = function (txt, ...der) { return h('div', 'dj-tit', null, [h('i', 'pip'), h('h2', null, txt)].concat(der)) };
   var mas = boton('dj-txt', null, function () { A.apunta() }, [ico('i-mas'), h('span', null, 'apuntar')]); mas.setAttribute('aria-label', 'Apuntar algo para tu agenda');
   var raiz = h('div', 'dj' + (quieto() ? '' : ' entra'), null, [cab, hero, suenoN,
     tit('tu día', boton('dj-txt', 'editar rutina', function () { abreEditor() })), linea,
     tit('hábitos de hoy', nHab, bEdHab), hab,
-    tit('próximos días', mas), prox]);
+    tit('calendario', calMes, mas), cal]);
   el.appendChild(raiz); if (!quieto()) setTimeout(function () { raiz.classList.remove('entra') }, 1200);
 
   /* cabecera: el día de la semana en grande (Anybody, como Kai) y debajo la fecha y el tipo de día */
@@ -254,24 +295,118 @@ if (typeof LiosSecciones !== 'undefined') LiosSecciones.registra({ id: 'midia', 
       if (!e.lista.length) nHab.textContent = 'elige los tuyos';
     }
   }
-  /* próximos días: mañana y los 5 siguientes, con sus recordatorios y el entreno de su rutina; el finde, libre si no hay nada */
-  function pintaProx(ah) {
-    prox.textContent = '';
-    J.proximos(ah, 6, A.dia).forEach(function (x) {
-      var dn = x.d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', ''), cs = h('div', 'dj-cs');
-      x.cosas.slice(0, 4).forEach(function (c) { cs.appendChild(h('p', 'dj-cx ' + (c.k === 'entreno' ? 'c-kai' : 'c-age'), null, [h('i', 'pip'), h('span', 'mono', c.sinHora ? '—' : hm(c.h)), h('span', null, may(c.t))])) });
-      if (x.cosas.length > 4) cs.appendChild(h('p', 'dj-cmas mono', '+' + (x.cosas.length - 4) + ' más'));
-      if (!x.cosas.length) cs.appendChild(h('p', 'dj-libre', x.finde ? 'Fin de semana libre' : 'Nada apuntado'));
-      prox.appendChild(h('li', 'dj-d' + (x.finde ? ' finde' : '') + (x.cosas.length ? '' : ' vacio'), null, [h('div', 'dj-fe', null, [h('span', 'mono', x.i === 1 ? 'mañana' : dn), h('b', null, String(x.d.getDate()))]), cs]));
+  /* ── calendario (17/12): la semana pasada, esta y las que cubren los próximos 14 días, lunes primero. Cada casilla: el número, el entreno
+        (hecho, por hacer, saltado o descanso), un punto si hay avisos, y abajo dos rayitas: sueño (azul, del reloj) y hábitos (verde).
+        Tocar un día abre la hoja con ese día en bloques de tiempo. ── */
+  var leeLS = function (k) { try { return JSON.parse(localStorage.getItem(k)) } catch (x) { return null } };
+  var hDe = function (s, dd) { var t = new Date(s); return isNaN(t) || D.iso(t) !== D.iso(dd) ? null : t.getHours() + t.getMinutes() / 60 };
+  var masDias = function (dd, n) { return new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + n) };
+  /* lo que sabe la app de un día, en la forma de LiosJornada.dia */
+  function datosDia(dd, ah) {
+    var iso = D.iso(dd), hoy = iso === D.iso(ah), hor = A.horario(), g = A.garmin ? A.garmin() : null, C = W.LiosCuerpo, ent = (A.ent && A.ent()) || {}, cache = leeLS('lios-ent-cache') || {};
+    var noches = g && Array.isArray(g.noches) ? g.noches : [], n0 = noches.filter(function (x) { return x.noche === iso })[0], n1 = noches.filter(function (x) { return x.noche === D.iso(masDias(dd, 1)) })[0];
+    var sueno = n0 || n1 ? { de: n0 ? hDe(n0.despertar, dd) : null, horas: n0 ? n0.horas : null, cama: n1 ? hDe(n1.dormir, dd) : null } : null;
+    var rango = hoy ? A.rango(dd) : D.rango(dd, n0 ? { noche: n0.noche, despertar: n0.despertar } : null, hor);
+    var recs = hoy ? A.recsHoy() : (A.dia(dd) || []).filter(function (x) { return x.k === 'rec' }).map(function (x) { return { h: x.h, t: x.t } });
+    var notas = hoy ? ((A.hoy() || {}).ms || []).filter(function (x) { return x.k === 'cal' }).map(function (x) { return { h: x.h, t: x.t } }) : [];
+    var rut = (ent.rutinas && ent.rutinas.length ? ent.rutinas : cache.rutinas) || [], porDias = rut.some(function (r) { return Array.isArray(r.dias) && r.dias.length });
+    var plan = hoy ? A.entreno() : (dd > ah || porDias) ? D.entreno({ rutinas: rut, items: (ent.items && ent.items.length ? ent.items : cache.items) || [], sesiones: [], kaiRutina: null, ahora: new Date(dd.getFullYear(), dd.getMonth(), dd.getDate(), 6), horario: hor }) : null;
+    var vistas = {}, gym = hor[D.tipo(dd)].gimnasio;
+    var ses = (ent.sesiones || []).concat(cache.sesiones || []).filter(function (x) { var k = x.id || x.fecha + x.rutina_id; if (!x || x.fecha !== iso || x.notas === 'descartado' || vistas[k]) return false; vistas[k] = 1; return true }).map(function (x) {
+      var r = rut.filter(function (y) { return y.id === x.rutina_id })[0], de = hDe(x.inicio, dd), a = hDe(x.fin, dd);
+      return { t: r ? String(r.nombre).toLowerCase() : 'entreno libre', de: de != null ? de : gym != null ? gym : 17.5, a: a, correr: r ? D.esCorrer(r) : false, series: x.id ? (cache.series || []).filter(function (y) { return y.sesion_id === x.id }).length : 0 };
     });
+    var acts = g && C && Array.isArray(g.acts) ? g.acts.filter(function (x) { return x.fecha === iso }).map(function (x) {
+      var de = hDe(x.inicio, dd), corre = /running/.test(x.tipo), fz = x.tipo === 'strength_training';
+      return { t: C.nombre(x.tipo).toLowerCase(), de: de != null ? de : 12, a: de != null && x.dur ? de + x.dur / 3600 : null, ic: corre ? 'correr' : fz ? 'pesa' : 'cardio', fuerza: fz,
+        s: x.dist >= 100 ? (Math.round(x.dist / 100) / 10 + ' km').replace('.', ',') : de == null && x.dur ? J.dur(x.dur / 60) : null };
+    }) : [];
+    var HB = W.LiosHabitos, eh = HB ? HB.limpia(leeLS('lios-habitos')) : null, habs = null;
+    if (eh) { var tocan = eh.lista.filter(function (x) { return HB.toca(x, dd) }), hl = eh.hechos[iso] || []; habs = { total: tocan.length, n: dd > ah && !hoy ? null : tocan.filter(function (x) { return hl.indexOf(x.id) >= 0 }).length } }
+    return J.dia({ d: dd, ahora: ah, bloques: bloques(), rango: rango, recs: recs, notas: notas, plan: plan, sesiones: ses, acts: acts, sueno: sueno, habs: habs });
+  }
+  var MES = function (dd) { return dd.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '') };
+  function pintaCal(ah) {
+    cal.textContent = '';
+    var fs = J.semanas(ah, 1, 14), cab = h('div', 'dj-cal-s'); cab.setAttribute('aria-hidden', 'true');
+    ORDEN.forEach(function (w) { cab.appendChild(h('span', 'mono' + (w === 0 || w === 6 ? ' finde' : ''), DL[w])) });
+    var rej = h('div', 'dj-cal-r'); rej.setAttribute('role', 'grid'); rej.setAttribute('aria-label', 'Calendario');
+    fs.forEach(function (dd) {
+      var x = datosDia(dd, ah), r = x.resumen, b = boton('dj-cd ' + x.rel + (x.finde ? ' finde' : '') + (r.trabajo ? ' curro' : '') + (dd.getDate() === 1 ? ' m1' : ''), null, function () { abreDia(dd) });
+      b.appendChild(h('b', null, String(dd.getDate())));
+      if (dd.getDate() === 1) b.appendChild(h('span', 'mes mono', MES(dd)));
+      if (r.recs) b.appendChild(h('i', 'av'));
+      var e = r.ent; if (e) b.appendChild(h('span', 'en' + (e.hecho ? ' hecho' : '') + (e.falta ? ' falta' : '') + (e.descanso ? ' desc' : ''), null, [icoDe(e.ic)]));
+      if (x.rel !== 'futuro') {
+        var rs = h('span', 'rs'), su = h('i', 'su'), hb = h('i', 'hb');
+        if (r.sueno != null) su.style.setProperty('--p', Math.round(Math.min(1, r.sueno / 8) * 100) + '%'); else su.classList.add('nada');
+        if (r.habs && r.habs.n != null) hb.style.setProperty('--p', Math.round(r.habs.n / r.habs.total * 100) + '%'); else hb.classList.add('nada');
+        rs.append(su, hb); b.appendChild(rs);
+      }
+      var etq = [dd.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }), x.rel === 'hoy' ? 'hoy' : null,
+        e ? (e.descanso ? 'descanso' : (e.hecho ? 'hecho: ' : e.falta ? 'sin hacer: ' : 'toca: ') + e.t) : null, r.recs ? r.recs + (r.recs === 1 ? ' aviso' : ' avisos') : null,
+        r.sueno != null ? 'dormiste ' + J.dur(r.sueno * 60) : null, r.habs && r.habs.n != null ? 'hábitos ' + r.habs.n + ' de ' + r.habs.total : null].filter(Boolean).join(', ');
+      b.setAttribute('aria-label', etq); if (x.rel === 'hoy') b.setAttribute('aria-current', 'date');
+      rej.appendChild(b);
+    });
+    calMes.textContent = MES(fs[0]) === MES(fs[fs.length - 1]) ? MES(fs[0]) : MES(fs[0]) + ' – ' + MES(fs[fs.length - 1]);
+    cal.append(cab, rej);
+  }
+
+  /* ── un día en detalle (hoja #h-dia, se crea aquí y se abre con LiosApp.abreHoja): cabecera con ‹ › para pasar de día, el resumen
+        (entreno, sueño, hábitos, avisos) y la línea del día en bloques de tiempo, de levantarse a dormir. ── */
+  var diaVer = null, hojaDia = null;
+  function hojaDelDia() {
+    if (hojaDia) return hojaDia;
+    hojaDia = h('section', 'hojaf alta'); hojaDia.id = 'h-dia'; hojaDia.setAttribute('role', 'dialog'); hojaDia.setAttribute('aria-labelledby', 'h-dia-t'); hojaDia.inert = true;
+    var x = boton('hoja-x', null, function () { A.cierraHoja() }, [ico('i-x')]); x.setAttribute('aria-label', 'Cerrar');   // el ✕ de las hojas (app.js lo pone solo a las de index.html)
+    hojaDia.append(x, h('i', 'tirador'), h('div', 'hd-caja'));
+    var ref = d.getElementById('h-rutina') || d.getElementById('velo'); (ref ? ref.parentNode : d.body).appendChild(hojaDia);
+    return hojaDia;
+  }
+  function abreDia(dd) { diaVer = dd; pintaDia(); A.abreHoja('#h-dia') }
+  W.LiosDiaVer = abreDia;
+  function pintaDia() {
+    var c = hojaDelDia().querySelector('.hd-caja'), ah = new Date(), x = datosDia(diaVer, ah), r = x.resumen, dd = diaVer; c.textContent = '';
+    var dif = Math.round((new Date(dd.getFullYear(), dd.getMonth(), dd.getDate()) - new Date(ah.getFullYear(), ah.getMonth(), ah.getDate())) / 864e5);
+    var cuando = dif === 0 ? 'hoy' : dif === 1 ? 'mañana' : dif === -1 ? 'ayer' : dif > 0 ? 'en ' + dif + ' días' : 'hace ' + -dif + ' días';
+    var t = h('h3', 'hd-t', dd.getDate() + ' ' + MES(dd)); t.id = 'h-dia-t'; t.setAttribute('aria-label', dd.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
+    var ant = boton('tecla redondo hd-fl', null, function () { diaVer = masDias(diaVer, -1); pintaDia() }, [ico('i-atras')]), sig = boton('tecla redondo hd-fl sig', null, function () { diaVer = masDias(diaVer, 1); pintaDia() }, [ico('i-atras')]);
+    ant.setAttribute('aria-label', 'Día anterior'); sig.setAttribute('aria-label', 'Día siguiente');
+    c.append(h('div', 'hd-cab', null, [ant, h('div', 'hd-tt', null, [t, h('p', 'mono', dd.toLocaleDateString('es-ES', { weekday: 'long' }) + ' · ' + cuando + (x.finde ? ' · finde' : ''))]), sig]));
+    /* resumen en fichas */
+    var fi = h('div', 'hd-fichas'), ficha = function (canal, ic, n, s) { fi.appendChild(h('div', 'hd-fi ' + canal, null, [ico(ic), h('b', null, n), h('span', 'mono', s)])) }, e = r.ent;
+    if (e) ficha('c-kai' + (e.hecho ? ' on' : ''), (J.ICONOS[e.ic] || J.ICONOS.libre)[0], may(e.t), e.descanso ? 'descanso' : e.hecho ? 'hecho' : e.falta ? 'sin hacer' : 'toca');
+    if (r.sueno != null) ficha('c-sal on', 'i-luna', J.dur(r.sueno * 60), 'sueño');
+    if (r.habs) ficha('c-hab' + (r.habs.n ? ' on' : ''), 'i-hab', r.habs.n == null ? String(r.habs.total) : r.habs.n + '/' + r.habs.total, 'hábitos');
+    if (r.recs) ficha('c-age on', 'i-campana', String(r.recs), r.recs === 1 ? 'aviso' : 'avisos');
+    if (fi.childNodes.length) c.appendChild(fi);
+    /* la línea en bloques: altura según lo que dura (un tope para que el trabajo no ocupe la pantalla) */
+    var ol = h('ol', 'dj-linea hd-linea' + (x.rel === 'pasado' ? ' ya' : ''));
+    x.linea.forEach(function (it) {
+      var li = h('li', 'dj-f ' + it.estado + ' ' + it.canal + ' k-' + it.k + (it.hecho ? ' hecho' : '')), chip = h('span', 'dj-chip', null, [it.k === 'rec' ? ico('i-campana') : it.k === 'nota' ? ico('i-cal') : icoDe(it.ic)]);
+      li.append(h('span', 'dj-h mono', it.sinHora ? '—' : hm(it.de)), h('span', 'dj-nodo', null, [chip]));
+      var su = it.k === 'despertar' ? it.s : it.k === 'dormir' ? (x.rel === 'pasado' ? '' : 'a la cama') : it.k === 'rec' ? (it.hecho ? 'hecho' : 'aviso') : it.k === 'nota' ? 'en tu agenda'
+        : (it.a != null ? hm(it.de) + '–' + hm(it.a) + ' · ' + J.dur((it.a - it.de) * 60) : '') + (it.s ? (it.a != null ? ' · ' : '') + it.s : '');
+      var cu = h('div', 'dj-c', null, [h('b', null, may(it.t)), su ? h('span', 's', su) : null]);
+      if (it.kai) cu.appendChild(h('span', 'dj-kai', null, [h('i', 'pip'), d.createTextNode(it.kai === 'descanso' ? 'kai: descanso' : 'kai: ' + it.kai)]));
+      if (it.hecho && (it.k === 'entreno' || it.k === 'act')) cu.appendChild(h('span', 'hd-ok mono', null, [ico('i-ok'), d.createTextNode('hecho')]));
+      if (it.a != null) li.style.setProperty('--dur', String(Math.min(6, it.a - it.de)));
+      li.appendChild(cu); ol.appendChild(li);
+    });
+    c.appendChild(ol);
+    if (x.rel === 'hoy') c.appendChild(h('p', 'hd-nota', 'Hoy en directo, arriba en «tu día».'));
+    c.appendChild(boton('tecla ancha hd-cierra', 'cerrar', function () { A.cierraHoja() }));
+    c.scrollTop = 0; hojaDia.scrollTop = 0;
   }
   function dibuja() {
     var ah = new Date(), r = A.rango(ah), notas = ((A.hoy() || {}).ms || []).filter(function (x) { return x.k === 'cal' }).map(function (x) { return { h: x.h, t: x.t } });
     var l = J.linea({ bloques: bloques(), rango: r, ahora: ah, recs: A.recsHoy(), notas: notas });
-    pintaCab(ah); pintaAhora(l, ah); pintaLinea(l, ah); pintaProx(ah);
+    pintaCab(ah); pintaAhora(l, ah); pintaLinea(l, ah); pintaCal(ah);
   }
   dibuja(); pintaHab();
-  if (!W.LiosHabitos) LiosSecciones.cargar('habitos').then(pintaHab).catch(function () {});
+  if (!W.LiosHabitos) LiosSecciones.cargar('habitos').then(function () { pintaHab(); dibuja() }).catch(function () {});
+  if (W.addEventListener) W.addEventListener('lios-garmin', function () { dibuja() });   // sueño y actividades del reloj en el calendario
   A.alCambiar(function () { var k = new Date().toDateString(); if (el.dataset.dia && el.dataset.dia !== k) { verAntes = false; pintaHab() } el.dataset.dia = k; dibuja() });
 
   /* ── editor de la rutina (hoja #h-rutina): eliges el día (L a D), tocas un bloque y cambias nombre, icono, horas (o lo mueves de 15 en 15),
@@ -318,7 +453,7 @@ if (typeof LiosSecciones !== 'undefined') LiosSecciones.registra({ id: 'midia', 
     nom.onchange = function () { if (nom.value.trim()) guarda(J.cambia(lista, b.id, { t: nom.value }), 'nombre cambiado'); else nom.value = b.t };
     nom.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); nom.blur() } };
     var ics = h('div', 'rt-ics'); ics.setAttribute('role', 'group'); ics.setAttribute('aria-label', 'Icono');
-    Object.keys(J.ICONOS).filter(function (k) { return k !== 'sol' && k !== 'luna' }).forEach(function (k) { var x = boton('rt-ic ' + J.ICONOS[k][1], null, function () { guarda(J.cambia(lista, b.id, { ic: k })) }, [icoDe(k)]); x.setAttribute('aria-pressed', String(k === b.ic)); x.setAttribute('aria-label', 'icono ' + k); ics.appendChild(x) });
+    Object.keys(J.ICONOS).filter(function (k) { return J.FIJOS.indexOf(k) < 0 }).forEach(function (k) { var x = boton('rt-ic ' + J.ICONOS[k][1], null, function () { guarda(J.cambia(lista, b.id, { ic: k })) }, [icoDe(k)]); x.setAttribute('aria-pressed', String(k === b.ic)); x.setAttribute('aria-label', 'icono ' + k); ics.appendChild(x) });
     var de = h('input', 'campo hora'), a = h('input', 'campo hora'); de.type = a.type = 'time'; de.step = a.step = 300; de.value = J.hhmm(b.de); a.value = b.a != null ? J.hhmm(b.a) : ''; de.required = true;
     de.setAttribute('aria-label', 'Empieza'); a.setAttribute('aria-label', 'Acaba (vacío = un momento)');
     de.onchange = function () { var x = J.aHoras(de.value); if (x == null) { de.value = J.hhmm(b.de); return } var lar = b.a != null ? b.a - b.de : null; guarda(J.cambia(lista, b.id, { de: x, a: lar != null ? Math.min(24, x + lar) : null }), 'hora cambiada') };

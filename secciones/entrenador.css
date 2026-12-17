@@ -468,3 +468,42 @@
 [data-seccion=entrenador] .e-como-b.on{background:color-mix(in srgb,#4ADE80 26%,transparent);box-shadow:inset 0 0 0 1.5px #4ADE80,0 0 12px -2px color-mix(in srgb,#4ADE80 70%,transparent)}
 [data-seccion=entrenador] .e-como-b.c-duras.on{background:rgba(255,170,90,.18);box-shadow:inset 0 0 0 1.5px #FFAA5A;color:#FFD9A8}
 [data-seccion=entrenador] .e-como.dado .e-como-b:not(.on){opacity:.55}
+
+/* 17/12 · icono de rutina, resumen de hoy (en vez de la lista del plan), «vistazo de Kai», «ver plan» e «historial ›» plegado.
+   Rojo LED solo de detalle (el punto de «hecho» y lo que sube); nada de fondos claros. */
+[data-seccion=entrenador] .k-ri{width:40px;height:40px;border-radius:12px;background:#0b0b0b;box-shadow:inset 0 0 0 1px #262626,inset 0 1px 0 rgba(255,255,255,.05);color:var(--blanco)}
+[data-seccion=entrenador] .k-ri svg.i{width:22px;height:22px}
+[data-seccion=entrenador] .md-i.k-ri{width:auto;height:auto;background:none;box-shadow:none;border-radius:0}
+[data-seccion=entrenador] .md-i.k-ri svg.i{width:18px;height:18px}
+[data-seccion=entrenador] .hc-tf{display:flex;align-items:center;gap:12px;min-width:0}
+[data-seccion=entrenador] .hc-tf .hc-t{flex:1;min-width:0}
+[data-seccion=entrenador] .k-res .ante .pip{width:7px;height:7px;border-radius:50%;background:var(--c-kin);box-shadow:0 0 8px var(--c-kin)}
+[data-seccion=entrenador] .k-res .hc-t{font-size:28px}
+[data-seccion=entrenador] .kr-sube{flex:none;font-size:13px;font-weight:600;color:var(--blanco);padding:4px 9px;border-radius:999px;background:#160807;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-kin) 55%,transparent)}
+[data-seccion=entrenador] .kr-ejs{display:flex;flex-direction:column;border-top:1px solid #1f1f1f}
+[data-seccion=entrenador] .kr-ejs li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1a1a1a}
+[data-seccion=entrenador] .kr-n{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+[data-seccion=entrenador] .kr-n b{font-size:15px;font-weight:600;line-height:20px}
+[data-seccion=entrenador] .kr-sr{font-size:14px;color:var(--gris);font-variant-numeric:tabular-nums}
+[data-seccion=entrenador] .kr-up{flex:none;font-size:13px;font-weight:600;color:#FF8A80}
+[data-seccion=entrenador] .kr-car{display:flex;flex-direction:column;gap:6px}
+[data-seccion=entrenador] .kr-car li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--blanco)}
+[data-seccion=entrenador] .kr-car .k-ri{width:32px;height:32px;border-radius:10px}
+[data-seccion=entrenador] .kr-car .k-ri svg.i{width:18px;height:18px}
+[data-seccion=entrenador] .kr-car .ico:not(.k-ri) svg.i{width:18px;height:18px;color:var(--gris)}
+[data-seccion=entrenador] .kr-vz{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+[data-seccion=entrenador] .kr-vz-b{align-self:flex-start;min-height:42px;font-size:15px}
+[data-seccion=entrenador] .kr-vz-b svg.i{color:var(--k)}
+[data-seccion=entrenador] .kr-kai{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px #222}
+[data-seccion=entrenador] .kr-kai p{font-size:14px;line-height:20px;white-space:pre-line}
+[data-seccion=entrenador] .kr-kai.espera p{color:var(--gris)}
+[data-seccion=entrenador] .kr-err{font-size:13px;color:var(--gris)}
+[data-seccion=entrenador] .k-verplan,[data-seccion=entrenador] .k-mas{display:flex;align-items:center;gap:6px;align-self:flex-start;min-height:40px;padding:0 4px;font-size:14px;color:var(--gris)}
+[data-seccion=entrenador] .k-verplan svg.i,[data-seccion=entrenador] .k-mas svg.i{width:16px;height:16px;order:2}
+[data-seccion=entrenador] .k-mas.on svg.i{transform:rotate(90deg)}
+[data-seccion=entrenador] .k-mas-s{font-size:13px;color:var(--gris);padding:0 4px}
+[data-seccion=entrenador] .ed-icos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+[data-seccion=entrenador] .ed-ico{display:grid;place-items:center;min-height:52px;padding:0;border-radius:14px;font-size:13px;color:var(--gris)}
+[data-seccion=entrenador] .ed-ico .k-ri{background:none;box-shadow:none}
+[data-seccion=entrenador] .ed-ico.on{box-shadow:inset 0 0 0 1.5px var(--blanco);color:var(--blanco)}
+[data-seccion=entrenador] .kr-up.vol{color:var(--gris);font-weight:500}

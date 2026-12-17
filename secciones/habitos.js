@@ -8,9 +8,9 @@
    el móvil (origen 'movil') vuelve con LiosHabitos.baja. Sin red ni sesión no pasa nada: todo sigue en este móvil.
    Iconos de línea de Lucide (ISC, vendor/LICENSE-lucide): los de hábitos NO van en matriz de puntos (GUSTO LiOS-V3). Prueba: node prueba_habitos.js */
 var LiosHabitos = (function () {
-  /* lo que se puede elegir: nombre, cuándo y su icono de Lucide (símbolo l-* de index.html) */
+  /* lo que se puede elegir: nombre, cuándo y su icono de Lucide (símbolo l-* de index.html). 17/12: sin «beber agua» (no lo quiere; si algún día sí, lo crea él) */
   var CATALOGO = [
-    { id: 'agua', n: 'Beber 2 litros', s: 'todo el día', ic: 'droplet' }, { id: 'leer', n: 'Leer 20 minutos', s: 'antes de dormir', ic: 'book-open' },
+    { id: 'leer', n: 'Leer 20 minutos', s: 'antes de dormir', ic: 'book-open' },
     { id: 'estirar', n: 'Estirar 10 min', s: 'después de entrenar', ic: 'person-standing' }, { id: 'proteina', n: 'Proteína', s: '3 tomas', ic: 'beef' },
     { id: 'ingles', n: 'Inglés 15 min', s: 'un rato al día', ic: 'languages' }, { id: 'pantalla', n: 'Pantalla fuera', s: 'antes de dormir', ic: 'monitor-off' },
     { id: 'pasos', n: 'Caminar 8000 pasos', s: 'durante el día', ic: 'footprints' }, { id: 'respirar', n: 'Respirar 5 min', s: 'para bajar el ritmo', ic: 'brain' },

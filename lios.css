@@ -267,6 +267,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
  box-shadow:inset 0 1px 0 #262626,inset 0 0 0 1px #1a1a1a,0 -8px 40px #000;translate:0 115%;visibility:hidden;transition:translate .24s var(--c-sale),visibility 0s .24s}
 .hojaf.si{translate:0 0;visibility:visible;transition:translate var(--t-hoja) var(--c-muelle)}
 .tirador{display:block;width:36px;height:4px;border-radius:9px;background:#333;margin:0 auto 4px}
+/* 17/12: siempre hay salida. ✕ arriba a la derecha (app.js la pone en las hojas y en los diálogos de sección que no traen botón de cerrar);
+   además se arrastran hacia abajo (hojas.js) y el atrás del móvil las cierra de una en una */
+.hoja-x.hoja-x{position:absolute;top:6px;right:6px;z-index:3;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;display:grid;place-items:center;border-radius:14px;
+ background:linear-gradient(#1c1c1c,#141414);box-shadow:inset 0 1px 0 #2c2c2c,0 3px 0 #050505;color:var(--gris)}
+.hoja-x.hoja-x svg{width:18px;height:18px}.hoja-x.hoja-x:active{translate:0 2px;box-shadow:inset 0 1px 0 #2c2c2c,0 1px 0 #050505}
+.hojaf h3{padding-right:44px}
 .hojaf h3{display:flex;align-items:center;gap:8px;font:400 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blanco);margin:12px 0 14px}
 .hojaf h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--k);box-shadow:0 0 6px 1px color-mix(in srgb,var(--k) 60%,transparent)}
 .hojaf>.s{font-size:14px;color:var(--gris);margin:-4px 0 12px;line-height:1.4}

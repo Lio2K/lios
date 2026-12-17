@@ -1,5 +1,5 @@
 /* LiOS · sección Salud (IDEA_19). Diseño: diseno/SALUD_REGISTRO.md · claves y formato .lsf: salud/FICHA_MEDICA.md §2-3.
-   Comida en 1-2 toques (con merienda), agua en vasos, sueño arrastrando la luna y el sol, ficha médica como carné cifrado y documentos cifrados (#1912, maqueta lios2).
+   Comida en 1-2 toques (con merienda), sueño arrastrando la luna y el sol, ficha médica como carné cifrado y documentos cifrados (#1912, maqueta lios2).
    Cifrado: AES-256-GCM con una DEK aleatoria; la DEK solo sale del móvil envuelta (con la frase o con el código de recuperación).
    Campos de texto: 'v1.<sal>.<iv>.<texto+etiqueta>' como «Solo yo»; aquí la clave es la DEK y la sal (16 B) solo mantiene la forma.
    La lógica pura cuelga de LiosSalud y se prueba con node (prueba_salud.js). Cola sin red como la del Entrenador. */
@@ -361,7 +361,6 @@ LiosSecciones.registra({
       estado.ultima = null; srv.deshaceComida(c.id);
     }
     function eligeRacion(r) { estado.racion = r; if (estado.ultima) srv.racionComida(estado.ultima, r); else dibuja() }
-    function vasos(n) { var a = srv.alDia().agua; srv.ponAgua(n === a ? n - 1 : n) }
     /* sueño en la pista (min desde las 20:00): la luna y el sol se arrastran a saltos de 15 min, con 2 h como mínimo entre las dos */
     function sueno() {
       if (estado.su) return estado.su;
@@ -427,10 +426,7 @@ LiosSecciones.registra({
       var rac = h('div', 'sal-raciones'); rac.setAttribute('role', 'radiogroup'); rac.setAttribute('aria-label', 'Cuánto has comido');
       [1, 2, 4].forEach(function (r) { var b = boton(null, null, function () { eligeRacion(r) }, null, [h('span', 'sal-pl p' + r), h('span', null, S.RACION_TXT[r])]); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', estado.racion === r ? 'true' : 'false'); rac.appendChild(b) });
       el.appendChild(losa('', [tit('comida', ult ? ult.franja + ' apuntada · ' + S.RACION_TXT[ult.racion] + ' · otro toque la quita' : Object.keys(hechas).length + ' de 4'), grid, rac]));
-      /* agua: 6 vasos; tocar uno llena hasta él, tocar el último lleno lo vacía */
-      var vs = h('div', 'sal-vasos'); vs.setAttribute('role', 'group'); vs.setAttribute('aria-label', 'Vasos de agua');
-      for (var i = 1; i <= 6; i++) (function (n) { var b = boton(null, null, function () { vasos(n) }, n + (n === 1 ? ' vaso' : ' vasos'), [h('span', 'sal-vaso' + (n <= hoy.agua ? ' lleno' : ''), null, [h('i')])]); b.setAttribute('aria-pressed', n <= hoy.agua ? 'true' : 'false'); vs.appendChild(b) })(i);
-      el.appendChild(losa('sal-agua', [h('div', null, null, [h('h2', null, 'agua'), h('span', 'sal-s', hoy.agua + ' de 6 vasos')]), vs]));
+      /* 17/12: sin agua en pantalla (no la quiere apuntar; si algún día sí, la crea como hábito). Los datos de lios.agua siguen ahí. */
       /* sueño */
       var u = estado.su || sueno(), dur = u.b - u.a, cielo = h('div', 'sal-cielo' + (u.guardado || estado.tocado ? '' : ' sin'));
       var pos = function (m) { return (7 + m / 960 * 86).toFixed(2) + '%' };
