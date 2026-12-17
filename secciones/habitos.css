@@ -46,3 +46,48 @@
 @media (max-width:370px){[data-seccion=habitos] .hab{gap:10px}[data-seccion=habitos] .hab .n b{font-size:16px}}
 @media (prefers-reduced-motion:reduce){[data-seccion=habitos] .tira,[data-seccion=habitos] .sw .pal{transition:none}}
 .quieto [data-seccion=habitos] .tira,.quieto [data-seccion=habitos] .sw .pal{transition:none}
+
+/* 17/12 · hábitos propios: el color de cada uno entra por --c-hab (CSSOM); los de límite llevan el riel en rayas, como una cinta de aviso fina */
+[data-seccion=habitos] .hab.ed{grid-template-columns:28px minmax(0,1fr) 48px 48px}
+[data-seccion=habitos] .hab.limite .sw .riel{background:repeating-linear-gradient(90deg,var(--c-hab) 0 4px,transparent 4px 7px)}
+[data-seccion=habitos] .hb-crea{gap:10px;color:var(--blanco)}
+[data-seccion=habitos] .hb-crea svg{width:20px;height:20px;color:var(--c-hab)}
+/* editor en hoja: sube desde abajo sobre un velo; negro con relieve, el color elegido tiñe la vista previa y lo encendido */
+.hb-capa{position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:flex-end}
+.hb-velo{position:absolute;inset:0;border:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:hb-velo .2s ease-out}
+@keyframes hb-velo{from{opacity:0}to{opacity:1}}
+.hb-hoja{--c-hab:#36E39B;position:relative;max-height:92%;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;
+  background:radial-gradient(120% 50% at 50% 0,color-mix(in srgb,var(--c-hab) 12%,transparent),transparent 70%),linear-gradient(180deg,#141414,#0a0a0a);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c-hab) 40%,#2a2a2a),0 -24px 48px -20px #000;animation:hb-sube .32s cubic-bezier(.2,.8,.2,1);color:var(--blanco)}
+@keyframes hb-sube{from{transform:translateY(100%)}to{transform:none}}
+.hb-hoja button{font:inherit;color:inherit;cursor:pointer}
+.hb-cab .mono{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gris)}
+.hb-prev{display:flex;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;border-radius:18px;background:#0b0b0b;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-hab) 30%,#1e1e1e)}
+.hb-prev .hb-i{width:28px;height:28px;color:var(--c-hab);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c-hab) 60%,transparent))}
+.hb-prev b{display:block;font-size:18px;font-weight:600}.hb-prev .mono{display:block;font-size:12px;color:var(--gris);margin-top:3px}
+.hb-hoja .campo{width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:0;background:#1a1a1a;box-shadow:inset 0 1px 2px #000,inset 0 0 0 1px #262626;color:var(--blanco);font:500 16px var(--cuerpo)}
+.hb-hoja .campo:focus{outline:0;box-shadow:inset 0 0 0 2px var(--c-hab)}
+.hb-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:#070707;box-shadow:inset 0 1px 2px #000,inset 0 0 0 1px #1c1c1c}
+.hb-seg button{min-height:42px;border:0;border-radius:10px;background:none;font-size:14.5px;font-weight:600;color:var(--gris)}
+.hb-seg button.on{background:linear-gradient(180deg,#262626,#1a1a1a);color:var(--blanco);box-shadow:inset 0 1px 0 #333,0 0 0 1px color-mix(in srgb,var(--c-hab) 50%,transparent)}
+.hb-seg.sub button{font-size:13.5px}
+.hb-paso{display:flex;align-items:center;justify-content:center;gap:18px}
+.hb-num{min-width:120px;text-align:center;font:italic 900 30px/1 var(--rotulo);color:var(--c-hab);text-shadow:0 0 14px color-mix(in srgb,var(--c-hab) 45%,transparent)}
+.hb-horas,.hb-objs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hb-hora{display:flex;flex-direction:column;gap:6px}.hb-hora .mono{font-size:11px;color:var(--gris)}
+.hb-nota{font-size:13px;line-height:1.4;color:#bdbdb8;padding:10px 12px;border-radius:12px;background:#0d0d0d;box-shadow:inset 3px 0 0 var(--c-kin)}
+.hb-et{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);margin-top:4px}
+.hb-ics{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.hb-ics button{display:grid;place-items:center;height:44px;border:0;border-radius:12px;background:#151515;box-shadow:inset 0 0 0 1px #222;color:var(--gris)}
+.hb-ics button.on{color:var(--c-hab);background:color-mix(in srgb,var(--c-hab) 14%,#111);box-shadow:inset 0 0 0 1.5px var(--c-hab)}
+.hb-ics svg{width:22px;height:22px;stroke-width:1.75}
+.hb-cols{display:flex;gap:10px;flex-wrap:wrap}
+.hb-cols button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:#111;box-shadow:inset 0 0 0 1px #262626}
+.hb-cols i{width:20px;height:20px;border-radius:50%;background:var(--cc);box-shadow:0 0 8px color-mix(in srgb,var(--cc) 50%,transparent)}
+.hb-cols button.on{box-shadow:inset 0 0 0 2px var(--cc),0 0 12px -2px var(--cc)}
+.hb-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.hb-dias button{height:42px;border:0;border-radius:12px;background:#151515;box-shadow:inset 0 0 0 1px #222;font-weight:600;color:var(--gris2)}
+.hb-dias button.on{color:var(--c-hab);background:color-mix(in srgb,var(--c-hab) 12%,#101010);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c-hab) 70%,transparent)}
+.hb-err{min-height:1em;font-size:14px;color:#FF5A4E}
+.hb-pie{display:flex;gap:10px}.hb-pie .prin{flex:1;--k:var(--c-hab)}
+.hb-borra{color:#FF5A4E}
+@media (prefers-reduced-motion:reduce){.hb-hoja,.hb-velo{animation:none}}

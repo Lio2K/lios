@@ -221,28 +221,32 @@ if (typeof LiosSecciones !== 'undefined') LiosSecciones.registra({ id: 'midia', 
 
   /* hábitos de hoy: losetas que se encienden de un toque (verde, con su racha); «editar» deja quitar y añadir de la lista corta */
   var LK = 'lios-habitos', leeH = function () { try { return W.LiosHabitos.limpia(JSON.parse(localStorage.getItem(LK))) } catch (x) { return W.LiosHabitos.limpia(null) } };
-  var guardaH = function (e) { try { localStorage.setItem(LK, JSON.stringify(e)) } catch (x) {} };
+  var guardaH = function (e) { try { localStorage.setItem(LK, JSON.stringify(e)) } catch (x) {} if (W.LiosHabitos && W.LiosHabitos.sube) W.LiosHabitos.sube() };
   function cuentaHab(e) { var hl = e.hechos[W.LiosHabitos.iso(new Date())] || [], n = e.lista.filter(function (y) { return hl.indexOf(y.id) >= 0 }).length; nHab.textContent = e.lista.length ? n + ' de ' + e.lista.length : ''; return n }
   function pintaHab() {
     var HB = W.LiosHabitos; hab.textContent = ''; if (!HB) return;
     var e = leeH(), hoy = new Date(), hl = e.hechos[HB.iso(hoy)] || []; cuentaHab(e);
     bEdHab.hidden = !e.lista.length; bEdHab.textContent = editaHab ? 'listo' : 'editar'; hab.classList.toggle('edita', editaHab);
     e.lista.forEach(function (x) {
-      var on = hl.indexOf(x.id) >= 0, ra = HB.racha(e, x.id, hoy), rt = h('span', 'mono', ra ? 'racha ' + ra : x.s);
-      var b = boton('dj-hb' + (editaHab ? ' quitar' : ''), null, null, [h('span', 'dj-hi', null, [ico('l-' + x.ic)]), h('span', 'dj-hn', null, [h('b', null, x.n), rt]), h('i', 'dj-hl'), editaHab ? ico('i-x', 'dj-hx') : null]);
-      if (editaHab) { b.setAttribute('aria-label', 'Quitar ' + x.n); b.onclick = function () { guardaH(HB.quita(leeH(), x.id)); pintaHab() } }
+      var on = hl.indexOf(x.id) >= 0, ra = HB.racha(e, x.id, hoy), sx = x.propio && HB.subtitulo ? HB.subtitulo(x) : x.s, rt = h('span', 'mono', ra ? 'racha ' + ra : sx);
+      var b = boton('dj-hb' + (editaHab ? ' quitar' : ''), null, null, [h('span', 'dj-hi', null, [ico('l-' + x.ic)]), h('span', 'dj-hn', null, [h('b', null, x.n), rt]), h('i', 'dj-hl'), editaHab ? ico('i-lapiz', 'dj-hx') : null]);
+      /* 17/12: en «editar», tocar un hábito abre su editor (nombre, límite, días, color… y borrar) */
+      if (editaHab) { b.setAttribute('aria-label', 'Editar ' + x.n); b.onclick = function () { if (W.LiosHabitosEditor) W.LiosHabitosEditor(x, pintaHab) } }
       else {
         b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', x.n + (ra ? ', racha de ' + ra : ''));
         b.onclick = function () {
           var e2 = HB.alterna(leeH(), x.id, new Date()), si = HB.hecho(e2, x.id, new Date()), r2 = HB.racha(e2, x.id, new Date()); guardaH(e2);
-          b.setAttribute('aria-pressed', String(si)); rt.textContent = r2 ? 'racha ' + r2 : x.s; var n = cuentaHab(e2);
+          b.setAttribute('aria-pressed', String(si)); rt.textContent = r2 ? 'racha ' + r2 : sx; var n = cuentaHab(e2); if (si && W.LiosSonido) W.LiosSonido.toca('habito');
           if (!quieto()) { b.classList.remove('sube'); void b.offsetWidth; b.classList.add('sube') } if (navigator.vibrate && !quieto()) navigator.vibrate(si ? 12 : 6);
           if (si && n === e2.lista.length) A.aviso('día completo · ' + n + ' de ' + n);
         };
       }
+      if (HB.COLORES && HB.COLORES[x.color] && b.style && b.style.setProperty) { b.style.setProperty('--c-hab', HB.COLORES[x.color]); b.style.setProperty('--c', HB.COLORES[x.color]) }   // color propio (CSSOM)
       hab.appendChild(b);
     });
     if (editaHab || !e.lista.length) {
+      var cr = boton('dj-hb nuevo crea', null, function () { if (W.LiosHabitosEditor) W.LiosHabitosEditor(null, pintaHab) }, [h('span', 'dj-hi', null, [ico('l-sparkles')]), h('span', 'dj-hn', null, [h('b', null, 'Crear el tuyo'), h('span', 'mono', 'p. ej. máx. 3 h de pantalla')]), ico('i-mas', 'dj-hx')]);
+      cr.setAttribute('aria-label', 'Crear un hábito'); hab.appendChild(cr);
       HB.CATALOGO.filter(function (c) { return !e.lista.some(function (x) { return x.id === c.id }) }).forEach(function (c) {
         var b = boton('dj-hb nuevo', null, function () { guardaH(HB.anade(leeH(), c.id)); pintaHab() }, [h('span', 'dj-hi', null, [ico('l-' + c.ic)]), h('span', 'dj-hn', null, [h('b', null, c.n), h('span', 'mono', c.s)]), ico('i-mas', 'dj-hx')]);
         b.setAttribute('aria-label', 'Añadir ' + c.n); hab.appendChild(b);

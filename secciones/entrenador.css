@@ -169,7 +169,7 @@
 [data-seccion=entrenador] .e-gym .gym-m.medio .gym-dot{width:10px;height:10px}
 [data-seccion=entrenador] .e-gym .gym-m.medio.con-logo{width:66px}
 [data-seccion=entrenador] .e-gym .gym-m.medio .gym-logo{inset:3px 5px;width:calc(100% - 10px);height:calc(100% - 6px)}
-@media (max-width:374px){[data-seccion=entrenador] .e-gym .gym-m.con-logo+.e-gym-n{display:none}}
+@media (max-width:430px){[data-seccion=entrenador] .e-gym .gym-m.con-logo+.e-gym-n{display:none}}   /* 17/12: con la cara de Kai en la fila, el logo y el color del gimnasio bastan */
 [data-seccion=entrenador] .e-reloj{font:600 16px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--blanco);padding:0 6px;opacity:.9}
 [data-seccion=entrenador] .e-l2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 [data-seccion=entrenador] .e-l2 h2{min-width:0;font:italic 900 28px/1.05 var(--rotulo);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -429,3 +429,25 @@
 @keyframes k-destello{0%{box-shadow:inset 0 0 0 1.5px var(--g),0 0 22px -4px var(--g)}100%{box-shadow:inset 0 0 0 0 transparent}}
 @keyframes k-enciende{0%{transform:scaleY(.3);filter:brightness(2.2)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .md.recien,[data-seccion=entrenador] .pip.late,[data-seccion=entrenador] .foto.t-espera,[data-seccion=entrenador] .e-prog i,[data-seccion=entrenador] .e-check.recien,[data-seccion=entrenador] .e-check.recien::after,[data-seccion=entrenador] .e-check.recien svg.i,[data-seccion=entrenador] .e-fila.recien,[data-seccion=entrenador] .e-pista,[data-seccion=entrenador] .kai-c.cab,[data-seccion=entrenador].k-flota.final .f-t{animation:none}[data-seccion=entrenador].k-flota,[data-seccion=entrenador].k-capa .hoja{animation:none}}
+
+/* 17/12 · Kai en vivo: la cara con bocadillo en la cabecera del entreno (abre el chat en hoja) */
+[data-seccion=entrenador] .e-kai-b{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+[data-seccion=entrenador] .e-kai-b .kai-c{width:34px;height:34px}
+[data-seccion=entrenador] .e-kai-b .ico{position:absolute;right:-2px;top:-1px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#0a0a0a;box-shadow:0 0 0 1.5px var(--g),0 0 10px -2px var(--g);color:var(--g)}
+[data-seccion=entrenador] .e-kai-b .ico .i{width:12px;height:12px;stroke-width:2.6}
+[data-seccion=entrenador] .e-kai-b:active{transform:scale(.94)}
+/* «Kai ajustó»: placa con su cara guiñando, la lista de cambios y deshacer; entra deslizando */
+[data-seccion=entrenador] .e-kai{margin:4px 0 2px;padding:12px 12px 6px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--g) 14%,#141414),#0e0e0e);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--g) 40%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--g) 30%,#1d1d1d),0 14px 28px -18px #000;animation:k-kai-entra .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes k-kai-entra{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+[data-seccion=entrenador] .e-kai-c{display:flex;gap:10px;align-items:flex-start}
+[data-seccion=entrenador] .e-kai-t{flex:1;min-width:0}
+[data-seccion=entrenador] .e-kai-t b{display:block;font:italic 900 18px/1.1 var(--rotulo);color:var(--g);margin:2px 0 4px}
+[data-seccion=entrenador] .e-kai-t ul{margin:0;padding:0;list-style:none;font-size:14.5px;line-height:21px;color:#e6e6e2}
+[data-seccion=entrenador] .e-kai-t li{position:relative;padding-left:14px}
+[data-seccion=entrenador] .e-kai-t li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g)}
+[data-seccion=entrenador] .e-kai-a{display:flex;justify-content:flex-end;gap:4px}
+/* serie ya hecha: se puede corregir; el campo va «en la fila» (sin caja) hasta que lo tocas */
+[data-seccion=entrenador] .num-in.hecha{background:transparent;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--g) 35%,transparent);border-radius:8px}
+[data-seccion=entrenador] .num-in.hecha:focus{background:linear-gradient(180deg,#2c2c2c,#222);box-shadow:inset 0 0 0 2px var(--g),0 0 14px -4px var(--g)}
+@media (prefers-reduced-motion:reduce){[data-seccion=entrenador] .e-kai{animation:none}}

@@ -408,7 +408,18 @@
     p.append(cab, el('p', 'aj-txt', 'Tu día, Kai y el Kingdom en el móvil, sin depender del PC. Lo «solo yo» va cifrado y la frase nunca sale de aquí.'),
       el('p', 'aj-lic mono', 'Archivo y Anybody (OFL) · iconos Lucide (ISC) · supabase-js (MIT) · ejercicios de catálogos libres'))
   }
-  function pintaAjustes() { if (hoja !== $('#h-ajustes')) return; pintaCuenta(); pintaAvisos(); pintaRutinaAj(); pintaAcerca() }
+  /* sonidos (17/12, sonido.js): encendidos o no y volumen; suenan encima de tu música (Web Audio no pausa Spotify) */
+  function pintaSonido() {
+    const p = grupo('#aj-sonido', 'c-kai', 'sonidos'), S = window.LiosSonido; if (!S) return;
+    const c = S.config(), sw = el('button', 'aj-sw'), vol = el('input', 'aj-vol'), prueba = ajBoton('probar', 'txt', () => S.toca('descanso'));
+    sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(c.on)); sw.setAttribute('aria-label', 'Sonidos'); sw.append(el('i'));
+    sw.onclick = () => { const n = S.ajusta({ on: !S.config().on }); sw.setAttribute('aria-checked', String(n.on)); vol.disabled = prueba.disabled = !n.on; if (n.on) S.toca('serie') };
+    vol.type = 'range'; vol.min = 0; vol.max = 100; vol.step = 5; vol.value = Math.round(c.vol * 100); vol.disabled = prueba.disabled = !c.on; vol.setAttribute('aria-label', 'Volumen de los sonidos');
+    vol.oninput = () => S.ajusta({ vol: vol.value / 100 }); vol.onchange = () => S.toca('serie');
+    p.append(ajFila('campana', 'sonidos', 'toques, serie hecha, fin del descanso y hábitos · suenan encima de tu música', sw),
+      ajFila('altavoz', 'volumen', vol, prueba))
+  }
+  function pintaAjustes() { if (hoja !== $('#h-ajustes')) return; pintaCuenta(); pintaAvisos(); pintaSonido(); pintaRutinaAj(); pintaAcerca() }
   $('#b-ajustes').onclick = () => { abre('#h-ajustes'); pintaAjustes(); if (window.LiosGarmin) LiosGarmin.pinta($('#garmin-caja')) };
 
   /* ── kingdom v23 (#2208): SALA DE CONTROL, como la simulación que le gustó al dueño (IDEA_17/v3/arte/kingdom/ui/sala.html), en tres vistas

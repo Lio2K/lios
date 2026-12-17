@@ -90,7 +90,16 @@ var LiosEntrenador = (function () {
   /* Cola: filas {id, tabla, op:'insert'|'update'|'delete', fila, creado, n}. Almacén: {todos, pon, quita}.
      delete: fila = {filtro:{col:valor}}. n es global para que el orden no dependa del reloj. */
   var SEQ = 0;
-  function encola(cola, ahora, tabla, op, fila, clave) { return cola.pon({ id: clave || fila.id, tabla: tabla, op: op, fila: fila, creado: ahora().toISOString(), n: SEQ++ }) }
+  function encola(cola, ahora, tabla, op, fila, clave) {
+    var f = { id: clave || fila.id, tabla: tabla, op: op, fila: fila, creado: ahora().toISOString(), n: SEQ++ };
+    if (op !== 'update' || !cola.todos) return cola.pon(f);
+    /* 17/12: dos updates de la misma fila sin subir comparten clave (id|update): se juntan sus cambios (antes el 2.º pisaba al 1.º) */
+    return cola.todos().then(function (t) {
+      var ya = t.filter(function (x) { return x.op === 'update' && x.id === f.id && x.tabla === tabla })[0];
+      if (ya) f.fila = { id: fila.id, cambios: Object.assign({}, ya.fila.cambios, fila.cambios) };
+      return cola.pon(f);
+    });
+  }
   function memoria() { var m = {}; return { todos: function () { return Promise.resolve(Object.keys(m).map(function (k) { return m[k] })) }, pon: function (f) { m[f.id + '|' + f.op] = f; return Promise.resolve() }, quita: function (f) { delete m[f.id + '|' + f.op]; return Promise.resolve() } } }
   function indexedDb() {
     var bd = null;
@@ -184,7 +193,26 @@ var LiosEntrenador = (function () {
           return enc('series', 'update', { id: u.id, cambios: { rpe: v } });
         }).then(function () { return u });
       },
-      termina: function () { if (!est) return Promise.resolve(); var id = est.id; est = null; guarda(); return enc('sesiones', 'update', { id: id, cambios: { fin: ahora().toISOString() } }) }
+      termina: function () { if (!est) return Promise.resolve(); var id = est.id; est = null; guarda(); return enc('sesiones', 'update', { id: id, cambios: { fin: ahora().toISOString() } }) },
+      /* 17/12: corregir kg o repes de una serie YA hecha. Sin subir: se reescribe su insert; subida: update (peso_kg y reps tienen grant).
+         Cuenta igual: est.ultimas cambia y quien pinta actualiza su copia (datos.series). Devuelve la serie o null. */
+      edita: function (id, c) {
+        var u = est && (est.ultimas || []).filter(function (x) { return x.id === id })[0]; if (!u) return Promise.resolve(null);
+        var cb = {}; if (+c.peso_kg >= 0 && +c.peso_kg <= 1000) cb.peso_kg = Math.round(c.peso_kg * 100) / 100; if (+c.reps >= 0 && +c.reps <= 500) cb.reps = Math.round(c.reps);
+        if (!Object.keys(cb).length) return Promise.resolve(null);
+        Object.assign(u, cb); guarda();
+        return o.cola.todos().then(function (t) {
+          var ins = deSerie(t, id).filter(function (f) { return f.op === 'insert' })[0];
+          if (ins) { Object.assign(ins.fila, cb); return o.cola.pon(ins) }
+          return enc('series', 'update', { id: id, cambios: cb });
+        }).then(function () { return u });
+      },
+      /* nota de la sesión (p. ej. «Kai: no pudo con la 3.ª serie»): se añade a lo que hubiera; va a sesiones.notas (grant de update) */
+      nota: function (txt) {
+        txt = limpia(txt).slice(0, 300); if (!est || !txt) return Promise.resolve(null);
+        est.notas = ((est.notas ? est.notas + ' · ' : '') + txt).slice(-2000); guarda();
+        return enc('sesiones', 'update', { id: est.id, cambios: { notas: est.notas } }).then(function () { return est.notas });
+      }
     };
   }
   /* Crear/editar rutina: al editar se cambia el nombre y se rehacen sus ejercicios (delete + insert, en ese orden).
@@ -274,6 +302,40 @@ var LiosEntrenador = (function () {
     plan.items[i] = { ejercicio_id: alt, series_obj: it.series_obj, reps_obj: it.reps_obj, orig: alt === orig ? undefined : orig };
     if (plan.borr) delete plan.borr[it.ejercicio_id];
     return plan;
+  }
+  /* Kai en vivo (17/12): aplica los cambios ya validados por el PC (sync/kai_chat.py) al plan del entreno en curso. Puro: no toca `plan`.
+     lista: [{tipo:'serie', ejercicio_id, serie (1..), peso_kg?, reps?} | {tipo:'series', ejercicio_id, series_obj} | {tipo:'sustituir', ejercicio_id, por_id}
+     | {tipo:'nota', texto}]. hechas(id) = series ya hechas de ese ejercicio en orden [{id, peso_kg, reps}].
+     Una serie hecha se corrige (editar); una pendiente cambia lo propuesto (plan.borr). Si el sustituido ya tiene series, el nuevo va detrás.
+     Devuelve { plan, editar: [{id, antes, ahora}], notas: [txt], hechos: [{tipo, ejercicio_id, …}] } (solo lo que se pudo aplicar). */
+  function aplicaKai(plan, hechas, lista) {
+    var p = JSON.parse(JSON.stringify(plan || { items: [] })), r = { plan: p, editar: [], notas: [], hechos: [] };
+    p.borr = p.borr || {};
+    var idx = function (id) { return p.items.map(function (i) { return i.ejercicio_id }).indexOf(id) };
+    var num = function (v, a, b) { v = Number(v); return isFinite(v) && v >= a && v <= b ? v : null };
+    (Array.isArray(lista) ? lista : []).slice(0, 12).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      if (c.tipo === 'nota') { var t = limpia(c.texto).slice(0, 300); if (t) { r.notas.push(t); r.hechos.push({ tipo: 'nota', texto: t }) } return }
+      var k = idx(c.ejercicio_id); if (k < 0) return;
+      var it = p.items[k], hs = (hechas && hechas(it.ejercicio_id)) || [];
+      if (c.tipo === 'serie') {
+        var n = num(c.serie, 1, 20), kgv = c.peso_kg == null ? null : num(c.peso_kg, 0, 1000), rp = c.reps == null ? null : num(c.reps, 0, 500);
+        if (!n || (kgv == null && rp == null)) return; n = Math.round(n) - 1;
+        var cb = {}; if (kgv != null) cb.peso_kg = Math.round(kgv * 100) / 100; if (rp != null) cb.reps = Math.round(rp);
+        if (n < hs.length) { var h = hs[n]; r.editar.push({ id: h.id, antes: { peso_kg: +h.peso_kg || 0, reps: +h.reps || 0 }, ahora: Object.assign({ peso_kg: +h.peso_kg || 0, reps: +h.reps || 0 }, cb) }) }
+        else { var b = p.borr[it.ejercicio_id] = p.borr[it.ejercicio_id] || [], j = n - hs.length; for (var q = 0; q < j; q++) b[q] = b[q] || null; b[j] = Object.assign({}, b[j] || {}, cb); if (n + 1 > (it.series_obj || 3)) it.series_obj = n + 1 }
+        r.hechos.push({ tipo: 'serie', ejercicio_id: it.ejercicio_id, serie: n + 1, hecha: n < hs.length, peso_kg: cb.peso_kg, reps: cb.reps });
+      } else if (c.tipo === 'series') {
+        var so = num(c.series_obj, 1, 20); if (!so) return; it.series_obj = Math.max(Math.round(so), hs.length);
+        r.hechos.push({ tipo: 'series', ejercicio_id: it.ejercicio_id, series_obj: it.series_obj });
+      } else if (c.tipo === 'sustituir') {
+        if (!c.por_id || c.por_id === it.ejercicio_id || idx(c.por_id) >= 0) return;
+        if (!hs.length) cambia(p, k, c.por_id);
+        else { var resto = Math.max(1, (it.series_obj || 3) - hs.length); it.series_obj = hs.length; p.items.splice(k + 1, 0, { ejercicio_id: c.por_id, series_obj: resto, reps_obj: it.reps_obj, orig: it.orig || it.ejercicio_id }) }
+        r.hechos.push({ tipo: 'sustituir', ejercicio_id: it.ejercicio_id, por_id: c.por_id });
+      }
+    });
+    return r;
   }
   /* Récords: recorre las series por fecha; una serie que supera la mejor anterior del ejercicio es récord (la primera vez no cuenta).
      Devuelve {lista: el último récord de cada ejercicio, más reciente primero, mes: récords este mes, antes: los del mes anterior hasta el mismo día}. */
@@ -452,7 +514,7 @@ var LiosEntrenador = (function () {
     return l.map(function (r) { var x = c.cambios.filter(function (y) { return y.id === r.id })[0]; return x ? Object.assign({}, r, { dias: x.dias.slice() }) : r });
   }
 
-  return { GIMNASIOS: GIMNASIOS, DURA_MAX: DURA_MAX, cierre: cierre, valida: valida, ultimoGimnasio: ultimoGimnasio, previasEn: previasEn, recomendados: recomendados, rm1: rm1, historialEj: historialEj, recordsEj: recordsEj, semanas: semanas, racha: racha, lunesDe: lunesDe,
+  return { aplicaKai: aplicaKai, GIMNASIOS: GIMNASIOS, DURA_MAX: DURA_MAX, cierre: cierre, valida: valida, ultimoGimnasio: ultimoGimnasio, previasEn: previasEn, recomendados: recomendados, rm1: rm1, historialEj: historialEj, recordsEj: recordsEj, semanas: semanas, racha: racha, lunesDe: lunesDe,
     esCorrer: esCorrer, semana: semana, asignaDia: asignaDia, encolaSemana: encolaSemana, deshazSemana: deshazSemana, aplicaSemana: aplicaSemana, porDias: porDias, esDescanso: esDescanso, musculo: musculo, NOMBRE_M: NOMBRE_M, DETRAS: DETRAS, supera: supera, previas: previas, alternativasDe: alternativasDe, cambia: cambia, records: records, constancia: constancia, semanaMusculos: semanaMusculos, nivel: nivel, zonas: zonas, diasPlan: diasPlan,
     rutasFoto: rutasFoto, firmadas: firmadas, guardaFirma: guardaFirma, imagenDe: imagenDe, fotograma: fotograma, FOTO_MS: FOTO_MS, FIRMA_S: FIRMA_S, hoyISO: hoyISO, mm: mm, kg: kg, rutinaDelDia: rutinaDelDia, propuesta: propuesta, ajusta: ajusta, restante: restante, memoria: memoria, indexedDb: indexedDb, subir: subir, entreno: entreno,
     filtraEjercicios: filtraEjercicios, estira: estira, grupos: grupos, discos: discos, esBarra: esBarra, pasoDe: pasoDe, propuestaKai: propuestaKai, seriesDe: seriesDe, nuevoEjercicio: nuevoEjercicio, guardaRutina: guardaRutina, archivaRutina: archivaRutina, encola: encola, descansoValido: descansoValido, norm: norm, PASO_PESO: PASO_PESO, DESCANSO: DESCANSO, DESCANSOS: DESCANSOS };
@@ -486,7 +548,7 @@ LiosSecciones.registra({
     var fotos = (LS && leeLS('lios-ent-fotos2')) || {}, indice = null, pidiendo = {}, firmar = [], fase = 0;
     var vista = 'hoy', sesion = false, finV = false, pk = null, ed = null, ficha = null, inicio = null, cambio = null, confirma = false;
     var reloj = 0, pendientes = 0, aviso = '', avisoT = 0, kcPuesto = false, semH = null, semUndo = null, semRecien = null, semFuera = [], fuera = [], tReloj = null, fl = null, porRepintar = false;
-    var cat = { texto: '', grupo: '', n: 40 }, capasAntes = [], capasAhora = [];
+    var cat = { texto: '', grupo: '', n: 40 }, capasAntes = [], capasAhora = [], kaiAjuste = null;
     var buscaQuieto = /[?&]quieto/.test((W.location && W.location.search) || '');
     var quieto = function () { return buscaQuieto || !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) };
     var R = el.appendChild(h('div', 'k-raiz'));
@@ -623,6 +685,8 @@ LiosSecciones.registra({
       var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'secciones/kai_chat.css'; d.head.appendChild(l);
       var s = d.createElement('script'); s.src = 'secciones/kai_chat.js'; s.onload = va; d.head.appendChild(s);
     }
+    /* en el entreno: la cara de Kai con un bocadillo, un toque abre el chat en hoja (sin salir) */
+    function botonKaiVivo() { var b = boton('e-kai-b', null, chatVivo, 'Hablar con Kai sin salir del entreno'); b.appendChild(cara('sonrisa')); var i = h('span', 'ico'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>'; b.appendChild(i); return b }
     function botonChat() { var b = boton('k-chat', null, abreChat, 'Hablar con Kai'), i = h('span', 'ico'); i.setAttribute('aria-hidden', 'true'); i.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>'; b.appendChild(i); b.appendChild(h('span', null, 'chat')); return b }
     function cabecera() {
       var r0 = rutinaHoy(), ahora = new Date();
@@ -875,9 +939,10 @@ LiosSecciones.registra({
       ov.appendChild(h('header', 'e-top', null, [
         h('div', 'e-l1', null, [conIco('btn ico-b', 'abajo', null, minimiza, 'Minimizar el entreno'),
           etiqueta(h('span', 'e-gym', null, [plan.gimnasio ? marcaGym(plan.gimnasio, 'medio') : null, h('span', 'e-gym-n', g ? g.corto : 'Entreno libre')]), g ? g.nombre : 'Entreno libre'),
-          tReloj, boton('btn prin peq', 'Terminar', function () { finV = true; dibuja(); arriba() }, 'terminar')]),
+          tReloj, botonKaiVivo(), boton('btn prin peq', 'Terminar', function () { finV = true; dibuja(); arriba() }, 'terminar')]),
         h('div', 'e-l2', null, [h('h2', null, plan.nombre), h('span', 'e-cuenta', null, [h('b', null, String(hechas)), h('span', null, ' de ' + total + ' series')])]),
         pr]));
+      var pk3 = placaKai(); if (pk3) ov.appendChild(pk3);
       if (plan.sensacion && plan.sensacion <= 2) ov.appendChild(h('p', 'e-fatiga', plan.sensacion === 1 ? 'Vas justo hoy: Kai baja un 10 % y no busca récords.' : 'Vas cansado: Kai mantiene los pesos hoy.'));
       if (!its.length) ov.appendChild(h('p', 'vacio', 'Este entreno aún no tiene ejercicios.'));
       var l = h('ol', 'e-lista');
@@ -913,7 +978,11 @@ LiosSecciones.registra({
         fila.appendChild(h('span', 'e-n', null, [h('b', null, String(q + 1)), f.pr ? ico('copa', 'copa') : null]));
         fila.appendChild(h('span', 'e-ant', corto(f.previa)));
         if (f.hecha) {
-          fila.appendChild(h('span', 'e-v', f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '–')); fila.appendChild(h('span', 'e-v', String(f.reps)));
+          /* 17/12: lo tachado se puede corregir (kg y repes); cuenta igual en estadísticas y progreso */
+          var hk = numIn('kg hecha', f.peso_kg || !corporal(e) ? E.kg(f.peso_kg) : '', 'Kilos hechos en la serie ' + (q + 1), 'decimal', function () {}), hr = numIn('rep hecha', String(f.reps), 'Repeticiones hechas en la serie ' + (q + 1), 'numeric', function () {});
+          if (corporal(e)) hk.setAttribute('placeholder', '0');
+          (function (f, hk, hr) { var cambia = function () { var x = hk.value === '' ? 0 : numero(hk.value), y = numero(hr.value); if (!(x >= 0 && x <= 1000)) { hk.className = 'num-in kg hecha mal'; return } if (!(y >= 0 && y <= 500)) { hr.className = 'num-in rep hecha mal'; return } hk.className = 'num-in kg hecha'; hr.className = 'num-in rep hecha'; editaSerie(f.id, { peso_kg: x, reps: y }) }; if (hk.addEventListener) { hk.addEventListener('change', cambia); hr.addEventListener('change', cambia) } })(f, hk, hr);
+          fila.appendChild(hk); fila.appendChild(hr);
           var et = f.id === ultima ? 'Deshacer la serie ' + (q + 1) : 'Serie ' + (q + 1) + ' hecha: ' + corto(f);
           var bk = conIco('e-check on' + (recien && recien.id === f.id && Date.now() - recien.t < 900 ? ' recien' : ''), 'ok', null, function () { if (f.id === ultima) deshace() }, et); if (f.id !== ultima) bk.setAttribute('aria-disabled', 'true');
           if (f.pr) fila.setAttribute('aria-label', 'Serie ' + (q + 1) + ', récord: supera la anterior');
@@ -957,12 +1026,76 @@ LiosSecciones.registra({
         /* hechas todas las de este: pasa al siguiente que falte */
         var k = plan.items.indexOf(it);
         if (hechasDe(id).length >= (it.series_obj || 3)) { for (var q = 1; q <= plan.items.length; q++) { var z = plan.items[(k + q) % plan.items.length]; if (hechasDe(z.ejercicio_id).length < (z.series_obj || 3)) { plan.ej = (k + q) % plan.items.length; break } } }
-        guardaPlan(); descansa(); sube(); dibuja();
+        guardaPlan(); sonido('serie'); descansa(); sube(); dibuja();
       });
+    }
+    /* corrige una serie ya hecha: cola (insert reescrito o update), copia local y lo que se propone después */
+    function editaSerie(id, c) {
+      return ent.edita(id, c).then(function (u) {
+        if (!u) return u;
+        datos.series.forEach(function (q) { if (q.id === id) { q.peso_kg = u.peso_kg; q.reps = u.reps } }); recalculaUltima(); guardaCache();
+        golpe(); sube(); repinta(); return u;
+      });
+    }
+    /* ---------- Kai en vivo (17/12): chat en hoja sobre el entreno; lo que Kai ajusta se aplica aquí con «Kai ajustó» y deshacer ---------- */
+    function contextoVivo() {
+      var s = ent.estado(); if (!plan) return null;
+      return { sesion_id: s ? s.id : null, rutina: String(plan.nombre || '').slice(0, 80), gimnasio: plan.gimnasio || null, sensacion: plan.sensacion || null, actual: plan.ej || 0,
+        ejercicios: plan.items.slice(0, 15).map(function (it) {
+          var F = filas(it, prevs()[it.ejercicio_id] || []);
+          return { id: it.ejercicio_id, nombre: String(ej(it.ejercicio_id).nombre).slice(0, 80), series_obj: it.series_obj || 3, reps_obj: it.reps_obj || 8,
+            hechas: F.filas.filter(function (f) { return f.hecha }).map(function (f) { return { peso_kg: f.peso_kg, reps: f.reps } }),
+            plan: F.filas.filter(function (f) { return !f.hecha }).map(function (f) { return { peso_kg: f.peso_kg, reps: f.reps } }) };
+        }) };
+    }
+    function chatVivo() {
+      var va = function () { W.LiosKaiChat.abre({ sb: sb, E: E, gimnasio: plan && plan.gimnasio, hoja: true, contexto: contextoVivo, alCambios: aplicaDeKai, yaAplicado: yaAplicado }) };
+      if (W.LiosKaiChat) return va();
+      var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = 'secciones/kai_chat.css'; d.head.appendChild(l);
+      var sc = d.createElement('script'); sc.src = 'secciones/kai_chat.js'; sc.onload = va; d.head.appendChild(sc);
+    }
+    var yaAplicado = function (id) { return ((LS && leeLS('lios-kai-aplicados')) || []).indexOf(id) >= 0 };
+    /* m = mensaje de Kai con cambios {sesion_id, lista}; solo vale para ESTE entreno y una vez */
+    function aplicaDeKai(m) {
+      var c = m && m.cambios, s = ent.estado();
+      if (!plan || !c || !Array.isArray(c.lista) || yaAplicado(m.id)) return null;
+      if (c.sesion_id && (!s || c.sesion_id !== s.id)) return null;
+      var hechos = ((LS && leeLS('lios-kai-aplicados')) || []).concat([m.id]).slice(-40); ponLS('lios-kai-aplicados', hechos);
+      (c.nombres || []).forEach(function (x) { if (x && x.id && !datos.ejercicios.some(function (e) { return e.id === x.id })) datos.ejercicios.push({ id: x.id, nombre: String(x.nombre || 'Ejercicio').slice(0, 120) }) });
+      var r = E.aplicaKai(plan, hechasDe, c.lista); if (!r.hechos.length) return null;
+      var antes = JSON.stringify(plan);
+      plan = r.plan; guardaPlan();
+      var pasos = r.editar.map(function (x) { return function () { return editaSerie(x.id, x.ahora) } });
+      r.notas.forEach(function (t) { pasos.push(function () { return ent.nota('Kai: ' + t) }) });
+      kaiAjuste = { txt: resumenKai(r.hechos), antes: antes, editar: r.editar, t: Date.now() };
+      return pasos.reduce(function (p, f) { return p.then(f) }, ent.empieza(plan.rutina_id, { gimnasio: plan.gimnasio, sensacion: plan.sensacion })).then(function () { sube(); dibuja(); return kaiAjuste.txt });
+    }
+    function resumenKai(l0) {
+      /* series seguidas del mismo ejercicio con el mismo cambio van juntas: «series 1 a 3: 25 kg» */
+      var l = []; l0.forEach(function (x) { var p = l[l.length - 1]; if (p && x.tipo === 'serie' && p.tipo === 'serie' && p.ejercicio_id === x.ejercicio_id && p.peso_kg === x.peso_kg && p.reps === x.reps && x.serie === p.hasta + 1) p.hasta = x.serie; else l.push(Object.assign({ hasta: x.serie }, x)) });
+      return l.map(function (x) {
+        var n = minus(ej(x.ejercicio_id).nombre);
+        if (x.tipo === 'nota') return 'apunta: ' + x.texto;
+        if (x.tipo === 'series') return n + ' a ' + x.series_obj + ' series';
+        if (x.tipo === 'sustituir') return n + ' → ' + minus(ej(x.por_id).nombre);
+        return n + ' · ' + (x.hasta > x.serie ? 'series ' + x.serie + ' a ' + x.hasta : 'serie ' + x.serie) + ': ' + (x.peso_kg != null ? E.kg(x.peso_kg) + ' kg' : '') + (x.peso_kg != null && x.reps != null ? ' × ' : '') + (x.reps != null ? x.reps + ' repes' : '');
+      });
+    }
+    function deshazKai() {
+      var k = kaiAjuste; if (!k) return Promise.resolve(); kaiAjuste = null;
+      plan = JSON.parse(k.antes); guardaPlan();
+      return k.editar.reduce(function (p, x) { return p.then(function () { return editaSerie(x.id, x.antes) }) }, Promise.resolve()).then(function () { sube(); dibuja() });
+    }
+    function placaKai() {
+      var k = kaiAjuste; if (!k) return null;
+      var c = h('section', 'e-kai'); c.setAttribute('role', 'status');
+      c.appendChild(h('div', 'e-kai-c', null, [cara('guino'), h('div', 'e-kai-t', null, [h('b', null, 'Kai ajustó'), h('ul', null, null, k.txt.slice(0, 5).map(function (t) { return h('li', null, t) }))])]));
+      c.appendChild(h('div', 'e-kai-a', null, [boton('btn txt', 'Deshacer', deshazKai, 'Deshacer lo que ajustó Kai'), boton('btn txt', 'Vale', function () { kaiAjuste = null; dibuja() }, 'Vale, quitar el aviso')]));
+      return c;
     }
     function deshace() {
       return ent.deshace().then(function (u) {
-        if (!u) return; fin = 0; ponLS('lios-ent-resto', null); datos.series = datos.series.filter(function (q) { return q.id !== u.id }); guardaCache();
+        if (!u) return; fin = 0; ponLS('lios-ent-resto', null); if (W.LiosSonido) W.LiosSonido.cancela(); datos.series = datos.series.filter(function (q) { return q.id !== u.id }); guardaCache();
         var k = plan.items.map(function (i) { return i.ejercicio_id }).indexOf(u.ejercicio_id); if (k >= 0) { plan.ej = k; guardaPlan() }
         sube(); dibuja();
       });
@@ -982,7 +1115,7 @@ LiosSecciones.registra({
         cierraPlan(); aviso = ''; vista = 'hoy'; sube(); dibuja(); arriba();
       });
     }
-    function cierraPlan() { plan = null; ponLS('lios-ent-plan', null); fin = 0; ponLS('lios-ent-resto', null); sesion = false; finV = false; if (reloj) { clearInterval(reloj); reloj = 0 } }
+    function cierraPlan() { if (W.LiosSonido) W.LiosSonido.cancela(); kaiAjuste = null; plan = null; ponLS('lios-ent-plan', null); fin = 0; ponLS('lios-ent-resto', null); sesion = false; finV = false; if (reloj) { clearInterval(reloj); reloj = 0 } }
     function recalculaUltima() { var u = {}; datos.series.forEach(function (s) { u[s.ejercicio_id] = { peso_kg: s.peso_kg, reps: s.reps } }); datos.ultima = u }
 
     /* ---------- cambiar un ejercicio: recomendados primero (alternativas y mismo músculo) y el catálogo entero con buscador ---------- */
@@ -1052,9 +1185,10 @@ LiosSecciones.registra({
       else { fl.ts.textContent = E.mm((Date.now() - (plan.t0 || Date.now())) / 1000); fl.t.textContent = q ? 'descanso ' + E.mm(q) : ''; if (fl.n.classList) fl.n.classList.toggle('desc', !!q) }
     }
     function volver() { sesion = true; ficha = null; vista = 'hoy'; if (W.LiosApp && W.LiosApp.ve && !kaiActiva()) W.LiosApp.ve('kai'); dibuja(); arriba() }
-    function ponResto(t) { fin = t; resto = { fin: t, max: Math.max(desc, Math.round((t - Date.now()) / 1000)) }; ponLS('lios-ent-resto', resto) }
+    function ponResto(t) { fin = t; resto = { fin: t, max: Math.max(desc, Math.round((t - Date.now()) / 1000)) }; ponLS('lios-ent-resto', resto); if (W.LiosSonido) W.LiosSonido.programa(t) }   // 3-2-1 y campana a su hora (sonido.js)
     function descansa() { ponResto(Date.now() + desc * 1000); arranca() }
-    function finResto() { fin = 0; resto = null; ponLS('lios-ent-resto', null); flota() }
+    function finResto() { fin = 0; resto = null; ponLS('lios-ent-resto', null); if (W.LiosSonido) W.LiosSonido.cancela(); flota() }
+    var sonido = function (n) { if (W.LiosSonido) W.LiosSonido.toca(n) };
     /* reloj: cada segundo cambia solo textos (no repinta); cierra el entreno a las 2 h */
     function arranca() {
       if (reloj || typeof setInterval === 'undefined') return;
@@ -1064,7 +1198,7 @@ LiosSecciones.registra({
       if (!plan) { clearInterval(reloj); reloj = 0; flota(); return }
       if (E.cierre(ent.estado(), Date.now())) { autoCierre(); return }
       if (tReloj) tReloj.textContent = E.mm((Date.now() - (plan.t0 || Date.now())) / 1000);
-      if (fin && E.restante(fin, Date.now()) <= 0) { if (typeof navigator !== 'undefined' && navigator.vibrate && !quieto()) navigator.vibrate([200, 100, 200]); finResto() }
+      if (fin && E.restante(fin, Date.now()) <= 0) { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([200, 100, 200]); fin = 0; resto = null; ponLS('lios-ent-resto', null); flota() }   // la campana ya está programada; vibra siempre (también con «menos movimiento»)
       if ((fl ? fl.modo : '') !== modoFlota()) flota(); else pintaFlota();
     }
     function autoCierre() {
@@ -1100,7 +1234,7 @@ LiosSecciones.registra({
       var s = ent.estado();
       if (s && !(s.ultimas || []).length) return descarta();   // sin series no cuenta
       var id = s && s.id;
-      return (s ? ent.termina() : Promise.resolve()).then(function () { datos.sesiones.forEach(function (q) { if (q.id === id) q.fin = new Date().toISOString() }); guardaCache(); cierraPlan(); vista = 'progreso'; sube(); dibuja(); arriba() });
+      return (s ? ent.termina() : Promise.resolve()).then(function () { datos.sesiones.forEach(function (q) { if (q.id === id) q.fin = new Date().toISOString() }); guardaCache(); cierraPlan(); sonido('fin'); vista = 'progreso'; sube(); dibuja(); arriba() });
     }
 
     /* ---------- progreso: esta semana, racha, gráficas por semana, últimos entrenos y tus ejercicios ---------- */
@@ -1411,7 +1545,7 @@ LiosSecciones.registra({
     /* ---------- arranque ---------- */
     if (!plan && ent.estado()) { var s0 = ent.estado(), r0 = datos.rutinas.filter(function (x) { return x.id === s0.rutina_id })[0]; plan = r0 ? planDe(r0) : { rutina_id: s0.rutina_id, nombre: 'Entreno libre', items: Object.keys(s0.hechas).map(function (id) { return { ejercicio_id: id, series_obj: 3, reps_obj: 8 } }) }; plan.t0 = s0.t0 || Date.now(); plan.gimnasio = s0.gimnasio || null; plan.sensacion = s0.sensacion || null; guardaPlan() }
     if (plan && !ent.estado() && (!plan.t0 || Date.now() - plan.t0 >= E.DURA_MAX || E.hoyISO(new Date(plan.t0)) !== E.hoyISO())) { plan = null; ponLS('lios-ent-plan', null) }   // uno viejo sin sesión abierta no se arrastra
-    if (plan) { plan.borr = plan.borr || {}; arranca() }
+    if (plan) { plan.borr = plan.borr || {}; arranca(); if (fin && W.LiosSonido) W.LiosSonido.programa(fin) }   // espera al primer toque si el audio aún no está desbloqueado
     if (!plan && fin) { fin = 0; ponLS('lios-ent-resto', null) }
     /* 17/12: un entreno que quedó abierto (de otro día o de hace más de 2 h) se cierra ahora, también al volver a abrir la app */
     ent.revisa().then(function (r) {
