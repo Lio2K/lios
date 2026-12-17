@@ -419,7 +419,17 @@
     p.append(ajFila('campana', 'sonidos', 'toques, serie hecha, fin del descanso y hábitos · suenan encima de tu música', sw),
       ajFila('altavoz', 'volumen', vol, prueba))
   }
-  function pintaAjustes() { if (hoja !== $('#h-ajustes')) return; pintaCuenta(); pintaAvisos(); pintaSonido(); pintaRutinaAj(); pintaAcerca() }
+  /* app de Android (17/12, nativo.js): solo dentro de la app (window.LiosNativo); versión, permisos y si hay que actualizarla */
+  function pintaAndroid() {
+    const g = $('#aj-android'), I = window.LiosNativoWeb && LiosNativoWeb.info(); if (!g) return; if (!I) { g.textContent = ''; return }
+    const p = grupo('#aj-android', 'c-kin', 'app de android'), v = I.version || {}, q = I.permisos || {};
+    const NOM = { avisos: 'avisos', uso: 'tiempo de uso', bloqueo: 'bloqueo', bateria: 'batería', alarmas: 'alarmas' };
+    const faltan = Object.keys(NOM).filter(k => q[k] === false).map(k => NOM[k]);
+    p.append(ajFila('escudo', 'versión ' + (v.nombre || '?'), I.desfasada ? 'la app está desfasada: pide a Loi la nueva' : 'al día · lo de dentro se actualiza solo', I.desfasada ? el('span', 'aj-off', 'desfasada') : el('span', 'aj-on', 'al día')),
+      ajFila('candado', 'permisos', faltan.length ? 'faltan: ' + faltan.join(', ') : 'todos dados', ajBoton(faltan.length ? 'darlos' : 'ver', faltan.length ? 'sec' : 'txt', () => I.abrePermisos())))
+  }
+  function pintaAjustes() { if (hoja !== $('#h-ajustes')) return; pintaCuenta(); pintaAvisos(); pintaSonido(); pintaAndroid(); pintaRutinaAj(); pintaAcerca() }
+  window.addEventListener('lios-nativo-vuelve', () => { if (hoja === $('#h-ajustes')) pintaAndroid() });   // vuelve de dar permisos
   $('#b-ajustes').onclick = () => { abre('#h-ajustes'); pintaAjustes(); if (window.LiosGarmin) LiosGarmin.pinta($('#garmin-caja')) };
 
   /* ── kingdom v23 (#2208): SALA DE CONTROL, como la simulación que le gustó al dueño (IDEA_17/v3/arte/kingdom/ui/sala.html), en tres vistas

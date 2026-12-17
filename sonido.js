@@ -5,6 +5,7 @@
    así que suena encima de la música. Donde existe navigator.audioSession (Safari) se marca 'ambient' para mezclar igual.
    El descanso se PROGRAMA en el reloj de audio al empezar (tic a −3, −2, −1 y campana al final): suena a su hora aunque el JS vaya
    frenado o estés en otra pestaña de la app. Se desbloquea con el primer toque (los navegadores no dejan sonar antes).
+   Con la app de Android (window.LiosNativo) la campana del final la pone el móvil (suena aunque LiOS esté cerrada): aquí solo el 3-2-1.
    Ajustes en localStorage `lios-sonido` = { on, vol (0..1) }. Lógica pura en LiosSonido.limpia / SONIDOS / ganancia (prueba_sonido.js). */
 var LiosSonido = (function () {
   var LK = 'lios-sonido2';   // 17/12 v33: más fuerte (con música a tope no se oía); clave nueva = todos a volumen 1
@@ -74,7 +75,7 @@ var LiosSonido = (function () {
   function programa(fin) {
     cancela(); pendiente = fin; if (!listo() || !cfg.on) return;
     var falta = (fin - Date.now()) / 1000, ahora = ctx.currentTime;
-    [3, 2, 1, 0].forEach(function (s) { if (falta - s > 0.05) prog = prog.concat(suena(cuenta(s), ahora + falta - s)) });
+    (W && W.LiosNativo ? [3, 2, 1] : [3, 2, 1, 0]).forEach(function (s) { if (falta - s > 0.05) prog = prog.concat(suena(cuenta(s), ahora + falta - s)) });
   }
   function cancela() { prog.forEach(function (o) { try { o.stop() } catch (e) {} }); prog = []; pendiente = 0 }
   function ajusta(c) {

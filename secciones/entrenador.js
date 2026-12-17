@@ -954,8 +954,9 @@ LiosSecciones.registra({
     function arrancaPlan() {
       var p = inicio.p, g = inicio.g, s = inicio.s; inicio = null; ponLS('lios-ent-gym', g);
       plan = p; plan.ej = 0; plan.borr = {}; plan.t0 = Date.now(); plan.gimnasio = g; plan.sensacion = s; guardaPlan();
-      sesion = true; finV = false; fin = 0; ponLS('lios-ent-resto', null);
+      sesion = true; finV = false; fin = 0; ponLS('lios-ent-resto', null); nativo('sesion', plan.t0);
       return ent.empieza(p.rutina_id, { gimnasio: g, sensacion: s }).then(function (st) {
+        if (st.t0 && st.t0 !== plan.t0) nativo('sesion', st.t0);
         plan.t0 = st.t0 || plan.t0; guardaPlan();
         if (!datos.sesiones.some(function (q) { return q.id === st.id })) datos.sesiones.unshift({ id: st.id, rutina_id: st.rutina_id, fecha: st.fecha, gimnasio: st.gimnasio || null, sensacion: st.sensacion || null });
         guardaCache(); dibuja(); arranca(); arriba(); sube();
@@ -1236,7 +1237,7 @@ LiosSecciones.registra({
     }
     function deshace() {
       return ent.deshace().then(function (u) {
-        if (!u) return; fin = 0; ponLS('lios-ent-resto', null); if (W.LiosSonido) W.LiosSonido.cancela(); datos.series = datos.series.filter(function (q) { return q.id !== u.id }); guardaCache();
+        if (!u) return; fin = 0; ponLS('lios-ent-resto', null); if (W.LiosSonido) W.LiosSonido.cancela(); nativo('descanso', 0); datos.series = datos.series.filter(function (q) { return q.id !== u.id }); guardaCache();
         var k = plan.items.map(function (i) { return i.ejercicio_id }).indexOf(u.ejercicio_id); if (k >= 0) { plan.ej = k; guardaPlan() }
         sube(); dibuja();
       });
@@ -1256,7 +1257,7 @@ LiosSecciones.registra({
         cierraPlan(); aviso = ''; vista = 'hoy'; sube(); dibuja(); arriba();
       });
     }
-    function cierraPlan() { if (W.LiosSonido) W.LiosSonido.cancela(); kaiAjuste = null; plan = null; ponLS('lios-ent-plan', null); fin = 0; ponLS('lios-ent-resto', null); sesion = false; finV = false; if (reloj) { clearInterval(reloj); reloj = 0 } }
+    function cierraPlan() { if (W.LiosSonido) W.LiosSonido.cancela(); nativo('para'); kaiAjuste = null; plan = null; ponLS('lios-ent-plan', null); fin = 0; ponLS('lios-ent-resto', null); sesion = false; finV = false; if (reloj) { clearInterval(reloj); reloj = 0 } }
     function recalculaUltima() { var u = {}; datos.series.forEach(function (s) { u[s.ejercicio_id] = { peso_kg: s.peso_kg, reps: s.reps } }); datos.ultima = u }
 
     /* ---------- cambiar un ejercicio: recomendados primero (alternativas y mismo músculo) y el catálogo entero con buscador ---------- */
@@ -1326,9 +1327,27 @@ LiosSecciones.registra({
       else { fl.ts.textContent = E.mm((Date.now() - (plan.t0 || Date.now())) / 1000); fl.t.textContent = q ? 'descanso ' + E.mm(q) : ''; if (fl.n.classList) fl.n.classList.toggle('desc', !!q) }
     }
     function volver() { sesion = true; ficha = null; vista = 'hoy'; if (W.LiosApp && W.LiosApp.ve && !kaiActiva()) W.LiosApp.ve('kai'); dibuja(); arriba() }
-    function ponResto(t) { fin = t; resto = { fin: t, max: Math.max(desc, Math.round((t - Date.now()) / 1000)) }; ponLS('lios-ent-resto', resto); if (W.LiosSonido) W.LiosSonido.programa(t) }   // 3-2-1 y campana a su hora (sonido.js)
+    /* local = viene del móvil (notificación): no se le devuelve */
+    function ponResto(t, local) { fin = t; resto = { fin: t, max: Math.max(desc, Math.round((t - Date.now()) / 1000)) }; ponLS('lios-ent-resto', resto); if (W.LiosSonido) W.LiosSonido.programa(t); if (!local) nativo('descanso', t, ejDescanso()) }   // 3-2-1 y campana a su hora (sonido.js; con la app de Android la campana es del móvil)
     function descansa() { ponResto(Date.now() + desc * 1000); arranca() }
-    function finResto() { fin = 0; resto = null; ponLS('lios-ent-resto', null); if (W.LiosSonido) W.LiosSonido.cancela(); flota() }
+    function finResto(local) { fin = 0; resto = null; ponLS('lios-ent-resto', null); if (W.LiosSonido) W.LiosSonido.cancela(); if (local !== true) nativo('descanso', 0); flota() }
+    /* ---------- app de Android (PUENTE_NATIVO.md): sesión y descanso en una notificación de todo el móvil; sin el puente no hace nada ---------- */
+    function nativo(m) { var n = W.LiosNativo, a = [].slice.call(arguments, 1); if (!n || typeof n[m] !== 'function') return null; try { return n[m].apply(n, a) } catch (e) { return null } }
+    function ejDescanso() { var s = ent.estado(), u = (s && s.ultimas) || [], x = u[u.length - 1], it = plan && plan.items && plan.items[plan.ej]; return String(x ? ej(x.ejercicio_id).nombre : it ? ej(it.ejercicio_id).nombre : '').slice(0, 60) }
+    /* al cargar y al volver la app: el móvil manda en el descanso (pudo sumar 30 s o saltarlo desde la notificación) */
+    function syncNativo() {
+      if (!W.LiosNativo) return; var e = null; try { e = JSON.parse(nativo('estado')) } catch (x) {} e = e || {};
+      if (!plan) { if (e.sesion) nativo('para'); return }
+      if (!e.sesion) nativo('sesion', plan.t0 || Date.now());
+      var df = e.descanso && +e.descanso.fin > Date.now() ? +e.descanso.fin : 0;
+      if (df && df !== fin) { ponResto(df, true); arranca(); flota() } else if (!df && fin) { if (e.sesion) finResto(true); else nativo('descanso', fin, ejDescanso()) }   // sesión recién creada en el móvil: le pasamos el descanso
+      else flota();
+    }
+    function alNativo(ev) {
+      var x = (ev && ev.detail) || {}; if (!plan) return;
+      if (x.tipo === 'descanso-mas30' && +x.fin > Date.now()) { ponResto(+x.fin, true); arranca(); flota() }
+      else if (x.tipo === 'descanso-saltado' || x.tipo === 'descanso-fin') { if (fin) finResto(true) }
+    }
     var sonido = function (n) { if (W.LiosSonido) W.LiosSonido.toca(n) };
     /* reloj: cada segundo cambia solo textos (no repinta); cierra el entreno a las 2 h */
     function arranca() {
@@ -1339,7 +1358,7 @@ LiosSecciones.registra({
       if (!plan) { clearInterval(reloj); reloj = 0; flota(); return }
       if (E.cierre(ent.estado(), Date.now())) { autoCierre(); return }
       if (tReloj) tReloj.textContent = E.mm((Date.now() - (plan.t0 || Date.now())) / 1000);
-      if (fin && E.restante(fin, Date.now()) <= 0) { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([200, 100, 200]); fin = 0; resto = null; ponLS('lios-ent-resto', null); flota() }   // la campana ya está programada; vibra siempre (también con «menos movimiento»)
+      if (fin && E.restante(fin, Date.now()) <= 0) { if (!W.LiosNativo && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate([200, 100, 200]); fin = 0; resto = null; ponLS('lios-ent-resto', null); flota() }   // la campana ya está programada; vibra siempre (también con «menos movimiento»)
       if ((fl ? fl.modo : '') !== modoFlota()) flota(); else pintaFlota();
     }
     function autoCierre() {
@@ -1688,6 +1707,7 @@ LiosSecciones.registra({
     if (plan && !ent.estado() && (!plan.t0 || Date.now() - plan.t0 >= E.DURA_MAX || E.hoyISO(new Date(plan.t0)) !== E.hoyISO())) { plan = null; ponLS('lios-ent-plan', null) }   // uno viejo sin sesión abierta no se arrastra
     if (plan) { plan.borr = plan.borr || {}; arranca(); if (fin && W.LiosSonido) W.LiosSonido.programa(fin) }   // espera al primer toque si el audio aún no está desbloqueado
     if (!plan && fin) { fin = 0; ponLS('lios-ent-resto', null) }
+    if (W.LiosNativo) { syncNativo(); if (W.addEventListener) { W.addEventListener('lios-nativo', alNativo); W.addEventListener('lios-nativo-vuelve', syncNativo) } }
     /* 17/12: un entreno que quedó abierto (de otro día o de hace más de 2 h) se cierra ahora, también al volver a abrir la app */
     ent.revisa().then(function (r) {
       if (!r) return;

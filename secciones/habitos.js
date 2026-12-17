@@ -110,6 +110,7 @@ var LiosHabitos = (function () {
     return cliente.sb || (cliente.sb = W.supabase.createClient(c.url, c.anonKey, { db: { schema: 'lios' }, auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'lios-sesion' } }));
   }
   function sube(sb) {
+    if (typeof window !== 'undefined' && window.LiosNativoWeb) window.LiosNativoWeb.reglas();   // app de Android: las reglas de límite al móvil (nativo.js)
     sb = sb || cliente(); if (!sb || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.resolve(false);
     if (subiendo) return subiendo;
     var e = limpia(leeLS(LK)), p = pendiente(e, leeLS(LF), new Date());
