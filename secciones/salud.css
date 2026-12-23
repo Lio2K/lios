@@ -1,0 +1,144 @@
+.sec-vista[data-seccion=salud]{display:flex;flex-direction:column;gap:12px;--k:var(--c-sal)}
+[data-seccion=salud] button,[data-seccion=salud] label{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+[data-seccion=salud] h2{display:flex;align-items:center;gap:8px;font:400 12.5px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--gris);margin:0}
+[data-seccion=salud] h2::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c-sal);box-shadow:0 0 6px 1px color-mix(in srgb,var(--c-sal) 60%,transparent);flex:none}
+[data-seccion=salud] .sal-losa{background:var(--carbon);border-radius:24px;padding:16px;box-shadow:inset 0 1px 0 #1a1a1a}
+[data-seccion=salud] .sal-tit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px}
+[data-seccion=salud] .sal-tit span{font:400 12.5px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--gris);text-align:right;font-variant-numeric:tabular-nums}
+[data-seccion=salud] .sal-tit .sal-dato{font:600 22px/1 var(--mono);letter-spacing:0;color:var(--c-sal);text-transform:none;text-shadow:0 0 10px color-mix(in srgb,var(--c-sal) 45%,transparent)}
+[data-seccion=salud] .sal-tit .sal-dato.tenue{color:var(--gris);text-shadow:none}
+[data-seccion=salud] .sal-sueno .sal-tit .sal-dato.tenue{font:400 13px/1 var(--cuerpo)}
+[data-seccion=salud] .sal-s{display:block;font-size:14px;color:var(--gris);line-height:20px}
+[data-seccion=salud] .sal-h2{margin-top:8px}
+[data-seccion=salud] .sal-comidas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+[data-seccion=salud] .sal-com{position:relative;height:84px;border-radius:16px;background:linear-gradient(#1c1c1c,#141414);box-shadow:inset 0 1px 0 #2c2c2c,0 3px 0 #050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+ font:400 12.5px/1 var(--mono);letter-spacing:0;color:var(--gris);text-align:center;transition:transform .12s var(--curva),box-shadow .12s}
+[data-seccion=salud] .sal-com svg{width:28px;height:28px;stroke-width:1.75;color:var(--gris2);transition:color .3s}
+[data-seccion=salud] .sal-com:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #262626,0 1px 0 #050505}
+[data-seccion=salud] .sal-com::after{content:"";position:absolute;top:7px;left:9px;width:5px;height:5px;border-radius:50%;background:var(--c-sal);opacity:.18}
+[data-seccion=salud] .sal-com[aria-pressed=true]{color:var(--blanco);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c-sal) 60%,transparent),0 3px 0 #050505}
+[data-seccion=salud] .sal-com[aria-pressed=true] svg{color:var(--c-sal);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c-sal) 60%,transparent))}
+[data-seccion=salud] .sal-com[aria-pressed=true]::after{opacity:1;box-shadow:0 0 6px 1px var(--c-sal)}
+[data-seccion=salud] .sal-com.elegida{box-shadow:inset 0 0 0 2px var(--blanco),0 3px 0 #050505}
+[data-seccion=salud] .sal-com.toca{color:var(--blanco)}[data-seccion=salud] .sal-com.toca svg{color:var(--blanco)}
+[data-seccion=salud] .sal-com.toca::after{opacity:1;animation:sal-late 1.2s ease-in-out infinite}
+[data-seccion=salud] .sal-com .sal-rc{position:absolute;right:6px;top:6px;scale:.5;transform-origin:100% 0}
+[data-seccion=salud] .sal-raciones{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+[data-seccion=salud] .sal-raciones button{min-height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font:400 12.5px/1 var(--mono);color:var(--gris);background:#080808;box-shadow:inset 0 0 0 1px #1e1e1e}
+[data-seccion=salud] .sal-raciones [aria-checked=true]{color:var(--blanco);background:linear-gradient(#1f1f1f,#161616);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c-sal) 65%,transparent),0 3px 0 #050505}
+[data-seccion=salud] .sal-pl{display:block;width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;position:relative}
+[data-seccion=salud] .sal-pl::after{content:"";position:absolute;inset:4px;border-radius:50%;background:conic-gradient(var(--c-sal) var(--q),transparent 0)}
+[data-seccion=salud] .sal-pl.p1{--q:25%}[data-seccion=salud] .sal-pl.p2{--q:50%}[data-seccion=salud] .sal-pl.p4{--q:100%}
+[data-seccion=salud] .sal-agua{display:flex;flex-direction:column;gap:12px}
+[data-seccion=salud] .sal-agua>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+[data-seccion=salud] .sal-agua .sal-s{font:400 12.5px/1.4 var(--mono);text-transform:none;letter-spacing:0}
+[data-seccion=salud] .sal-vasos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+[data-seccion=salud] .sal-vasos button{height:52px;min-width:0;display:grid;place-items:center;border-radius:10px;background:#101010;box-shadow:inset 0 0 0 1px #222;transition:background .3s,box-shadow .3s}
+[data-seccion=salud] .sal-vasos button[aria-pressed=true]{background:color-mix(in srgb,var(--c-sal) 14%,#0c0c0c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-sal) 50%,transparent),0 0 12px color-mix(in srgb,var(--c-sal) 22%,transparent)}
+[data-seccion=salud] .sal-vaso{position:relative;display:block;width:18px;height:24px;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);background:#2a2a2a;overflow:hidden}
+[data-seccion=salud] .sal-vaso i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--c-sal);transition:height .5s var(--muelle3)}
+[data-seccion=salud] .sal-vaso.lleno i{height:80%}
+[data-seccion=salud] .sal-vasos button:active{transform:translateY(1px) scale(.96)}
+[data-seccion=salud] .sal-cielo{position:relative;height:88px;border-radius:14px;touch-action:none;background:#050505 radial-gradient(circle at 1px 1px,#1a1a1a 1px,transparent 1.2px) 0 0/8px 8px;box-shadow:inset 0 2px 6px #000,inset 0 0 0 1px #1d1d1d}
+[data-seccion=salud] .sal-noche{position:absolute;top:10px;bottom:10px;left:var(--a);width:calc(var(--b) - var(--a));border-radius:8px;z-index:1;
+ background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c-sal) 70%,transparent) 0 4px,transparent 4px 7px);box-shadow:0 0 14px color-mix(in srgb,var(--c-sal) 25%,transparent)}
+[data-seccion=salud] .sal-cielo.sin .sal-noche{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-sal) 55%,transparent)}
+[data-seccion=salud] .sal-asa{position:absolute;z-index:2;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:14px;display:grid;place-items:center;color:var(--c-sal);
+ background:linear-gradient(160deg,#3a3a3a,#1e1e1e 70%);box-shadow:inset 0 1px 0 #555,0 3px 8px #000;touch-action:none;cursor:grab}
+[data-seccion=salud] .sal-asa svg{width:20px;height:20px}
+[data-seccion=salud] .sal-asa.luna{left:var(--a)}[data-seccion=salud] .sal-asa.sol{left:var(--b);color:var(--blanco)}
+[data-seccion=salud] .sal-asa b{position:absolute;top:-24px;left:50%;translate:-50% 0;font:400 12.5px/1 var(--mono);color:var(--blanco);font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000;white-space:nowrap}
+[data-seccion=salud] .sal-asa:active{scale:1.06}
+[data-seccion=salud] .sal-horas{display:flex;justify-content:space-between;font:400 12.5px/1 var(--mono);color:var(--gris);margin-top:8px;padding:0 2px;font-variant-numeric:tabular-nums}
+[data-seccion=salud] .sal-sueno .sal-tit{padding-bottom:30px}
+[data-seccion=salud] .sal-racion{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;min-height:44px}
+[data-seccion=salud] .sal-rt{font-size:14px;color:var(--gris);line-height:20px;min-width:0}
+[data-seccion=salud] .sal-caras{display:flex;gap:4px;margin-top:0;flex:none}
+[data-seccion=salud] .sal-caras button{width:46px;height:46px;justify-content:center;padding:0;color:var(--gris2)}
+[data-seccion=salud] .sal-caras [aria-checked=true]{color:var(--c-sal);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c-sal) 60%,transparent)}
+[data-seccion=salud] .sal-caras svg{width:24px;height:24px}
+[data-seccion=salud] .sal-carnet-fila{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px 12px 12px}
+[data-seccion=salud] .sal-carnet-fila:active{background:#141414}
+[data-seccion=salud] .sal-ficha{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#060606;color:var(--c-sal);flex:none;box-shadow:inset 0 0 0 1px #222}
+[data-seccion=salud] .sal-ct{flex:1;min-width:0}
+[data-seccion=salud] .sal-ct b{display:block;font-weight:600;font-size:16px}
+[data-seccion=salud] .tenue{color:var(--gris)}
+[data-seccion=salud] .sal-atras{display:inline-flex;align-items:center;gap:4px;min-height:44px;font:400 12.5px/1 var(--mono);text-transform:none;letter-spacing:0;color:var(--gris);align-self:flex-start}
+[data-seccion=salud] .sal-atras svg{width:18px;height:18px}
+[data-seccion=salud] .sal-carnet{background:var(--carbon);border-radius:24px;padding:16px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-sal) 35%,transparent),0 0 24px #3cc8ff12}
+[data-seccion=salud] .sal-ccab{display:flex;align-items:center;gap:8px;font:400 12.5px/1 var(--mono);text-transform:none;letter-spacing:0;color:var(--c-sal);margin-bottom:14px}
+[data-seccion=salud] .sal-ccab svg{width:18px;height:18px}
+[data-seccion=salud] .sal-carnet dl{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
+[data-seccion=salud] .sal-carnet dt{font:400 12.5px/1.4 var(--mono);text-transform:none;letter-spacing:0;color:var(--gris)}
+[data-seccion=salud] .sal-carnet dd{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+[data-seccion=salud] .sal-carnet .sal-grupo{font:600 36px/1 var(--mono);color:var(--c-sal)}
+[data-seccion=salud] .sal-cvacio{color:var(--gris)}
+[data-seccion=salud] .sal-llama{display:flex;align-items:center;gap:12px;background:var(--carbon);border-radius:20px;padding:8px 8px 8px 16px;box-shadow:inset 0 1px 0 #1a1a1a}
+[data-seccion=salud] .sal-llama div{flex:1;min-width:0}[data-seccion=salud] .sal-llama b{display:block}
+[data-seccion=salud] .sal-lima{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:18px;font-weight:600;font-size:17px;text-align:center;color:#0a0a0a;
+ background:linear-gradient(color-mix(in srgb,var(--c-sal),#fff 8%),var(--c-sal));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--c-sal) 40%,#fff),0 4px 0 color-mix(in srgb,var(--c-sal) 38%,#000),0 8px 28px color-mix(in srgb,var(--c-sal) 25%,transparent);transition:transform .12s var(--curva)}
+[data-seccion=salud] .sal-lima.sal-redonda{width:52px;min-width:52px;min-height:52px;height:52px;border-radius:16px;flex:none;display:grid;place-items:center}
+[data-seccion=salud] .sal-plana{display:inline-flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;padding:0 20px;font-weight:600;background:linear-gradient(#1c1c1c,#141414);box-shadow:inset 0 1px 0 #2c2c2c,0 3px 0 #050505;transition:transform .12s var(--curva)}
+[data-seccion=salud] .sal-ancha{width:100%}
+[data-seccion=salud] .sal-lima:active,[data-seccion=salud] .sal-plana:active{transform:translateY(2px)}
+[data-seccion=salud] .sal-archivo{position:relative}
+[data-seccion=salud] .sal-archivo input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+[data-seccion=salud] .sal-form{display:flex;flex-direction:column;gap:12px}
+[data-seccion=salud] .sal-campo-et span{display:block;font:400 12.5px/1.4 var(--mono);text-transform:none;letter-spacing:0;color:var(--gris);margin-bottom:6px}
+[data-seccion=salud] .sal-campo{display:block;width:100%;height:52px;padding:0 16px;border:0;border-radius:14px;background:#050505;box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #222;color:var(--blanco);font:600 16px/1 var(--cuerpo)}
+[data-seccion=salud] .sal-campo:focus{outline:0;box-shadow:inset 0 2px 4px #000,inset 0 0 0 1.5px var(--c-sal)}
+[data-seccion=salud] .sal-lista{list-style:none;display:flex;flex-direction:column;gap:8px}
+[data-seccion=salud] .sal-doc{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:4px 8px 4px 16px;border-radius:16px;background:var(--carbon);font-weight:600}
+[data-seccion=salud] .sal-chip{min-height:44px;padding:0 14px;border-radius:12px;font:400 12.5px/1 var(--mono);white-space:nowrap;background:linear-gradient(#1c1c1c,#141414);box-shadow:inset 0 1px 0 #2c2c2c,0 3px 0 #050505;color:var(--gris)}
+[data-seccion=salud] .sal-chip.on{color:var(--c-sal);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c-sal) 60%,transparent),0 3px 0 #050505}
+[data-seccion=salud] .sal-pend,[data-seccion=salud] .sal-ocupado{font:400 12.5px/1.4 var(--mono);text-transform:none;letter-spacing:0;color:var(--c-age);text-align:center}
+[data-seccion=salud] .sal-aviso{font-size:14px;padding:12px 16px;border-radius:14px;background:var(--carbon);box-shadow:inset 3px 0 0 var(--c-sal)}
+[data-seccion=salud] .sal-codigo{font:600 22px/34px var(--mono);letter-spacing:0;word-break:break-word;padding:16px;border-radius:18px;background:#050505;color:var(--c-sal);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-sal) 40%,transparent);user-select:all}
+@keyframes sal-late{50%{opacity:.25;box-shadow:none}}
+[data-seccion=salud] .s7-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+[data-seccion=salud] .s7-iz{min-width:0;display:flex;flex-direction:column;gap:10px}
+[data-seccion=salud] .s7-ante{font:400 12.5px/1.2 var(--mono);letter-spacing:0;text-transform:none;color:var(--gris)}
+[data-seccion=salud] .s7-led{height:44px;color:var(--c-sal)}
+[data-seccion=salud] .s7-led.apagado{color:#4A4A46}
+[data-seccion=salud] .s7-dif{flex:none;display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border-radius:999px;background:#171717;font:600 14px/1 var(--mono);color:var(--gris)}
+[data-seccion=salud] .s7-dif.sube{color:var(--c-hab);background:color-mix(in srgb,var(--c-hab) 12%,#111)}
+[data-seccion=salud] .s7-bars{position:relative;display:flex;align-items:flex-end;gap:8px;height:96px;margin:14px 0 10px}
+[data-seccion=salud] .s7-bars::before{content:"";position:absolute;left:0;right:0;bottom:calc(18px + var(--m,0%) * .78);border-top:2px dashed #ffffff70;z-index:1;pointer-events:none}
+[data-seccion=salud] .s7-bars:not(.m)::before{display:none}
+[data-seccion=salud] .s7-n{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+[data-seccion=salud] .s7-n i{display:block;width:100%;height:calc(var(--h) * .78);border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--c-sal) 32%,#0d0d0d);transform-origin:bottom;animation:sal-crece .5s var(--c-muelle) both;animation-delay:calc(var(--n) * 50ms + 80ms)}
+[data-seccion=salud] .s7-n.hoy i{background:var(--c-sal);box-shadow:0 0 16px -2px var(--c-sal)}
+[data-seccion=salud] .s7-n.nada i{background:none;box-shadow:inset 0 0 0 1px #2a2a2a}
+[data-seccion=salud] .s7-n span{font:400 12.5px/1 var(--mono);color:var(--gris)}
+[data-seccion=salud] .s7-n.hoy span{color:var(--blanco)}
+[data-seccion=salud] .s7 .sal-s b{color:var(--blanco);font-weight:600}
+@keyframes sal-crece{from{transform:scaleY(0)}}
+[data-seccion=salud] .sal-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+[data-seccion=salud] .s3{display:flex;flex-direction:column;gap:10px;min-height:108px;padding:12px;border-radius:20px;background:var(--carbon);box-shadow:inset 0 1px 0 #1a1a1a}
+[data-seccion=salud] .s3.c-hoy{--c:var(--blanco)}
+[data-seccion=salud] .s3-et{display:flex;align-items:center;gap:6px;font:400 12.5px/1 var(--mono);letter-spacing:0;text-transform:none;color:var(--gris);white-space:nowrap}
+[data-seccion=salud] .s3-et svg{width:15px;height:15px;color:var(--c);flex:none}
+[data-seccion=salud] .s3-led{height:26px;color:var(--c);max-width:100%}
+[data-seccion=salud] .s3-led .uni{font-size:12.5px;margin-left:4px}
+[data-seccion=salud] .s3-nada{font:600 26px/1 var(--mono);color:#4A4A46}
+[data-seccion=salud] .s3-pie{margin-top:auto;font-size:12.5px;line-height:16px;color:var(--gris)}
+[data-seccion=salud] .s3-med{margin-top:auto;display:block;height:8px;border-radius:4px;background:#1E1E1E;overflow:hidden}
+[data-seccion=salud] .s3-med i{display:block;height:100%;width:var(--p);border-radius:4px;background:var(--c);transform-origin:left;animation:sal-llena .7s var(--curva) both .2s}
+[data-seccion=salud] .s3-chispa{margin-top:auto;display:block;height:20px}
+[data-seccion=salud] .s3-chispa svg{display:block;width:100%;height:100%;overflow:visible}
+[data-seccion=salud] .s3-chispa path{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+@keyframes sal-llena{from{transform:scaleX(0)}}
+[data-seccion=salud] .s3-vacio{display:flex;align-items:center;gap:14px}
+[data-seccion=salud] .s3-vacio b{display:block;font-weight:600;color:var(--blanco);margin-bottom:2px}
+[data-seccion=salud] .sal-rej{display:flex;flex-direction:column;gap:6px}
+[data-seccion=salud] .rj-f{display:grid;grid-template-columns:64px repeat(7,minmax(0,1fr));gap:6px;align-items:center}
+[data-seccion=salud] .rj-et{font:400 12.5px/1 var(--mono);color:var(--gris);white-space:nowrap}
+[data-seccion=salud] .rj-l{font:400 12.5px/1 var(--mono);color:var(--gris);text-align:center}
+[data-seccion=salud] .rj-l.hoy{color:var(--blanco)}
+[data-seccion=salud] .rj-c{display:block;height:22px;border-radius:6px;background:color-mix(in srgb,var(--c) calc(12% + var(--v,0) * 88%),#1a1a1a)}
+[data-seccion=salud] .rj-c.nada{background:none;box-shadow:inset 0 0 0 1px #262626}
+[data-seccion=salud] .rj-c.fut{background:#111;box-shadow:none}
+[data-seccion=salud] .rj-c.hoy{outline:1.5px solid var(--blanco);outline-offset:1px}
+[data-seccion=salud] .sal-semana .sal-s{margin-top:10px}
+[data-seccion=salud] .sal-det{margin-top:12px}
+@media (prefers-reduced-motion:reduce){[data-seccion=salud] *,[data-seccion=salud] *::before,[data-seccion=salud] *::after{animation:none!important;transition:none!important}}

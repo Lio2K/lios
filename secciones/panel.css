@@ -1,0 +1,29 @@
+.sec-vista[data-seccion=panel] .pn-cuerpo{display:flex;flex-direction:column;gap:12px}
+.sec-vista[data-seccion=panel] .kpanel{padding:14px 16px}
+.sec-vista[data-seccion=panel] .pip.rojo{--c:var(--c-ahora)}
+.sec-vista[data-seccion=panel] .pip.verde{--c:var(--c-hab)}
+.sec-vista[data-seccion=panel] .pip.blanco{--c:#8A8A86;box-shadow:none}
+.sec-vista[data-seccion=panel] .kph .mono{color:var(--blanco)}
+.sec-vista[data-seccion=panel] .kph .d{white-space:normal;text-align:right}
+.sec-vista[data-seccion=panel] .s{margin:0;color:var(--gris);font-size:13px;line-height:1.4}
+.sec-vista[data-seccion=panel] .pn-ed{box-shadow:inset 0 0 0 1px #2E2E2C}
+.sec-vista[data-seccion=panel] .pn-txt{display:block;width:100%;box-sizing:border-box;margin:10px 0 8px;padding:10px 12px;border:0;border-radius:14px;resize:vertical;min-height:72px;
+  background:#0A0A0A;color:var(--blanco);font:400 15px/1.4 var(--cuerpo);box-shadow:inset 0 0 0 1px var(--grafito)}
+.sec-vista[data-seccion=panel] .pn-txt:focus{outline:none;box-shadow:inset 0 0 0 1px var(--c-kin)}
+.sec-vista[data-seccion=panel] .pn-txt::placeholder{color:var(--gris2)}
+.sec-vista[data-seccion=panel] .pn-filab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sec-vista[data-seccion=panel] .pn-n{color:var(--gris)}
+.sec-vista[data-seccion=panel] .pn-n.casi{color:var(--c-age)}
+.sec-vista[data-seccion=panel] .pn-n.pasa{color:var(--c-ahora)}
+.sec-vista[data-seccion=panel] button{font:600 13px var(--cuerpo);letter-spacing:0;border:0;border-radius:12px;cursor:pointer;color:var(--blanco);background:var(--tecla);
+  box-shadow:inset 0 0 0 1px var(--c-kin);min-height:40px;padding:0 18px}
+.sec-vista[data-seccion=panel] button:disabled{opacity:.4;cursor:default}
+.sec-vista[data-seccion=panel] button:focus-visible{outline:2px solid var(--c-kin);outline-offset:2px}
+.sec-vista[data-seccion=panel] .pn-aviso{margin-top:10px;font-size:12px;color:var(--gris2)}
+.sec-vista[data-seccion=panel] .pn-aviso.ojo{color:var(--c-age)}
+.sec-vista[data-seccion=panel] .pn-msg{margin-top:6px;min-height:1.4em}
+.sec-vista[data-seccion=panel] .pn-msg.bien{color:var(--c-hab)}
+.sec-vista[data-seccion=panel] .pn-msg.mal{color:var(--c-ahora)}
+.sec-vista[data-seccion=panel] .pn-visor{margin:12px 0 10px;padding:12px 14px;border-radius:14px;background:#0A0A0A;box-shadow:inset 0 0 0 1px var(--grafito);display:flex;flex-direction:column;gap:6px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.sec-vista[data-seccion=panel] .pn-nota,.sec-vista[data-seccion=panel] .pn-cuando{font-size:12px}
+.sec-vista[data-seccion=panel] .pn-cuando{margin-top:4px;color:var(--blanco)}

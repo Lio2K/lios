@@ -1,0 +1,9 @@
+:root{--mov-pagina:360ms;--mov-salida:160ms;--mov-curva:cubic-bezier(.2,.8,.2,1);--mov-desplaza:10px}
+@media (prefers-reduced-motion:reduce){:root{--mov-pagina:0ms;--mov-salida:0ms;--mov-desplaza:0px}}
+@keyframes sec-entra{from{opacity:0;transform:translateY(var(--mov-desplaza))}to{opacity:1;transform:none}}
+.pantalla.cambia{animation:sec-entra var(--mov-pagina) var(--mov-curva)}
+.sec-vista[hidden]{display:none}
+.en-construccion{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:72px 24px}
+.en-construccion svg{width:36px;height:36px;color:var(--k)}
+.en-construccion b{font:400 12.5px/1.4 var(--mono);letter-spacing:0;text-transform:none;color:var(--blanco)}
+.en-construccion p{font-size:14px;color:var(--gris);margin:0}

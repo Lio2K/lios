@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://qxvitfnomtvugawzryna.supabase.co; connect-src 'self' https://qxvitfnomtvugawzryna.supabase.co wss://qxvitfnomtvugawzryna.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>lios · hoy</title>
+<link rel="stylesheet" href="lios.css">
+<link rel="stylesheet" href="secciones/base.css">
+<link rel="stylesheet" href="secciones/reloj.css">
+<link rel="stylesheet" href="cuerpo.css">
+<link rel="stylesheet" href="v5.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+</head>
+<body>
+<svg class="svg-oculto" width="0" height="0" aria-hidden="true"><defs id="iconos">
+  <symbol id="i-hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4v3"/></symbol>
+  <symbol id="i-dia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 6.500V4M5.300 9.800 3.800 8.300M18.700 9.800l1.500-1.500"/></symbol>
+  <symbol id="i-pesa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 9.500v5M6 6.500v11M18 6.500v11M21.500 9.500v5M6 12h12"/></symbol>
+  <symbol id="i-hab" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="m8.500 12.200 2.400 2.400 4.600-5"/></symbol>
+  <symbol id="i-semana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.500 19.500v-5M7.750 19.500v-9M12 19.500v-6.500M16.250 19.500v-14M20.500 19.500v-8"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></symbol>
+  <symbol id="i-king" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8.500l3 2 2-5.500 3 3.500 3-3.500 2 5.500 3-2V20zM4 16h16"/></symbol>
+  <symbol id="i-altavoz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM15.500 8.500a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 2H5zM10 20.500a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-vuelta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 0 1 12-4.900L19 9M19 4.500V9h-4.500M19 12a7 7 0 0 1-12 4.900L5 15M5 19.500V15h4.500"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-habitos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-4-6.9"/><path d="M8.5 11.5l3.2 3.2L20 6"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="15.5" cy="15" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-reino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5h3v3h3.5V5h3v3H17V5h3v15z"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/></symbol>
+  <symbol id="i-pronto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="14" y="4" width="6" height="5" rx="2"/><rect x="4" y="16" width="7" height="4" rx="2"/><rect x="14" y="12" width="6" height="8" rx="2"/></symbol>
+  <symbol id="i-notas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-finanzas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15 8.6a4 4 0 1 0 0 6.8M7.5 11h5M7.5 13.5h5"/></symbol>
+  <symbol id="i-deseos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-kai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8"/><rect x="4.5" y="7" width="3.5" height="10" rx="1.5"/><rect x="16" y="7" width="3.5" height="10" rx="1.5"/><path d="M2 10v4M22 10v4"/></symbol>
+  <symbol id="i-salud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.5 4 9.8A4.3 4.3 0 0 1 12 7.600a4.300 4.300 0 0 1 8 2.200c0 5.700-8 10.700-8 10.700z"/><path d="M8 12h2.500l1.500-2.500 2 5 1.500-2.500H17"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-corona" viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6.500 6.500 11 11M17.500 6.500l-11 11"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></symbol>
+  <symbol id="i-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.500 5.500v13l10.500-6.500z" fill="currentColor"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500l3.500 3.500"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.200A8 8 0 1 1 9.800 4a6.400 6.400 0 0 0 10.200 10.200z"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.500V5M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M18.700 5.300 17 7M7 17l-1.700 1.700"/></symbol>
+  <symbol id="i-taza" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.500h11v5.500a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h1.500a2.500 2.500 0 0 1 0 5H16M8.500 3.500V6M12.500 3.500V6"/></symbol>
+  <symbol id="i-cubiertos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.500v5.500a2.500 2.500 0 0 0 5 0V3.500M7.500 3.500v17M17.500 20.500v-17c-2.500 1.500-3.500 4.500-3.500 8.500h3.500"/></symbol>
+  <symbol id="i-manzana" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8c-1.500-1.500-6.500-1.500-6.500 3.500 0 4.500 3.500 9 6.500 9s6.500-4.500 6.500-9c0-5-5-5-6.500-3.500zM12 8c0-2.200 1-3.800 3.200-4.500"/></symbol>
+  <symbol id="i-cuenco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.500h18c0 4-3 7-6 7.500v1.500H9V19c-3-.500-6-3.500-6-7.500zM12 3c-1.600 1.600 1.600 3.400 0 5"/></symbol>
+  <symbol id="i-cara1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M9 9.300v1.800M15 9.300v1.800M8.800 16.200c1.800-2.200 4.600-2.200 6.400 0"/></symbol>
+  <symbol id="i-cara2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M9 9.300v1.800M15 9.300v1.800M9 15.200h6"/></symbol>
+  <symbol id="i-cara3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M9 9.300v1.800M15 9.300v1.800M8.800 14.500c1.800 2.200 4.600 2.200 6.400 0"/></symbol>
+  <symbol id="i-cruz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h3.500l1.500 4-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2 4 1.500V18a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.500 6 6 6-6 6"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.500 6-6 6 6 6"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500 19 6v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-trabajo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="7.500" width="17" height="12" rx="2.500"/><path d="M9 7.500V5.500a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 5.500v2M3.500 12.500h17"/></symbol>
+  <symbol id="i-envia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol>
+  <symbol id="i-abajo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-crono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5 15 10M10 3.5h4M12 3.5v3"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M8.5 6.5 10 4h4l1.5 2.5"/></symbol>
+  <symbol id="i-correr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15.5" cy="4.5" r="2"/><path d="M5 10.5l3.5-2.5h5l2.5 3.5h3M13.5 8L10.5 14l3.5 2.5-1.5 4.5M10.5 14l-2 3.5H4"/></symbol>
+  <symbol id="i-cambia" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h13.5M14 5l3.5 3.5L14 12M20 15.5H6.5M10 12l-3.5 3.5L10 19"/></symbol>
+  <symbol id="i-disco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-copa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5c0 3 1.2 4.5 3.3 4.8M16.5 6h3c0 3-1.2 4.5-3.3 4.8M12 13.5V17M8.5 20h7M9.5 17h5v3h-5z"/></symbol>
+  <symbol id="i-gira" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c0-2.2 3.6-4 8-4s8 1.8 8 4-3.6 4-8 4c-1 0-2-.1-3-.3M11.5 13 9 15.7l2.5 2.8"/></symbol>
+  <symbol id="i-taller" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.770-3.770a6 6 0 0 1-7.940 7.940l-6.910 6.910a2.120 2.120 0 0 1-3-3l6.910-6.910a6 6 0 0 1 7.940-7.940z"/></symbol>
+  <symbol id="i-cubo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.730l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.730l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16ZM3.300 7l8.700 5 8.700-5M12 22V12"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="l-apple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></symbol>
+  <symbol id="l-bed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></symbol>
+  <symbol id="l-beef" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="8.5" r="2.5"/><path d="M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z"/><path d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1 .31 2 6.49 6.49 0 0 1-2.6 5.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"/></symbol>
+  <symbol id="l-bike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+  <symbol id="l-book-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="l-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></symbol>
+  <symbol id="l-brush" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></symbol>
+  <symbol id="l-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="l-coffee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
+  <symbol id="l-droplet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+  <symbol id="l-dumbbell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></symbol>
+  <symbol id="l-flower" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/><path d="M12 7.5V9"/><path d="M7.5 12H9"/><path d="M16.5 12H15"/><path d="M12 16.5V15"/><path d="m8 8 1.88 1.88"/><path d="M14.12 9.88 16 8"/><path d="m8 16 1.88-1.88"/><path d="M14.12 14.12 16 16"/></symbol>
+  <symbol id="l-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></symbol>
+  <symbol id="l-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="l-glass-water" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z"/><path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"/></symbol>
+  <symbol id="l-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="l-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="l-languages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+  <symbol id="l-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="l-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+  <symbol id="l-monitor-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17H4a2 2 0 0 1-2-2V5c0-1.5 1-2 1-2"/><path d="M22 15V5a2 2 0 0 0-2-2H9"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="l-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="l-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="l-pen-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></symbol>
+  <symbol id="l-person-standing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></symbol>
+  <symbol id="l-pill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
+  <symbol id="l-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
+  <symbol id="l-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h10"/><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/><path d="m13 12 4-4"/><path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></symbol>
+  <symbol id="l-shopping-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="l-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+  <symbol id="l-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></symbol>
+  <symbol id="l-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="l-umbrella" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10.06 10.06 1 0 0-20 0Z"/><path d="M12 12v8a2 2 0 0 0 4 0"/><path d="M12 2v1"/></symbol>
+  <symbol id="i-pulso" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.760 0-3 .5-4.500 2-1.500-1.500-2.740-2-4.500-2A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4.050 3 5.500l7 7Z"/><path d="M3.200 12h5.300l1-2 2.300 5 2-7 1.600 4h4.800"/></symbol>
+  <symbol id="i-cartera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.500A2.500 2.500 0 0 1 5.500 5H18v3M3 7.500V17a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.500A2.500 2.500 0 0 1 3 7.500ZM16 13.500h.010"/></symbol>
+  <symbol id="i-banco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9.500 10v8M14.500 10v8M19 10v8M3 21h18"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.500-4M4 4v4h4M4 13a8 8 0 0 0 14.500 4M20 20v-4h-4"/></symbol>
+  <symbol id="i-pasos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="8" rx="3" ry="4.5"/><ellipse cx="16" cy="12" rx="3" ry="4.5"/><path d="M5.500 16.500h5M13.500 20.500h5"/></symbol>
+  <symbol id="i-rayo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+</defs></svg>
+
+<div class="app sin3d" id="app">
+
+<header class="top3 cab-app" id="cab"><a href="#hoy" class="tecla atras3" id="cab-atras" aria-label="Volver a hoy"><svg class="i"><use href="#i-atras"/></svg></a><span class="logo3" data-matriz="LiOS" aria-label="lios"></span><span class="canal3"><i class="pip"></i><span class="mono" id="cab-canal">ch1 · hoy</span></span><span class="cab-acc"><button type="button" class="tecla redondo ajustes" id="b-ajustes" data-en="hoy" aria-label="Ajustes"><svg class="i"><use href="#i-ajustes"/></svg></button><a href="#taller" class="tecla k-taller" data-en="kingdom" aria-label="Taller: tus piezas y planos"><svg class="i"><use href="#i-taller"/></svg><span class="mono">taller</span></a><a href="#panel" class="tecla k-taller k-panel" data-en="kingdom" aria-label="Panel: cambiar su mensaje"><svg class="i"><use href="#i-corona"/></svg><span class="mono">panel</span></a></span></header>
+
+<section class="pagina plana" id="p-hoy" role="tabpanel" aria-label="Hoy">
+ <h1 class="sr">hoy</h1>
+ <div class="placa frase" id="arco-marcas">
+  <p class="fr-top"><span class="mono" id="fecha"></span><span class="led brilla" id="ahora"></span></p>
+  <p class="fr" id="frase"></p>
+  <a class="pista24" href="#dia" aria-label="Ver el día por horas"><canvas class="campo-dia" id="campo-dia" aria-hidden="true"></canvas><span class="barras" id="arco-base"></span><i class="cursor" id="arco-hecho"></i><span class="horas mono"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span></a>
+  <p class="luego" id="luego"><svg class="i"><use href="#i-cal"/></svg><span id="queda"></span></p>
+ </div>
+ <div class="placa kaihoy c-kai"><span class="kai-av aro3" id="e-ficha"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="60" height="60" alt=""><svg class="aro" viewBox="0 0 74 74" id="e-aro" aria-hidden="true"></svg></span>
+   <div class="q"><p class="lbl"><i class="pip"></i><span class="mono" id="e-ante">kai</span></p><span class="led brilla" id="e-dato"></span><p class="txt" id="e-s"></p></div>
+   <button type="button" class="tecla prin empezar" id="b-empezar" aria-label="Abrir el entreno en kai"><svg class="i"><use id="e-ico" href="#i-play"/></svg><span id="b-emp-t">empezar</span></button></div>
+ <div class="habs" id="hoy-habs" role="group" aria-label="Hábitos de hoy" hidden></div>
+ <div class="tres">
+  <a class="placa celda c-sal" href="#salud" id="r-sueno"><p class="lbl"><svg class="i"><use href="#i-luna"/></svg><span class="mono">sueño</span></p><span class="led brilla" id="t-sueno"></span><p class="txt" id="t-sueno-s"></p></a>
+  <a class="placa celda c-hab" href="#dia" id="i-hab-c"><p class="lbl"><svg class="i"><use href="#i-ok"/></svg><span class="mono">hábitos</span></p><span class="led brilla" id="h-n"></span><span class="leds6" id="h-leds"></span></a>
+  <a class="placa manana c-kai" href="#dia" id="r-manana"><p class="lbl"><svg class="i"><use href="#i-cal"/></svg><span class="mono">mañana</span></p><b class="mn-t" id="mn-t"></b><p class="txt" id="mn-s"></p></a>
+  <a class="placa celda c-fin" href="#dinero" id="i-din-c" aria-label="Dinero: pronto"><p class="lbl"><svg class="i"><use href="#i-cartera"/></svg><span class="mono">dinero</span></p><span class="bancos" id="bancos"></span><p class="txt">pronto</p></a>
+ </div>
+ <div class="rapidas" role="group" aria-label="Acciones rápidas">
+  <button type="button" class="tecla rap" id="r-apuntar"><svg class="i"><use href="#i-lapiz"/></svg><b>apuntar</b></button>
+  <button type="button" class="tecla rap c-sal" id="r-comida"><svg class="i"><use id="r-comida-i" href="#i-manzana"/></svg><b id="t-comida">comida</b><i class="pip" id="r-plato"></i></button>
+  <button type="button" class="tecla rap" id="r-dias" aria-label="Calendario de los próximos días"><svg class="i"><use href="#i-calendario"/></svg><b>días</b></button>
+  <button type="button" class="tecla rap" id="r-semana" aria-label="Mi semana de entreno en kai"><svg class="i"><use href="#i-semana"/></svg><b>semana</b></button>
+ </div>
+</section>
+
+<section class="pagina plana" id="p-kai" role="tabpanel" aria-label="Kai">
+ <p class="consejo" id="kai-ent" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><span class="c-t"><b>kai</b><span class="c"></span></span></p>
+ <div class="panel" id="panel-kai"></div>
+</section>
+<section class="pagina plana" id="p-dia" role="tabpanel" aria-label="Día">
+ <a class="cu-hoy" href="#salud" id="cu-hoy" hidden></a>
+ <a class="consejo" href="#kai" id="kai-hoy" hidden><span class="kai-av"><img src="kai/cara-sonrisa-96.webp" srcset="kai/cara-sonrisa-96.webp 1x, kai/cara-sonrisa-256.webp 3x" data-cara="sonrisa" width="44" height="44" alt=""></span><span class="c-t"><b>kai</b><span class="c"></span></span></a>
+ <div class="tit3"><i class="pip"></i><span class="mono">hoy toca</span><span class="mono d" id="c-rec">0</span></div>
+ <ul class="recs" id="recs"></ul>
+ <p class="vacia" id="v-recs" hidden>Nada pendiente hoy. Un recordatorio nuevo, con «apuntar».</p>
+ <div class="panel" id="panel-dia"></div>
+</section>
+<section class="pagina plana" id="p-kingdom" role="tabpanel" aria-label="Kingdom">
+ <div class="cab3"><h1 class="mtx" data-matriz="KINGDOM">kingdom</h1><p class="mono" id="kinMeta">tu equipo</p></div>
+ <div class="knav" id="knav" hidden><button type="button" class="tecla kvolver" id="kvolver" aria-label="Volver al resumen del Kingdom"><svg class="i"><use href="#i-atras"/></svg></button>
+ <div class="kseg" role="tablist" aria-label="Vista del Kingdom"><button type="button" role="tab" aria-selected="false" data-kv="sala">tablero</button><button type="button" role="tab" aria-selected="false" data-kv="equipo">equipo</button><button type="button" role="tab" aria-selected="false" data-kv="calidad">calidad</button><button type="button" role="tab" aria-selected="false" data-kv="tareas">tareas</button><button type="button" role="tab" aria-selected="false" data-kv="mandar">mandar</button></div></div>
+ <div class="k-cuerpo" id="k-cuerpo"><p class="vacia">Cargando…</p></div>
+</section>
+<section class="pagina plana" id="p-extra" role="tabpanel" aria-label="Sección">
+ <div class="cab3"><h1 class="mtx" id="t-extra" data-matriz="SALUD">salud</h1><p class="mono chip3" id="x-chip"><svg class="i"><use href="#i-candado"/></svg>solo yo</p></div>
+ <div class="panel" id="panel-extra"></div>
+</section>
+<section class="pagina plana" id="p-dinero" role="tabpanel" aria-label="Dinero">
+ <div class="cab3"><h1 class="mtx" data-matriz="DINERO">dinero</h1><p class="mono chip3"><svg class="i"><use href="#i-candado"/></svg>solo lectura</p></div>
+ <div class="placa din-vacio">
+  <div class="tarjs" id="tarjs" aria-hidden="true"></div>
+  <span class="led" id="din-led"></span>
+  <h2 class="fr">Tu saldo y tus gastos, aquí.</h2>
+  <p class="s" id="din-pronto">Pronto. LiOS solo mirará; nunca moverá dinero.</p>
+ </div>
+ <ol class="din-pasos">
+  <li><span class="n mono">1</span><svg class="i"><use href="#i-banco"/></svg><span>Entras en tu banco una vez</span></li>
+  <li><span class="n mono">2</span><svg class="i"><use href="#i-sync"/></svg><span>Se pone al día solo</span></li>
+  <li><span class="n mono">3</span><svg class="i"><use href="#i-cartera"/></svg><span>Ves en qué se va cada mes</span></li>
+ </ol>
+ <p class="din-pronto mono"><i class="pip"></i>pronto · aún sin conectar</p>
+</section>
+
+<i class="suelo"></i>
+<nav class="barra" role="tablist" aria-label="Apartados"><i class="luz"></i>
+ <button type="button" role="tab" aria-selected="true" data-r="hoy"><svg class="i"><use href="#i-hoy"/></svg>hoy</button>
+ <button type="button" role="tab" aria-selected="false" data-r="kai"><img class="kai-tab" src="kai/avatar-96.webp" width="22" height="22" alt="">kai</button>
+ <button type="button" role="tab" aria-selected="false" data-r="salud"><svg class="i"><use href="#i-pulso"/></svg>salud</button>
+ <button type="button" role="tab" aria-selected="false" data-r="dinero"><svg class="i"><use href="#i-cartera"/></svg>dinero</button>
+ <button type="button" role="tab" aria-selected="false" data-r="kingdom"><svg class="i"><use href="#i-king"/></svg><i class="kesp" aria-hidden="true"></i>kingdom</button>
+</nav>
+
+<div class="velo" id="velo"></div>
+<form class="hojaf" id="h-apunta" role="dialog" aria-label="Apuntar" autocomplete="off" inert><i class="tirador"></i><h3>apuntar</h3>
+ <div class="campo2"><label class="sr" for="t">Qué apuntas</label><textarea id="t" rows="1" maxlength="2000" placeholder="Escribe lo que sea…"></textarea><button class="tecla prin lima redonda" id="b-soltar" type="submit" aria-label="Guardar"><svg class="i"><use href="#i-envia"/></svg></button></div>
+ <p class="va" id="va-a">Lo guardo donde toca: lo ves aquí antes de enviar.</p>
+ <div class="destinos" role="group" aria-label="Dónde va">
+  <button type="button" class="tecla dest c-age" id="d-rec" aria-pressed="false"><svg class="i"><use href="#i-campana"/></svg>recordatorio</button>
+  <button type="button" class="tecla dest c-age" id="d-cal" aria-pressed="false"><svg class="i"><use href="#i-cal"/></svg>agenda</button>
+  <button type="button" class="tecla dest c-hoy" id="d-not" aria-pressed="false"><svg class="i"><use href="#i-lapiz"/></svg>nota</button>
+ </div>
+ <div class="rec-campos" id="rec-campos" hidden>
+  <div class="rec-fila"><label class="sr" for="recCuando">Cuándo</label><input class="campo" id="recCuando" type="datetime-local"><label class="sr" for="recRep">Repetir</label>
+   <select class="campo" id="recRep"><option value="ninguna">una vez</option><option value="diaria">cada día</option><option value="semanal">cada semana</option><option value="mensual">cada mes</option></select></div>
+  <ul class="proximos" id="recLista"></ul>
+  <button type="button" class="pildora" id="recAvisos" hidden><svg class="i"><use href="#i-ok"/></svg>avisarme en este móvil</button>
+ </div>
+ <p class="error" id="err" role="alert"></p>
+ <div class="acc"><button type="button" class="solo" id="solo" aria-pressed="false"><svg class="i"><use href="#i-candado"/></svg>solo yo</button></div>
+</form>
+<section class="hojaf" id="h-info" role="dialog" aria-labelledby="h-info-t" inert><i class="tirador"></i><div class="h-info" id="h-info-c"></div></section>
+<section class="hojaf decide" id="h-decide" role="dialog" aria-labelledby="h-dec-t" inert><i class="tirador"></i>
+ <h3 id="h-dec-ante">te espera</h3>
+ <p class="dec-t" id="h-dec-t"></p><p class="dec-s" id="h-dec-s"></p><p class="dec-d" id="h-dec-d"></p>
+ <div class="dec-acc" id="h-dec-acc"></div>
+ <a class="dec-ir" href="#kingdom" id="h-dec-ir"><svg class="i"><use href="#i-king"/></svg><span>ver el Kingdom</span><svg class="i"><use href="#i-chev"/></svg></a>
+</section>
+<section class="hojaf comida" id="h-comida" role="dialog" aria-labelledby="h-com-t" inert><i class="tirador"></i>
+ <h3 id="h-com-t">comida</h3>
+ <p class="s">¿Cuánto has comido? Se apunta al tocar.</p>
+ <div class="raciones" role="group" aria-label="Ración">
+  <button type="button" class="tecla racion" data-racion="1"><b>½</b><span>poco</span></button>
+  <button type="button" class="tecla racion" data-racion="2"><b>1</b><span>normal</span></button>
+  <button type="button" class="tecla racion" data-racion="4"><b>2</b><span>mucho</span></button>
+ </div>
+ <a class="dec-ir" href="#salud"><svg class="i"><use href="#i-salud"/></svg><span>ver lo que llevas hoy</span><svg class="i"><use href="#i-chev"/></svg></a>
+</section>
+<section class="hojaf alta" id="h-ajustes" role="dialog" aria-labelledby="h-ajustes-t" inert><i class="tirador"></i><h3 id="h-ajustes-t">Ajustes</h3>
+ <div class="aj-grupo" id="aj-cuenta"></div>
+ <div class="aj-grupo"><p class="aj-tit"><i class="pip c-hab"></i><span class="mono" id="reloj-t">reloj</span></p><div class="vr-reloj" id="reloj-caja"></div></div>
+ <div class="aj-grupo" id="aj-avisos"></div>
+ <div class="aj-grupo" id="aj-sonido"></div>
+ <div class="aj-grupo" id="aj-movil"></div>
+ <div class="aj-grupo" id="aj-rutina"></div>
+ <div class="aj-grupo" id="aj-acerca"></div>
+</section>
+<section class="hojaf alta" id="h-rutina" role="dialog" aria-labelledby="h-rutina-t" inert><i class="tirador"></i><h3 id="h-rutina-t">Tu rutina</h3><div id="rut-caja"></div></section>
+<div class="aviso" id="aviso" role="status"></div>
+
+<section class="acceso" id="acceso" hidden>
+ <span class="logo3" data-matriz="LiOS" aria-hidden="true"></span>
+ <h2>entrar a lios</h2>
+ <p id="accesoTexto">Tu correo y te mando un enlace. Una vez; la sesión se queda guardada.</p>
+ <form id="formAcceso" autocomplete="on">
+  <label class="sr" for="correo">Correo</label>
+  <input id="correo" type="email" autocomplete="email" required placeholder="tu correo">
+  <button class="boton" type="submit">mandar enlace</button>
+ </form>
+ <form id="formCodigo" autocomplete="off" hidden>
+  <label class="sr" for="codigo">Código del correo</label>
+  <input id="codigo" inputmode="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="pega el enlace del correo o el código">
+  <button class="boton" type="submit">entrar</button>
+ </form>
+ <p class="error" id="accesoErr" role="alert"></p>
+</section>
+<section class="acceso" id="fraseCaja" hidden>
+ <h2>tu frase</h2>
+ <p>Cifra lo «solo yo» en este móvil. No se guarda ni sale de aquí; se pide una vez por sesión.</p>
+ <form id="formFrase" autocomplete="off">
+  <label class="sr" for="fraseClave">Frase</label>
+  <input id="fraseClave" type="password" autocomplete="off" required placeholder="tu frase">
+  <button class="boton" type="submit">usar</button>
+ </form>
+ <button type="button" class="pildora" id="fraseNo">cancelar</button>
+</section>
+<p class="estado" id="estado" role="status"></p>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js" defer></script>
+<script src="datos.js" defer></script>
+<script src="dia.js" defer></script>
+<script src="led.js" defer></script>
+<script src="campo.js" defer></script>
+<script src="secciones/lista.js" defer></script>
+<script src="secciones/registro.js" defer></script>
+<script src="cuerpo.js" defer></script>
+<script src="nativo.js" defer></script>
+<script src="hojas.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

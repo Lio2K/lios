@@ -1,0 +1,20 @@
+.vr-reloj{margin-top:18px;padding:14px;border-radius:18px;background:var(--placa);box-shadow:inset 0 0 0 1px var(--linea)}
+.vr-reloj:empty{display:none}
+.vr-reloj .vr-tit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.vr-reloj .vr-logo{font:700 15px/1 var(--cuerpo,inherit);letter-spacing:0;text-transform:none;color:var(--blanco)}
+.vr-reloj .vr-pil{font:400 12.5px/1 var(--mono);letter-spacing:0;text-transform:none;padding:6px 10px;border-radius:999px;color:var(--gris);box-shadow:inset 0 0 0 1px var(--grafito)}
+.vr-reloj .vr-pil.vr-si{color:var(--c-hab);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-hab) 45%,transparent)}
+.vr-reloj .vr-pil.vr-va{color:var(--c-age);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-age) 45%,transparent)}
+.vr-reloj .vr-txt{font-size:14px;line-height:1.45;color:var(--gris);margin:0 0 12px}
+.vr-reloj .vr-err{font-size:14px;line-height:1.4;color:var(--c-ahora);margin:0 0 12px}
+.vr-reloj .vr-nota{font-size:13px;color:var(--gris);margin:8px 0 0}.vr-reloj .vr-nota:empty{display:none}
+.vr-reloj .vr-form{display:flex;flex-direction:column;gap:10px}
+.vr-reloj a.tecla{text-decoration:none}
+.vr-reloj .vr-guia{display:flex;flex-direction:column;gap:12px}
+.vr-reloj .vr-pasos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.vr-reloj .vr-pasos li{display:flex;align-items:flex-start;gap:12px}
+.vr-reloj .vr-num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 13px/1 var(--mono);color:#0a0a0a;background:var(--blanco)}
+.vr-reloj .vr-paso{display:flex;flex-direction:column;gap:2px;font-size:15px;color:var(--blanco)}.vr-reloj .vr-paso small{font-size:13px;color:var(--gris)}
+.vr-reloj .vr-otra{margin-top:14px;border-top:1px solid var(--linea);padding-top:10px}
+.vr-reloj .vr-otra summary{cursor:pointer;font:400 12.5px/2 var(--mono);letter-spacing:0;text-transform:none;color:var(--gris)}
+.vr-reloj .vr-otra .vr-txt{margin:6px 0 10px}
